@@ -1,3 +1,10 @@
+## [0.17.1](https://github.com/guichafy/ptolemy/compare/v0.17.0...v0.17.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **claude:** explain the Claude Code 2.1.327 floor without mentioning Skills ([3214974](https://github.com/guichafy/ptolemy/commit/3214974b2f73a83872b3b6478cb710fd0223f87e))
+
 # [0.17.0](https://github.com/guichafy/ptolemy/compare/v0.16.0...v0.17.0) (2026-11-02)
 
 
