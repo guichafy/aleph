@@ -185,7 +185,7 @@ Known pre-existing issue the suite works around: on a cold resume, the Claude se
 
 ### Analytics
 
-`src/bun/analytics.ts` uses the PostHog Node SDK, gated by `settings.analytics.consentGiven`. The distinct ID is an anonymous UUID stored in settings. The renderer side (`src/mainview/analytics.ts`) uses `posthog-js` with the same consent gate. No PII is collected. `scripts/release_analytics.py` tracks release pipeline events (see `posthog-setup-report.md`).
+`src/bun/analytics.ts` uses the PostHog Node SDK, gated by `settings.analytics.consentGiven`. The distinct ID is an anonymous UUID stored in settings. The renderer side (`src/mainview/analytics.ts`) uses `posthog-js` with the same consent gate. No PII is collected.
 
 ### UI stack
 
@@ -234,7 +234,6 @@ These identifiers intentionally keep the old **ptolomeu** spelling because exist
 | `com.ptolomeu.app.proxy` | `src/bun/net/proxy.ts` | Manual proxy password (Keychain service) |
 | `"ptolomeu"` (account fallback) | `src/bun/github-token.ts` | Keychain account when `$USER` is unset |
 | `~/.ptolomeu/` | `src/bun/claude/*` | Sessions (Claude and Codex), projects, tool decisions, auth, `mcp-servers.json` |
-| `~/.ptolomeu_install_id` | `scripts/release_analytics.py` | Anonymous install id for release analytics |
 
 `CHANGELOG.md` and the dated files under `docs/` are historical records and keep the old name.
 
