@@ -20,7 +20,11 @@ describe("native Skill selection runtime support", () => {
 		async (agent, version) => {
 			await expect(
 				assertSkillSelectionSupport(agent, "/cli", async () => version),
-			).rejects.toThrow(/Atualize.*seleção de Skills/);
+			).rejects.toThrow(
+				agent === "claude"
+					? /Atualize o Claude Code para 2\.1\.327.*retomar conversas/
+					: /Atualize o Codex.*seleção de Skills/,
+			);
 		},
 	);
 });

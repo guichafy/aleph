@@ -30,7 +30,10 @@ export async function assertSkillSelectionSupport(
 	env?: Record<string, string>,
 ): Promise<void> {
 	const minimum = agent === "claude" ? [2, 1, 327] : [0, 166, 0];
-	const error = `Atualize ${agent === "claude" ? "Claude Code" : "Codex"} para ${minimum.join(".")} ou superior para controlar a seleção de Skills desta conversa.`;
+	const error =
+		agent === "claude"
+			? `Atualize o Claude Code para ${minimum.join(".")} ou superior para iniciar ou retomar conversas do Claude.`
+			: `Atualize o Codex para ${minimum.join(".")} ou superior para controlar a seleção de Skills desta conversa.`;
 	let version: string;
 	try {
 		version = await (readVersion
