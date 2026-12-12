@@ -53,12 +53,11 @@ bun run build:site         # Build the landing page to site/dist/
 
 ### Provider system
 
-Plugin-based search in `src/mainview/providers/`. Each plugin implements `SearchProvider` (`id`, `label`, `icon`, `placeholder`, `search`, optional `useSearchContext`, optional `configComponent`). Six built-ins:
+Plugin-based search in `src/mainview/providers/`. Each plugin implements `SearchProvider` (`id`, `label`, `icon`, `placeholder`, `search`, optional `useSearchContext`, optional `configComponent`). Four built-ins:
 
 - `apps`: macOS application launcher (`scanApps` over `/Applications`, `/System/Applications`, `~/Applications`)
 - `github`: repos / code / issues / users with custom filters, qualifier builder and team repos
 - `calc`: math expression evaluator
-- `web`: Google / DuckDuckGo / Stack Overflow / YouTube
 - `claude`: Claude session list + create-new (opens the chat window)
 - `codex`: same for Codex sessions; opt-in (not in the default `enabledOrder`)
 
@@ -96,7 +95,7 @@ Webview-bound messages (bun → renderer): `openPreferences`, `claudeOpenSession
 
 ### Agent resource configuration
 
-Skills, Plugins and MCP pages live inside each agent in Preferences. `mainview/settings/agent-resources/` supplies controlled shared views for Preferences and `components/agents/conversation-configuration.tsx`; each webview binds `resource-rpc.ts` to its own transport. Existing-session changes use `agentSessionConfiguration` / `agentSessionSetConfiguration` and the session manager's serialized revision application. Preserve archived snapshots, expected-revision checks, between-turn busy detection and workspace byte verification/rollback. A waiting Claude streaming iterator is not a running turn. Stop/switch/delete/shutdown must cancel shell preparation before waiting for the lifecycle queue.
+Skills, Plugins and MCP pages live inside each agent in Settings. `mainview/settings/agent-resources/` supplies controlled shared views for Settings and `components/agents/conversation-configuration.tsx`; each webview binds `resource-rpc.ts` to its own transport. Existing-session changes use `agentSessionConfiguration` / `agentSessionSetConfiguration` and the session manager's serialized revision application. Preserve archived snapshots, expected-revision checks, between-turn busy detection and workspace byte verification/rollback. A waiting Claude streaming iterator is not a running turn. Stop/switch/delete/shutdown must cancel shell preparation before waiting for the lifecycle queue.
 
 ### Native layer
 

@@ -2,11 +2,11 @@
 
 Selecione **Claude** ou **Codex** na paleta. O composer prepara modelo e recursos antes de criar a conversa. **Enter** inicia; **Shift+Enter** insere uma linha. O modelo vale para a sessão, sem mudar o padrão do agente. As sessões recentes continuam abaixo do composer.
 
-Na busca, **Tab** troca de plugin; **Shift+Tab** e **Tab** nos demais controles percorrem o foco normalmente. **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de plugin a partir de qualquer controle da paleta. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
+Na busca, **Tab** e **Shift+Tab** percorrem os modos na ordem normal e inversa, incluindo Claude, Codex e Settings. Uma vez iniciado por Tab, o ciclo continua entre esses modos; ao acessar o composer diretamente, Tab segue pelos seus controles. **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de modo a partir de qualquer controle da paleta. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
 
 ## Seleção da conversa
 
-O botão **Configurar** mantém o Composer compacto. Seu resumo informa quantas Skills, Plugins e MCP estão ativos, sem listar todos os nomes. Abra **Configurar conversa** ou uma categoria do resumo para editar em um modal com busca e uma única área de rolagem. **Cancelar** descarta o rascunho; **Aplicar** confirma a seleção. As listas, detalhes e editores são os mesmos das Preferências.
+O botão **Configurar** mantém o Composer compacto. Seu resumo informa quantas Skills, Plugins e MCP estão ativos, sem listar todos os nomes. Abra **Configurar conversa** ou uma categoria do resumo para editar em um modal com busca e uma única área de rolagem. **Cancelar** descarta o rascunho; **Aplicar** confirma a seleção. As listas, detalhes e editores são os mesmos das Configurações.
 
 **Skills** reúne Skills internas classificadas pelo CLI, locais, importadas e de pacotes. **Plugins** reúne comandos internos e componentes dos pacotes; **MCP** reúne servidores independentes e os componentes MCP de plugins. Origem, revisão e motivos de indisponibilidade permanecem visíveis. Selecionar uma Skill ou um MCP de pacote não seleciona os componentes irmãos. Componentes incompatíveis ou sem configuração não são apresentados como ativos.
 
@@ -18,7 +18,7 @@ Uma conversa nova congela IDs, revisões e configurações MCP selecionadas. Mud
 
 ## Biblioteca e marketplace
 
-Abra **Preferências → Plugins do aplicativo → Claude Code ou Codex**. Cada agente oferece **Geral**, **Skills**, **Plugins** e **MCP**. Skills e Plugins têm biblioteca e marketplace próprios; MCP tem servidores configurados e descoberta de componentes MCP nos catálogos GitHub existentes.
+Abra **Configurações → Plugins do aplicativo → Claude Code ou Codex**. Cada agente oferece **Geral**, **Skills**, **Plugins** e **MCP**. Skills e Plugins têm biblioteca e marketplace próprios; MCP tem servidores configurados e descoberta de componentes MCP nos catálogos GitHub existentes.
 
 - **Skills**: locais/integradas/importadas, Skills de pacotes, busca, padrões e importação do GitHub. O marketplace prioriza `anthropics/skills`.
 - **Plugins**: instalação, componentes, compatibilidade, padrões e autorização dos hooks da revisão exata. Plugins nativos exportáveis podem ser importados como snapshots, sem instalação global.

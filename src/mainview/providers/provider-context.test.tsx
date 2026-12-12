@@ -10,7 +10,7 @@ vi.mock("./rpc", () => ({
 vi.mock("../settings/claude-section", () => ({ ClaudeSection: () => null }));
 
 const enabledOrderMock = vi.hoisted(() => ({
-	current: ["general", "github", "web"],
+	current: ["general", "github", "claude"],
 }));
 vi.mock("../settings/settings-context", () => ({
 	useSettings: () => ({ enabledOrder: enabledOrderMock.current }),
@@ -26,13 +26,13 @@ function wrapper({ children }: { children: ReactNode }) {
 
 describe("ProviderContextProvider", () => {
 	it("maps enabledOrder to provider instances and defaults to index 0", () => {
-		enabledOrderMock.current = ["general", "github", "web"];
+		enabledOrderMock.current = ["general", "github", "claude"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		expect(result.current.providers.map((p) => p.id)).toEqual([
 			"general",
 			"github",
-			"web",
+			"claude",
 		]);
 		expect(result.current.activeIndex).toBe(0);
 		expect(result.current.activeProvider.id).toBe("general");
@@ -49,20 +49,20 @@ describe("ProviderContextProvider", () => {
 	});
 
 	it("cyclePrev wraps around at the start", () => {
-		enabledOrderMock.current = ["general", "github", "web"];
+		enabledOrderMock.current = ["general", "github", "claude"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.cyclePrev());
 		expect(result.current.activeIndex).toBe(2);
-		expect(result.current.activeProvider.id).toBe("web");
+		expect(result.current.activeProvider.id).toBe("claude");
 	});
 
 	it("setIndex jumps directly to the given position", () => {
-		enabledOrderMock.current = ["general", "github", "web"];
+		enabledOrderMock.current = ["general", "github", "claude"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.setIndex(2));
-		expect(result.current.activeProvider.id).toBe("web");
+		expect(result.current.activeProvider.id).toBe("claude");
 	});
 
 	it("setIndex ignores out-of-range values", () => {

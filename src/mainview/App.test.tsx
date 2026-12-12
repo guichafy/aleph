@@ -24,7 +24,7 @@ const { request, settings } = vi.hoisted(() => ({
 		codexListModels: vi.fn(),
 	},
 	settings: {
-		plugins: { enabledOrder: ["general", "github", "claude", "codex", "web"] },
+		plugins: { enabledOrder: ["general", "github", "claude", "codex"] },
 		claude: { model: "sonnet" },
 		codex: { model: "default" },
 		github: { customFilters: [] },
@@ -45,7 +45,10 @@ vi.mock("./settings/settings-context", () => ({
 		openDialog: vi.fn(),
 	}),
 }));
-vi.mock("./settings/settings-dialog", () => ({ SettingsDialog: () => null }));
+vi.mock("./settings/settings-dialog", () => ({
+	SettingsDialog: () => null,
+	SettingsPanel: () => <div data-testid="settings-panel" />,
+}));
 vi.mock("./analytics", () => ({
 	initRendererAnalytics: vi.fn(),
 	shutdownRendererAnalytics: vi.fn(),
@@ -124,11 +127,32 @@ describe("Palette keyboard navigation", () => {
 			screen.getByRole("textbox", { name: "Mensagem para Claude" }),
 		).toHaveFocus();
 		await userEvent.tab({ shift: true });
-		expect(screen.getByRole("tab", { name: "Claude Code" })).toHaveFocus();
+		expect(screen.getByRole("tab", { name: "GitHub" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(screen.getByRole("textbox")).toHaveFocus();
+		screen.getByRole("tab", { name: "GitHub" }).focus();
 		await userEvent.keyboard("{End}");
-		expect(screen.getByRole("tab", { name: "Web" })).toHaveFocus();
+		expect(screen.getByRole("tab", { name: "Settings" })).toHaveFocus();
 		await userEvent.keyboard("{ArrowRight}");
 		expect(apps).toHaveFocus();
+	});
+	test("Settings tab displays the shared settings panel and resizes the app", async () => {
+		render(<App />);
+		await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+
+		expect(screen.getByTestId("settings-panel")).toBeInTheDocument();
+		expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await waitFor(() =>
+			expect(request.resizeWindow).toHaveBeenCalledWith({
+				height: 760,
+				width: 1080,
+			}),
+		);
 	});
 	test("Ctrl+Tab switches plugins from the composer in both directions", async () => {
 		render(<App />);
@@ -167,7 +191,7 @@ describe("Palette keyboard navigation", () => {
 			screen.getByRole("textbox", { name: "Mensagem para Claude" }),
 		).toHaveFocus();
 	});
-	test("Tab cycles plugins from search and keeps the search focused", async () => {
+	test("Tab and Shift+Tab cycle every mode in both directions", async () => {
 		render(<App />);
 		const search = screen.getByRole("textbox");
 		search.focus();
@@ -178,6 +202,61 @@ describe("Palette keyboard navigation", () => {
 			"true",
 		);
 		expect(screen.getByRole("textbox")).toHaveFocus();
+
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "Claude Code" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(
+			screen.getByRole("textbox", { name: "Mensagem para Claude" }),
+		).toHaveFocus();
+
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "Codex" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(
+			screen.getByRole("textbox", { name: "Mensagem para Codex" }),
+		).toHaveFocus();
+
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "Geral" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+
+		await userEvent.tab({ shift: true });
+		expect(screen.getByRole("tab", { name: "Settings" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await userEvent.tab({ shift: true });
+		expect(screen.getByRole("tab", { name: "Codex" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await userEvent.tab({ shift: true });
+		expect(screen.getByRole("tab", { name: "Claude Code" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await userEvent.tab({ shift: true });
+		expect(screen.getByRole("tab", { name: "GitHub" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		await userEvent.tab({ shift: true });
+		expect(screen.getByRole("tab", { name: "Geral" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
 	});
 	test("arrows reach recent sessions while editing arrows remain in a nonempty prompt", async () => {
 		render(<App />);

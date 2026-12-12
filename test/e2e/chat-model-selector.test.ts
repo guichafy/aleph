@@ -12,7 +12,7 @@
  * `docs/archive/plans/2026-04-25-chat-model-selector.md` (Task 5.6).
  *
  * How to open the chat window via the palette (for when this is fleshed out):
- *   1. Tab to the "claude" provider (index 4 in Providers).
+ *   1. Tab to the "claude" provider (the last provider before Settings).
  *   2. Type any non-empty string — the provider returns a single result:
  *      title=<query>, subtitle="Iniciar nova sessão" (src/mainview/providers/claude-provider.ts).
  *   3. Press Enter — `claudeCreateSession` is called and the backend

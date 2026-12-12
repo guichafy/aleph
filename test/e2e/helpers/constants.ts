@@ -71,7 +71,7 @@ export const Timing = {
 
 // Providers cycled by Ctrl+Tab, in the default `enabledOrder`. Tests use these
 // indices to navigate deterministically between screenshots.
-export const Providers = ["apps", "github", "calc", "web", "claude"] as const;
+export const Providers = ["general", "github", "claude"] as const;
 export type ProviderId = (typeof Providers)[number];
 
 export const Screenshots = {

@@ -27,7 +27,7 @@ import {
 import { useSettings } from "./settings-context";
 
 const MIN_ACTIVE = 1;
-const MAX_ACTIVE = 5;
+const MAX_ACTIVE = 4;
 
 function ActivePluginRow({
 	meta,

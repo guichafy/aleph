@@ -33,14 +33,6 @@ const { icon, class: className = "size-5" } = Astro.props;
 	</svg>
 )}
 
-{icon === "web" && (
-	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class={className}>
-		<circle cx="12" cy="12" r="9" />
-		<line x1="3" y1="12" x2="21" y2="12" />
-		<path d="M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
-	</svg>
-)}
-
 {icon === "claude" && (
 	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class={className}>
 		<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />

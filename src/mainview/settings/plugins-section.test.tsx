@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fake settings context so we can drive the component in isolation.
 const settingsState = vi.hoisted(() => ({
-	enabledOrder: ["general", "github", "web"] as string[],
+	enabledOrder: ["general", "github"] as string[],
 	updateEnabledOrder: vi.fn() as ReturnType<typeof vi.fn>,
 }));
 vi.mock("./settings-context", () => ({
@@ -21,20 +21,19 @@ const { PluginsSection } = await import("./plugins-section");
 
 describe("<PluginsSection />", () => {
 	beforeEach(() => {
-		settingsState.enabledOrder = ["general", "github", "web"];
+		settingsState.enabledOrder = ["general", "github"];
 		settingsState.updateEnabledOrder.mockReset();
 	});
 
-	it("renders the count badge (x/5)", () => {
+	it("renders the count badge", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("3/5 ativos")).toBeInTheDocument();
+		expect(screen.getByText("2/4 ativos")).toBeInTheDocument();
 	});
 
 	it("renders every active plugin with its label", () => {
 		render(<PluginsSection />);
 		expect(screen.getByText("Geral")).toBeInTheDocument();
 		expect(screen.getByText("GitHub")).toBeInTheDocument();
-		expect(screen.getByText("Busca Web")).toBeInTheDocument();
 	});
 
 	it("renders every available (non-active) plugin under 'Disponíveis'", () => {
@@ -44,16 +43,10 @@ describe("<PluginsSection />", () => {
 		expect(screen.getByText("Codex")).toBeInTheDocument();
 	});
 
-	it("caps active plugins at five while Codex stays opt-in", () => {
-		settingsState.enabledOrder = [
-			"general",
-			"github",
-			"web",
-			"claude",
-			"codex",
-		];
+	it("caps active plugins at the registry size while Codex stays opt-in", () => {
+		settingsState.enabledOrder = ["general", "github", "claude", "codex"];
 		render(<PluginsSection />);
-		expect(screen.getByText("5/5 ativos")).toBeInTheDocument();
+		expect(screen.getByText("4/4 ativos")).toBeInTheDocument();
 		expect(screen.queryByText("Disponíveis")).not.toBeInTheDocument();
 	});
 
@@ -68,7 +61,6 @@ describe("<PluginsSection />", () => {
 		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
 			"general",
 			"github",
-			"web",
 			"claude",
 		]);
 	});
@@ -81,10 +73,7 @@ describe("<PluginsSection />", () => {
 			screen.getByRole("button", { name: /Desabilitar Geral/i }),
 		);
 
-		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
-			"github",
-			"web",
-		]);
+		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith(["github"]);
 	});
 
 	it("removal button is disabled when only one plugin remains", () => {
@@ -95,18 +84,12 @@ describe("<PluginsSection />", () => {
 		expect(disableBtn).toBeDisabled();
 	});
 
-	it("add button is disabled when reaching MAX_ACTIVE (5)", () => {
-		settingsState.enabledOrder = [
-			"general",
-			"github",
-			"web",
-			"claude",
-			"codex",
-		];
+	it("add button is disabled when reaching the registry size", () => {
+		settingsState.enabledOrder = ["general", "github", "claude", "codex"];
 		render(<PluginsSection />);
 
 		// No available plugins rendered, so just confirm counter shows cap.
-		expect(screen.getByText("5/5 ativos")).toBeInTheDocument();
+		expect(screen.getByText("4/4 ativos")).toBeInTheDocument();
 	});
 
 	it("calls onNavigateToPlugin when settings icon is clicked on a configurable plugin", async () => {

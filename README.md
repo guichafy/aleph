@@ -2,7 +2,7 @@
 
 Your daily tools, orbiting you. A macOS menu bar command center for software engineers.
 
-Ptolemy is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 6 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
+Ptolemy is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 4 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
 
 > Formerly **Ptolomeu**. Releases up to v0.10.x were published under that name; existing settings, sessions and Keychain entries keep working after the rename.
 
@@ -34,7 +34,6 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 |--------|-------------|
 | **General** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
 | **GitHub** | Search repos, code, issues and users. Custom filters, qualifier builder, team repos. |
-| **Web Search** | Quick access to Google, DuckDuckGo, Stack Overflow and YouTube. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |
 
@@ -42,7 +41,7 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 
 Claude and Codex use a compact AI Elements composer with one **Configure** button: a resource summary opens the shared Skills, Plugins and MCP configuration modal. Choose resources before the first message or change an existing conversation between turns, preserving its history and workspace. Apply and Cancel control the conversation draft; saving defaults is a separate action for each agent. Explicit empty selections disable managed resources. Frozen revisions remain available after removing an installation; older sessions keep legacy behavior until explicitly configured.
 
-In **Preferences → App plugins → Claude Code or Codex**, manage dedicated **Skills / Plugins / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
+In **Settings → App plugins → Claude Code or Codex**, manage dedicated **Skills / Plugins / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
 
 MCP registration is shared by both agents and supports stdio and HTTP, masked Keychain credentials, explicit save and browser OAuth with refresh. Configured means available to select; it does not mean connected or tested. Codex may execute selected MCP tools without per-call confirmation. Claude retains its tool approval gate. Both retain the conversation workspace boundary. Executable hooks and dynamic commands read a protected backend package snapshot; writes belong in `PLUGIN_DATA`, inside the conversation.
 

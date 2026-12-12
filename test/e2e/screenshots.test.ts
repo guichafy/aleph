@@ -24,7 +24,7 @@ import { Providers, Screenshots, Timing } from "./helpers/constants";
  * End-to-end smoke tests that double as screenshot generators for docs.
  *
  * Each test is independent: before every case we clear the input and cycle
- * the provider selector back to "apps" so no state leaks between runs.
+ * the provider selector back to "Geral" so no state leaks between runs.
  * Previously tests chained state through `pressTab` without clearing, which
  * accumulated typed text and left every screenshot on the wrong provider.
  */
@@ -69,8 +69,8 @@ describe("Ptolemy Screenshots", () => {
 	});
 
 	beforeEach(async () => {
-		// Ensure every test starts with an empty input on the Apps provider.
-		await selectProvider(driver, "apps");
+		// Ensure every test starts with an empty input on the Geral provider.
+		await selectProvider(driver, "general");
 		await clearInput(driver);
 		currentProviderIndex = 0;
 		await wait(Timing.SETTLE_LOCAL);
@@ -78,11 +78,11 @@ describe("Ptolemy Screenshots", () => {
 
 	it("Screenshot 1: Estado inicial — command palette vazia", async () => {
 		// Sanity: prove the palette actually rendered (not a blank window or
-		// stuck splash). The Apps provider is active after beforeEach, so its
+		// stuck splash). The Geral provider is active after beforeEach, so its
 		// placeholder must be present in the accessibility tree.
 		const report = await waitForResults(
 			driver,
-			["Buscar aplicativos..."],
+			["Buscar apps, calcular ou abrir favoritos..."],
 			Timing.RESULTS_WAIT,
 			Timing.RESULTS_POLL,
 		);
@@ -142,9 +142,9 @@ describe("Ptolemy Screenshots", () => {
 	});
 
 	it("Screenshot 3: Calculadora — expressão com resultado", async () => {
-		const calcIndex = Providers.indexOf("calc");
-		await selectProvider(driver, "calc");
-		currentProviderIndex = calcIndex;
+		const generalIndex = Providers.indexOf("general");
+		await selectProvider(driver, "general");
+		currentProviderIndex = generalIndex;
 
 		await typeText(driver, "245 * 3 + 17");
 
@@ -168,7 +168,7 @@ describe("Ptolemy Screenshots", () => {
 	});
 
 	it("Screenshot 4: Busca de apps — apps locais encontrados", async () => {
-		// beforeEach already left us on the Apps provider, no Tab needed.
+		// beforeEach already left us on the Geral provider, no Tab needed.
 		await typeText(driver, "Safari");
 
 		// Apps auto-runs on every keystroke (App.tsx debounce = 0). Safari.app
@@ -238,11 +238,11 @@ describe("Ptolemy Screenshots", () => {
 		await pressEscape(driver);
 		// Returning from the composer must not depend on cycling through its
 		// controls. Prove the ordinary search input is reachable again.
-		await selectProvider(driver, "apps");
+		await selectProvider(driver, "general");
 		currentProviderIndex = 0;
 		const apps = await waitForResults(
 			driver,
-			["Buscar aplicativos..."],
+			["Buscar apps, calcular ou abrir favoritos..."],
 			Timing.RESULTS_WAIT,
 			Timing.RESULTS_POLL,
 		);
