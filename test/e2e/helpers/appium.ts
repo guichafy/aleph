@@ -86,6 +86,11 @@ export async function createDriver() {
 		hostname: APPIUM_HOST,
 		port: APPIUM_PORT,
 		path: "/",
+		// WebdriverIO 10 makes `$` strict by default (throws on more than one
+		// match). The Mac2 AX tree exposes a control and its labelled child
+		// under the same title, and these XPath selectors rely on the v9
+		// behaviour of taking the first match in document order.
+		strictSelectors: false,
 		capabilities: {
 			platformName: "mac",
 			"appium:automationName": "mac2",
