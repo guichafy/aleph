@@ -71,46 +71,50 @@ describe("Skills catalog", () => {
 			)[0].files,
 		).toHaveLength(2);
 	});
-	test.each([
-		"claude",
-		"codex",
-	] as const)("selects only requested native %s Skills and saves explicit empty defaults", async (agent) => {
-		for (const name of ["review", "debug"]) {
-			await mkdir(join(root, "native", name), { recursive: true });
-			await writeFile(
-				join(root, "native", name, "SKILL.md"),
-				`---\nname: ${name}\ndescription: Review code.\n---\nReview.`,
-			);
-		}
-		const store = new SkillsStore({
-			root,
-			harnessRoots: {
-				claude: [join(root, "native")],
-				codex: [join(root, "native")],
-			},
-		});
-		const catalog = await store.list(agent);
-		expect(await store.defaults(agent)).toHaveLength(2);
-		expect(
-			(await store.resolveForSession(agent, [catalog[0].id])).map((s) => s.id),
-		).toEqual([catalog[0].id]);
-		expect(await store.resolveForSession(agent, [])).toEqual([]);
-		await store.setDefaults(agent, []);
-		const reloaded = new SkillsStore({
-			root,
-			harnessRoots: {
-				claude: [join(root, "native")],
-				codex: [join(root, "native")],
-			},
-		});
-		expect(await reloaded.defaults(agent)).toEqual([]);
-		expect(
-			await reloaded.defaults(agent === "claude" ? "codex" : "claude"),
-		).toHaveLength(2);
-		expect(
-			(await reloaded.list(agent)).every((s) => !s.defaultFor.includes(agent)),
-		).toBe(true);
-	});
+	test.each(["claude", "codex"] as const)(
+		"selects only requested native %s Skills and saves explicit empty defaults",
+		async (agent) => {
+			for (const name of ["review", "debug"]) {
+				await mkdir(join(root, "native", name), { recursive: true });
+				await writeFile(
+					join(root, "native", name, "SKILL.md"),
+					`---\nname: ${name}\ndescription: Review code.\n---\nReview.`,
+				);
+			}
+			const store = new SkillsStore({
+				root,
+				harnessRoots: {
+					claude: [join(root, "native")],
+					codex: [join(root, "native")],
+				},
+			});
+			const catalog = await store.list(agent);
+			expect(await store.defaults(agent)).toHaveLength(2);
+			expect(
+				(await store.resolveForSession(agent, [catalog[0].id])).map(
+					(s) => s.id,
+				),
+			).toEqual([catalog[0].id]);
+			expect(await store.resolveForSession(agent, [])).toEqual([]);
+			await store.setDefaults(agent, []);
+			const reloaded = new SkillsStore({
+				root,
+				harnessRoots: {
+					claude: [join(root, "native")],
+					codex: [join(root, "native")],
+				},
+			});
+			expect(await reloaded.defaults(agent)).toEqual([]);
+			expect(
+				await reloaded.defaults(agent === "claude" ? "codex" : "claude"),
+			).toHaveLength(2);
+			expect(
+				(await reloaded.list(agent)).every(
+					(s) => !s.defaultFor.includes(agent),
+				),
+			).toBe(true);
+		},
+	);
 	test("keeps colliding native origins visible and rejects only an active name collision", async () => {
 		for (const dir of ["one", "two"]) {
 			await mkdir(join(root, dir, "review"), { recursive: true });

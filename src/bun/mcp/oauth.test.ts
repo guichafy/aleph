@@ -309,38 +309,37 @@ describe("MCP browser OAuth", () => {
 			/secret-probe|secretRef/,
 		);
 	});
-	it.each([
-		"cancel",
-		"deny",
-		"error",
-	] as const)("%s of reauthentication preserves an independently usable old grant", async (action) => {
-		await authorize();
-		const oldToken = await oauth.getAccessToken("one");
-		opened = [];
-		await start();
-		if (action === "cancel") await oauth.cancel("one");
-		else {
-			await finish(
-				opened[0],
-				action === "deny"
-					? { deny: true }
-					: { issuer: "https://wrong.example" },
-			);
-			await waitFor(
-				async () =>
-					(await oauth.status("one")).state ===
-					(action === "deny" ? "cancelled" : "error"),
-			);
-		}
-		expect((await registry.list())[0].authentication).toEqual({
-			required: true,
-			ready: true,
-		});
-		await expect(registry.snapshot(["one"])).resolves.toMatchObject({
-			servers: [{ id: "one" }],
-		});
-		expect(await oauth.getAccessToken("one")).toBe(oldToken);
-	});
+	it.each(["cancel", "deny", "error"] as const)(
+		"%s of reauthentication preserves an independently usable old grant",
+		async (action) => {
+			await authorize();
+			const oldToken = await oauth.getAccessToken("one");
+			opened = [];
+			await start();
+			if (action === "cancel") await oauth.cancel("one");
+			else {
+				await finish(
+					opened[0],
+					action === "deny"
+						? { deny: true }
+						: { issuer: "https://wrong.example" },
+				);
+				await waitFor(
+					async () =>
+						(await oauth.status("one")).state ===
+						(action === "deny" ? "cancelled" : "error"),
+				);
+			}
+			expect((await registry.list())[0].authentication).toEqual({
+				required: true,
+				ready: true,
+			});
+			await expect(registry.snapshot(["one"])).resolves.toMatchObject({
+				servers: [{ id: "one" }],
+			});
+			expect(await oauth.getAccessToken("one")).toBe(oldToken);
+		},
+	);
 
 	it("cancelling reauthentication during vault publication restores the older grant", async () => {
 		await authorize();
@@ -370,30 +369,30 @@ describe("MCP browser OAuth", () => {
 		expect((await registry.list())[0].authentication.ready).toBe(true);
 	});
 
-	it.each([
-		undefined,
-		[],
-	] as const)("ordinary editable save preserves discovery fallback for scopes=%j", async (scopes) => {
-		const definition = await registry.get("one");
-		if (definition.transport !== "http") throw Error("fixture");
-		definition.auth = {
-			type: "oauth",
-			...(scopes === undefined ? {} : { scopes: [...scopes] }),
-		};
-		await registry.save(definition);
-		const draft = await registry.getEditable("one");
-		draft.name = "Renamed without editing scopes";
-		await registry.saveEditable(draft);
-		await start();
-		expect(opened[0].searchParams.get("scope")).toBe(
-			scopes === undefined ? "read" : null,
-		);
-		await finish();
-		await waitFor(
-			async () => (await oauth.status("one")).state === "connected",
-		);
-		expect(await oauth.getAccessToken("one")).toBe("access-secret-probe");
-	});
+	it.each([undefined, []] as const)(
+		"ordinary editable save preserves discovery fallback for scopes=%j",
+		async (scopes) => {
+			const definition = await registry.get("one");
+			if (definition.transport !== "http") throw Error("fixture");
+			definition.auth = {
+				type: "oauth",
+				...(scopes === undefined ? {} : { scopes: [...scopes] }),
+			};
+			await registry.save(definition);
+			const draft = await registry.getEditable("one");
+			draft.name = "Renamed without editing scopes";
+			await registry.saveEditable(draft);
+			await start();
+			expect(opened[0].searchParams.get("scope")).toBe(
+				scopes === undefined ? "read" : null,
+			);
+			await finish();
+			await waitFor(
+				async () => (await oauth.status("one")).state === "connected",
+			);
+			expect(await oauth.getAccessToken("one")).toBe("access-secret-probe");
+		},
+	);
 
 	it("starts promptly, completes discovery/DCR/PKCE and keeps credentials out of status/list/snapshot", async () => {
 		await authorize();
@@ -712,50 +711,50 @@ describe("MCP browser OAuth", () => {
 		await oauth.getAccessToken("one").catch(() => {});
 		expect((await oauth.status("one")).state).toBe("expired");
 	});
-	it.each([
-		"",
-		"/another-issuer",
-	])("authenticates twice through an authorization endpoint enforcing the pre-registered issuer path %s", async (path) => {
-		issuerPath = path;
-		const registration = await oauth.getRegistrationInfo("one");
-		registeredRedirects.set("pre-registered", [registration.redirectUri]);
-		const definition = await registry.get("one");
-		if (definition.transport !== "http") throw Error("fixture");
-		await registry.save(
-			{
-				...definition,
-				auth: { type: "oauth", clientId: "pre-registered", scopes: ["read"] },
-			},
-			{ "oauth.clientSecret": "client-secret-probe" },
-		);
-		const attempts: URL[] = [];
-		for (let attempt = 0; attempt < 2; attempt++) {
-			opened = [];
-			await start();
-			attempts.push(opened[0]);
-			const redirect = new URL(opened[0].searchParams.get("redirect_uri")!);
-			const authorize = await fetch(opened[0], { redirect: "manual" });
-			expect(authorize.status).toBe(302);
-			expect(redirect.pathname).toBe(
-				new URL(registration.redirectUri).pathname,
+	it.each(["", "/another-issuer"])(
+		"authenticates twice through an authorization endpoint enforcing the pre-registered issuer path %s",
+		async (path) => {
+			issuerPath = path;
+			const registration = await oauth.getRegistrationInfo("one");
+			registeredRedirects.set("pre-registered", [registration.redirectUri]);
+			const definition = await registry.get("one");
+			if (definition.transport !== "http") throw Error("fixture");
+			await registry.save(
+				{
+					...definition,
+					auth: { type: "oauth", clientId: "pre-registered", scopes: ["read"] },
+				},
+				{ "oauth.clientSecret": "client-secret-probe" },
 			);
-			await fetch(authorize.headers.get("location")!);
-			await waitFor(
-				async () => (await oauth.status("one")).state === "connected",
+			const attempts: URL[] = [];
+			for (let attempt = 0; attempt < 2; attempt++) {
+				opened = [];
+				await start();
+				attempts.push(opened[0]);
+				const redirect = new URL(opened[0].searchParams.get("redirect_uri")!);
+				const authorize = await fetch(opened[0], { redirect: "manual" });
+				expect(authorize.status).toBe(302);
+				expect(redirect.pathname).toBe(
+					new URL(registration.redirectUri).pathname,
+				);
+				await fetch(authorize.headers.get("location")!);
+				await waitFor(
+					async () => (await oauth.status("one")).state === "connected",
+				);
+				expect(await oauth.getAccessToken("one")).toBe("access-secret-probe");
+				await oauth.disconnect("one");
+			}
+			expect(authorizationRequests).toBe(2);
+			expect(registrations).toBe(0);
+			expect(exchanges).toBe(2);
+			expect(attempts[0].searchParams.get("state")).not.toBe(
+				attempts[1].searchParams.get("state"),
 			);
-			expect(await oauth.getAccessToken("one")).toBe("access-secret-probe");
-			await oauth.disconnect("one");
-		}
-		expect(authorizationRequests).toBe(2);
-		expect(registrations).toBe(0);
-		expect(exchanges).toBe(2);
-		expect(attempts[0].searchParams.get("state")).not.toBe(
-			attempts[1].searchParams.get("state"),
-		);
-		expect(attempts[0].searchParams.get("code_challenge")).not.toBe(
-			attempts[1].searchParams.get("code_challenge"),
-		);
-	});
+			expect(attempts[0].searchParams.get("code_challenge")).not.toBe(
+				attempts[1].searchParams.get("code_challenge"),
+			);
+		},
+	);
 	it("accepts an omitted token scope when code exchange and refresh keep the requested grant", async () => {
 		tokenScope = undefined;
 		await authorize();

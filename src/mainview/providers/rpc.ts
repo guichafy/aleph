@@ -41,10 +41,7 @@ export interface AnalyticsSettings {
 
 export type ClaudeAuthMode = "anthropic" | "bedrock";
 export type ClaudePermissionMode =
-	| "dontAsk"
-	| "acceptEdits"
-	| "bypassPermissions"
-	| "plan";
+	"dontAsk" | "acceptEdits" | "bypassPermissions" | "plan";
 
 export interface ClaudeSettings {
 	authMode: ClaudeAuthMode;
@@ -62,9 +59,7 @@ export interface CodexSettings {
 }
 
 export type CodexCliStatus =
-	| "not-installed"
-	| "not-authenticated"
-	| "authenticated";
+	"not-installed" | "not-authenticated" | "authenticated";
 
 export interface CodexAuthStatus {
 	cliStatus: CodexCliStatus;
@@ -91,12 +86,7 @@ export interface ProxySettings {
 }
 
 export type ProxySource =
-	| "env"
-	| "scutil"
-	| "scutil+pac"
-	| "pac"
-	| "manual"
-	| "none";
+	"env" | "scutil" | "scutil+pac" | "pac" | "manual" | "none";
 
 export interface ProxyStatus {
 	mode: ProxyMode;
@@ -175,9 +165,7 @@ export type SettingsSection =
 	| `plugin:${string}`;
 
 export type ClaudeCliStatus =
-	| "not-installed"
-	| "not-authenticated"
-	| "authenticated";
+	"not-installed" | "not-authenticated" | "authenticated";
 
 export interface ClaudeAuthStatus {
 	mode: "anthropic" | "bedrock" | "none";

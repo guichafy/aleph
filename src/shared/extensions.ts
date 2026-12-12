@@ -14,12 +14,7 @@ export interface ExtensionDiagnostic {
 	componentId?: string;
 }
 export type ExtensionComponentKind =
-	| "skill"
-	| "mcp"
-	| "hook"
-	| "command"
-	| "agent"
-	| "other";
+	"skill" | "mcp" | "hook" | "command" | "agent" | "other";
 export interface ExtensionComponentSource {
 	manifest: string;
 	harness: "claude" | "codex" | "portable" | "catalog" | "directory";

@@ -15,9 +15,12 @@ describe("native Skill selection runtime support", () => {
 		["claude", "2.1.117 (Claude Code)"],
 		["codex", "codex-cli 0.165.0"],
 		["codex", "unknown"],
-	] as const)("rejects unverified %s CLI %s before selection can leak", async (agent, version) => {
-		await expect(
-			assertSkillSelectionSupport(agent, "/cli", async () => version),
-		).rejects.toThrow(/Atualize.*seleção de Skills/);
-	});
+	] as const)(
+		"rejects unverified %s CLI %s before selection can leak",
+		async (agent, version) => {
+			await expect(
+				assertSkillSelectionSupport(agent, "/cli", async () => version),
+			).rejects.toThrow(/Atualize.*seleção de Skills/);
+		},
+	);
 });

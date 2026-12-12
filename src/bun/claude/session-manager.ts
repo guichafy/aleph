@@ -1880,8 +1880,7 @@ async function setSessionModelImpl(
 const CONTEXT_USAGE_TIMEOUT_MS = 8000;
 
 export type ContextBreakdownResult =
-	| { ok: true; breakdown: ContextBreakdown }
-	| { ok: false; reason: string };
+	{ ok: true; breakdown: ContextBreakdown } | { ok: false; reason: string };
 
 /**
  * Detailed context usage of a session. Claude asks the live CLI process

@@ -47,10 +47,7 @@ export interface AnalyticsSettings {
 
 export type ClaudeAuthMode = "anthropic" | "bedrock";
 export type ClaudePermissionMode =
-	| "dontAsk"
-	| "acceptEdits"
-	| "bypassPermissions"
-	| "plan";
+	"dontAsk" | "acceptEdits" | "bypassPermissions" | "plan";
 
 export interface ClaudeSettings {
 	authMode: ClaudeAuthMode;
