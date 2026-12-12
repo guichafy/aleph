@@ -28,8 +28,8 @@ vi.mock("../providers/rpc", () => ({
 }));
 
 vi.mock("../providers/registry", () => ({
-	KNOWN_PLUGIN_IDS: ["general", "github", "web", "claude", "codex"],
-	DEFAULT_ENABLED_ORDER: ["general", "github", "web", "claude"],
+	KNOWN_PLUGIN_IDS: ["general", "github", "claude", "codex"],
+	DEFAULT_ENABLED_ORDER: ["general", "github", "claude"],
 }));
 
 const { SettingsProvider, useSettings } = await import("./settings-context");
@@ -90,7 +90,6 @@ describe("SettingsProvider", () => {
 		expect(result.current.enabledOrder).toEqual([
 			"general",
 			"github",
-			"web",
 			"claude",
 		]);
 	});

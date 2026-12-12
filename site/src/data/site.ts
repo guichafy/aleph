@@ -2,7 +2,7 @@ export const SITE = {
 	name: "Ptolemy",
 	tagline: "Seu dia a dia a um atalho de distância",
 	description:
-		"Um app leve que mora na barra de menu do Mac. Abra aplicativos, faça contas, pesquise na web e converse com o Claude ou o Codex sem tirar as mãos do teclado.",
+		"Um app leve que mora na barra de menu do Mac. Abra aplicativos, faça contas e converse com o Claude ou o Codex sem tirar as mãos do teclado.",
 	githubUrl: "https://github.com/guichafy/ptolemy",
 	releasesUrl: "https://github.com/guichafy/ptolemy/releases",
 	hotkey: "⌘ + Shift + Space",
@@ -15,7 +15,7 @@ export type Plugin = {
 	tagline: string;
 	description: string;
 	example: string;
-	icon: "apps" | "github" | "calc" | "web" | "claude" | "codex";
+	icon: "apps" | "github" | "calc" | "claude" | "codex";
 	/** Rótulo opcional para plugins de nicho, exibido como selo no card. */
 	audience?: string;
 };
@@ -40,15 +40,6 @@ export const PLUGINS: readonly Plugin[] = [
 			"Digite a conta e o resultado aparece enquanto você escreve. Enter copia o valor para colar onde quiser.",
 		example: "380 / 4 = 95",
 		icon: "calc",
-	},
-	{
-		id: "web",
-		name: "Busca Web",
-		tagline: "Pesquise sem abrir o navegador antes",
-		description:
-			"Escreva o que procura e escolha onde buscar: Google, DuckDuckGo, YouTube ou Stack Overflow. O resultado abre direto no navegador.",
-		example: "YouTube · receita de pão",
-		icon: "web",
 	},
 	{
 		id: "claude",
@@ -96,12 +87,12 @@ export const USE_CASES: readonly UseCase[] = [
 	{
 		title: "Para quem estuda",
 		body: "Pesquise um conceito, encontre uma videoaula no YouTube ou peça uma explicação mais simples, tudo a partir do mesmo atalho, no meio da leitura.",
-		examples: ["Buscar uma videoaula", "Resumir um texto longo"],
+		examples: ["Encontrar um favorito", "Resumir um texto longo"],
 	},
 	{
 		title: "Para quem cria e organiza",
 		body: "Freelancers, criadores de conteúdo e quem cuida das contas da casa: dividir valores, somar gastos e achar referências fica a um atalho.",
-		examples: ["Dividir a conta do mês", "Achar referências na web"],
+		examples: ["Dividir a conta do mês", "Organizar favoritos"],
 	},
 	{
 		title: "Para quem programa",
@@ -142,7 +133,7 @@ export type Faq = {
 export const FAQ: readonly Faq[] = [
 	{
 		q: "Preciso saber programar para usar?",
-		a: "Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Apps, Calculadora, Busca Web e Claude funcionam para qualquer pessoa; os plugins do GitHub e do Codex são opcionais.",
+		a: "Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Apps, Calculadora e Claude funcionam para qualquer pessoa; os plugins do GitHub e do Codex são opcionais.",
 	},
 	{
 		q: "Quanto custa?",

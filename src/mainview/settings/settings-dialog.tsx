@@ -81,7 +81,7 @@ function NavButton({
 }
 
 export function SettingsDialog() {
-	const { isOpen, closeDialog, initialSection, enabledOrder } = useSettings();
+	const { isOpen, closeDialog, initialSection } = useSettings();
 	const [section, setSection] = useState<Section>("plugins");
 
 	useEffect(() => {
@@ -89,6 +89,41 @@ export function SettingsDialog() {
 			setSection(initialSection);
 		}
 	}, [isOpen, initialSection]);
+
+	return (
+		<Dialog
+			open={isOpen}
+			onOpenChange={(open) => {
+				if (!open) closeDialog();
+			}}
+		>
+			<DialogContent className="flex h-[min(720px,calc(100vh-32px))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1040px]">
+				<DialogTitle className="sr-only">Configurações</DialogTitle>
+				<SettingsPanel section={section} onSectionChange={setSection} />
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+export function SettingsPanel({
+	initialSection = null,
+	section: controlledSection,
+	onSectionChange,
+}: {
+	initialSection?: SettingsSection | null;
+	section?: Section;
+	onSectionChange?: (section: Section) => void;
+}) {
+	const { enabledOrder } = useSettings();
+	const [internalSection, setInternalSection] = useState<Section>("plugins");
+	const section = controlledSection ?? internalSection;
+	const setSection = onSectionChange ?? setInternalSection;
+
+	useEffect(() => {
+		if (initialSection && controlledSection === undefined) {
+			setSection(initialSection);
+		}
+	}, [controlledSection, initialSection, setSection]);
 
 	const pluginSubItems = useMemo(
 		() =>
@@ -139,96 +174,86 @@ export function SettingsDialog() {
 			<PluginsSection />
 		);
 	return (
-		<Dialog
-			open={isOpen}
-			onOpenChange={(open) => {
-				if (!open) closeDialog();
-			}}
-		>
-			<DialogContent className="flex h-[min(720px,calc(100vh-32px))] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1040px]">
-				<DialogTitle className="sr-only">Preferências</DialogTitle>
-				<div className="flex min-h-0 flex-1">
-					<aside className="flex w-[196px] shrink-0 flex-col border-r border-border/40 bg-muted/10 px-3 pb-3 pt-4">
-						<span className="mb-3 px-2.5 text-xs font-medium text-muted-foreground">
-							Preferências
-						</span>
-						<nav
-							aria-label="Seções de Preferências"
-							className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto"
-						>
-							{NAV_ITEMS.map((item) => (
-								<div key={item.id}>
-									<NavButton
-										active={resolvedSection === item.id}
-										onClick={() => setSection(item.id)}
-										icon={item.icon}
-										label={item.label}
-									/>
-									{item.id === "plugins" &&
-										pluginSubItems.map((sub) => (
-											<div key={sub.id}>
-												<NavButton
-													active={resolvedSection === `plugin:${sub.id}`}
-													onClick={() => setSection(`plugin:${sub.id}`)}
-													icon={sub.icon}
-													label={sub.label}
-													indent
-												/>
-												{selectedAgent === sub.id &&
-													(
-														["general", "skills", "plugins", "mcp"] as const
-													).map((page) => {
-														const label =
-															page === "general"
-																? "Geral"
-																: page === "skills"
-																	? "Skills"
-																	: page === "plugins"
-																		? "Plugins"
-																		: "MCP";
-														const target = `agent:${sub.id}:${page}` as Section;
-														return (
-															<div key={page} className="pl-4">
-																<NavButton
-																	active={
-																		resolvedSection === target ||
-																		(page === "general" &&
-																			resolvedSection === `plugin:${sub.id}`)
-																	}
-																	onClick={() => setSection(target)}
-																	icon={
-																		page === "skills"
-																			? BookOpen
-																			: page === "plugins"
-																				? Blocks
-																				: page === "mcp"
-																					? Plug
-																					: Settings2
-																	}
-																	label={label}
-																	ariaLabel={`${label} do ${sub.id === "claude" ? "Claude" : "Codex"}`}
-																	indent
-																/>
-															</div>
-														);
-													})}
-											</div>
-										))}
-								</div>
-							))}
-						</nav>
-					</aside>
-					{agentResource ? (
-						<main className="@container flex min-h-0 min-w-0 flex-1 flex-col p-5">
-							{content}
-						</main>
-					) : (
-						<ScrollArea className="min-w-0 flex-1">
-							<main className="@container min-w-0 p-5">{content}</main>
-						</ScrollArea>
-					)}
-				</div>
-			</DialogContent>
-		</Dialog>
+		<div className="flex min-h-0 flex-1">
+			<aside className="flex w-[196px] shrink-0 flex-col border-r border-border/40 bg-muted/10 px-3 pb-3 pt-4">
+				<span className="mb-3 px-2.5 text-xs font-medium text-muted-foreground">
+					Configurações
+				</span>
+				<nav
+					aria-label="Seções de Configurações"
+					className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto"
+				>
+					{NAV_ITEMS.map((item) => (
+						<div key={item.id}>
+							<NavButton
+								active={resolvedSection === item.id}
+								onClick={() => setSection(item.id)}
+								icon={item.icon}
+								label={item.label}
+							/>
+							{item.id === "plugins" &&
+								pluginSubItems.map((sub) => (
+									<div key={sub.id}>
+										<NavButton
+											active={resolvedSection === `plugin:${sub.id}`}
+											onClick={() => setSection(`plugin:${sub.id}`)}
+											icon={sub.icon}
+											label={sub.label}
+											indent
+										/>
+										{selectedAgent === sub.id &&
+											(["general", "skills", "plugins", "mcp"] as const).map(
+												(page) => {
+													const label =
+														page === "general"
+															? "Geral"
+															: page === "skills"
+																? "Skills"
+																: page === "plugins"
+																	? "Plugins"
+																	: "MCP";
+													const target = `agent:${sub.id}:${page}` as Section;
+													return (
+														<div key={page} className="pl-4">
+															<NavButton
+																active={
+																	resolvedSection === target ||
+																	(page === "general" &&
+																		resolvedSection === `plugin:${sub.id}`)
+																}
+																onClick={() => setSection(target)}
+																icon={
+																	page === "skills"
+																		? BookOpen
+																		: page === "plugins"
+																			? Blocks
+																			: page === "mcp"
+																				? Plug
+																				: Settings2
+																}
+																label={label}
+																ariaLabel={`${label} do ${sub.id === "claude" ? "Claude" : "Codex"}`}
+																indent
+															/>
+														</div>
+													);
+												},
+											)}
+									</div>
+								))}
+						</div>
+					))}
+				</nav>
+			</aside>
+			{agentResource ? (
+				<main className="@container flex min-h-0 min-w-0 flex-1 flex-col p-5">
+					{content}
+				</main>
+			) : (
+				<ScrollArea className="min-w-0 flex-1">
+					<main className="@container min-w-0 p-5">{content}</main>
+				</ScrollArea>
+			)}
+		</div>
 	);
 }

@@ -99,12 +99,15 @@ describe("<SettingsDialog />", () => {
 	it("renders nothing when isOpen is false", () => {
 		settingsState.isOpen = false;
 		render(<SettingsDialog />);
-		expect(screen.queryByText("Preferências")).not.toBeInTheDocument();
+		expect(screen.queryByText("Configurações")).not.toBeInTheDocument();
 		expect(screen.queryByTestId("plugins-section")).not.toBeInTheDocument();
 	});
 
 	it("defaults to the Plugins section when opened without initialSection", () => {
 		render(<SettingsDialog />);
+		expect(
+			screen.getByRole("dialog", { name: "Configurações" }),
+		).toBeInTheDocument();
 		expect(screen.getByTestId("plugins-section")).toBeInTheDocument();
 		expect(screen.queryByTestId("general-section")).not.toBeInTheDocument();
 	});

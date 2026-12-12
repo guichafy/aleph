@@ -23,6 +23,17 @@ describe("validateSettings", () => {
 		});
 		expect(result.ok).toBe(true);
 		expect(result.value?.github.customFilters).toEqual([]);
+		expect(result.value?.plugins.enabledOrder).toEqual(["general", "github"]);
+	});
+
+	it("migra a Busca Web removida para Geral quando ela era o único plugin", () => {
+		const result = validateSettings({
+			version: 1,
+			plugins: { enabledOrder: ["web"] },
+		});
+
+		expect(result.ok).toBe(true);
+		expect(result.value?.plugins.enabledOrder).toEqual(["general"]);
 	});
 
 	it("aceita filtro team-repos válido", () => {

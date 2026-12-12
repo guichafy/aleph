@@ -304,7 +304,7 @@ const baseMenu = [
 	{ type: "normal" as const, label: "Abrir", action: "open-window" },
 	{
 		type: "normal" as const,
-		label: "Preferências...",
+		label: "Configurações...",
 		action: "open-preferences",
 	},
 	{ type: "separator" as const },

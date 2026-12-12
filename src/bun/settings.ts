@@ -8,13 +8,12 @@ import { ptolemyHome } from "./paths";
 export const KNOWN_PLUGIN_IDS = [
 	"general",
 	"github",
-	"web",
 	"claude",
 	"codex",
 ] as const;
 export type PluginId = (typeof KNOWN_PLUGIN_IDS)[number];
 
-const LEGACY_PLUGIN_IDS = ["apps", "calc"] as const;
+const LEGACY_PLUGIN_IDS = ["apps", "calc", "web"] as const;
 
 export type GitHubSearchType = "repos" | "code" | "issues" | "users";
 
@@ -235,7 +234,7 @@ function validateManualProxy(value: unknown): ManualProxySettings | null {
 const DEFAULT_SETTINGS: Settings = {
 	version: 1,
 	plugins: {
-		enabledOrder: ["general", "github", "web", "claude"],
+		enabledOrder: ["general", "github", "claude"],
 	},
 	github: DEFAULT_GITHUB_SETTINGS,
 	analytics: DEFAULT_ANALYTICS_SETTINGS,
@@ -245,7 +244,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 const MIN_ACTIVE = 1;
-const MAX_ACTIVE = 5;
+const MAX_ACTIVE = KNOWN_PLUGIN_IDS.length;
 const VALID_BASE_TYPES: readonly GitHubSearchType[] = [
 	"repos",
 	"code",
@@ -303,11 +302,13 @@ export function normalizePluginOrder(order: readonly string[]): string[] {
 	const seen = new Set<string>();
 	const normalized: string[] = [];
 	for (const id of order) {
+		if (id === "web") continue;
 		const next = id === "apps" || id === "calc" ? "general" : id;
 		if (seen.has(next)) continue;
 		seen.add(next);
 		normalized.push(next);
 	}
+	if (order.length > 0 && normalized.length === 0) normalized.push("general");
 	return normalized;
 }
 

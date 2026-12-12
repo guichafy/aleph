@@ -1,7 +1,7 @@
 /**
  * Resolução de configuração de proxy para o processo Bun.
  *
- * O modo é definido pelo usuário em Preferências (settings.proxy.mode):
+ * O modo é definido pelo usuário em Configurações (settings.proxy.mode):
  *   - "auto"   → tenta env vars; cai para `scutil --proxy`; senão, sem proxy.
  *   - "system" → ignora env e força a leitura via `scutil --proxy`.
  *   - "env"    → usa apenas HTTPS_PROXY/HTTP_PROXY/ALL_PROXY/NO_PROXY.

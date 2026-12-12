@@ -58,7 +58,7 @@ function defaultSettings() {
 	return {
 		version: 1 as const,
 		plugins: {
-			enabledOrder: ["general", "github", "web", "claude", "codex"] as string[],
+			enabledOrder: ["general", "github", "claude", "codex"] as string[],
 		},
 		github: { customFilters: [] as unknown[], hasToken: false },
 		analytics: { consentGiven: false, anonymousId: "anon-1" },
@@ -99,12 +99,11 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		const { result } = renderHook(() => useCombined(), { wrapper });
 
 		await waitFor(() => {
-			expect(result.current.provider.providers.length).toBe(5);
+			expect(result.current.provider.providers.length).toBe(4);
 		});
 		expect(result.current.provider.providers.map((p) => p.id)).toEqual([
 			"general",
 			"github",
-			"web",
 			"claude",
 			"codex",
 		]);
@@ -114,7 +113,7 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 	it("reordering plugins via settings keeps the active provider by identity", async () => {
 		const { result } = renderHook(() => useCombined(), { wrapper });
 		await waitFor(() => {
-			expect(result.current.provider.providers.length).toBe(5);
+			expect(result.current.provider.providers.length).toBe(4);
 		});
 
 		// Move to github
@@ -126,7 +125,6 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		act(() => {
 			result.current.settings.updateEnabledOrder([
 				"general",
-				"web",
 				"claude",
 				"github",
 				"codex",
@@ -141,16 +139,16 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		await waitFor(() => {
 			expect(result.current.provider.activeProvider.id).toBe("github");
 		});
-		expect(result.current.provider.activeIndex).toBe(3);
+		expect(result.current.provider.activeIndex).toBe(2);
 	});
 
 	it("removing active provider from settings clamps the index", async () => {
 		const { result } = renderHook(() => useCombined(), { wrapper });
 		await waitFor(() => {
-			expect(result.current.provider.providers.length).toBe(5);
+			expect(result.current.provider.providers.length).toBe(4);
 		});
 
-		act(() => result.current.provider.setIndex(3)); // claude
+		act(() => result.current.provider.setIndex(2)); // claude
 		expect(result.current.provider.activeProvider.id).toBe("claude");
 
 		// Drop claude from enabledOrder
@@ -159,7 +157,6 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 			result.current.settings.updateEnabledOrder([
 				"general",
 				"github",
-				"web",
 				"codex",
 			]);
 		});
@@ -169,7 +166,7 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		vi.useRealTimers();
 
 		await waitFor(() => {
-			expect(result.current.provider.providers.length).toBe(4);
+			expect(result.current.provider.providers.length).toBe(3);
 		});
 		// Previous active ("claude") gone → index clamped to last ("codex")
 		expect(result.current.provider.activeProvider.id).toBe("codex");
@@ -178,7 +175,7 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 	it("settings changes round-trip through the in-memory RPC fake", async () => {
 		const { result } = renderHook(() => useCombined(), { wrapper });
 		await waitFor(() => {
-			expect(result.current.provider.providers.length).toBe(5);
+			expect(result.current.provider.providers.length).toBe(4);
 		});
 
 		vi.useFakeTimers({ shouldAdvanceTime: true });

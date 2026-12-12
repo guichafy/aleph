@@ -1,21 +1,13 @@
-import {
-	BookMarked,
-	Bot,
-	Globe,
-	LayoutGrid,
-	SquareTerminal,
-} from "lucide-react";
+import { BookMarked, Bot, LayoutGrid, SquareTerminal } from "lucide-react";
 import { claudeProvider } from "./claude-provider";
 import { codexProvider } from "./codex-provider";
 import { generalProvider } from "./general-provider";
 import { githubProvider } from "./github-provider";
 import type { IconComponent, SearchProvider } from "./types";
-import { webSearchProvider } from "./web-search-provider";
 
 export const PLUGIN_REGISTRY: Record<string, SearchProvider> = {
 	general: generalProvider,
 	github: githubProvider,
-	web: webSearchProvider,
 	claude: claudeProvider,
 	codex: codexProvider,
 };
@@ -39,12 +31,6 @@ export const PLUGIN_META: PluginMeta[] = [
 		label: "GitHub",
 		description: "Repositórios públicos do GitHub",
 		icon: BookMarked,
-	},
-	{
-		id: "web",
-		label: "Busca Web",
-		description: "Google, DuckDuckGo, Stack Overflow, YouTube",
-		icon: Globe,
 	},
 	{
 		id: "claude",

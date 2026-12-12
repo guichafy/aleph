@@ -25,7 +25,7 @@ import {
 import { rpc, setClaudeSessionsUpdateHandler } from "./providers/rpc";
 import type { SearchResult } from "./providers/types";
 import { SettingsProvider, useSettings } from "./settings/settings-context";
-import { SettingsDialog } from "./settings/settings-dialog";
+import { SettingsDialog, SettingsPanel } from "./settings/settings-dialog";
 
 const COLLAPSED_HEIGHT = 160;
 const EXPANDED_HEIGHT = 440;
@@ -34,7 +34,14 @@ const SETTINGS_WIDTH = 1080;
 const DEFAULT_WIDTH = 630;
 
 function PaletteContent() {
-	const { activeProvider, cycleNext, cyclePrev } = useProvider();
+	const {
+		activeProvider,
+		activeIndex,
+		providers,
+		cycleNext,
+		cyclePrev,
+		setIndex,
+	} = useProvider();
 	const agent = agentForProviderId(activeProvider.id);
 	const {
 		activeSubType,
@@ -52,6 +59,8 @@ function PaletteContent() {
 		[activeProvider.id, activeSubType, setLastSearchCached],
 	);
 	const { isOpen: isSettingsOpen } = useSettings();
+	const [isSettingsTabActive, setSettingsTabActive] = useState(false);
+	const isSettingsViewActive = isSettingsTabActive && !isSettingsOpen;
 	const [query, setQuery] = useState("");
 	const [isResourceConfigurationOpen, setResourceConfigurationOpen] =
 		useState(false);
@@ -61,6 +70,7 @@ function PaletteContent() {
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 	const [windowShownRevision, setWindowShownRevision] = useState(0);
+	const modeTabCycleRef = useRef(false);
 	const abortRef = useRef<AbortController | null>(null);
 	const prevProviderRef = useRef(activeProvider.id);
 	const resultsQueryRef = useRef("");
@@ -249,7 +259,7 @@ function PaletteContent() {
 	useEffect(() => {
 		void windowShownRevision;
 		const height =
-			isSettingsOpen || isResourceConfigurationOpen
+			isSettingsOpen || isSettingsViewActive || isResourceConfigurationOpen
 				? SETTINGS_HEIGHT
 				: agent
 					? 540
@@ -257,7 +267,7 @@ function PaletteContent() {
 						? EXPANDED_HEIGHT
 						: COLLAPSED_HEIGHT;
 		const width =
-			isSettingsOpen || isResourceConfigurationOpen
+			isSettingsOpen || isSettingsViewActive || isResourceConfigurationOpen
 				? SETTINGS_WIDTH
 				: DEFAULT_WIDTH;
 		rpc.request.resizeWindow({ height, width }).catch(() => {});
@@ -265,6 +275,7 @@ function PaletteContent() {
 		shouldShowResultsArea,
 		isSettingsOpen,
 		isResourceConfigurationOpen,
+		isSettingsViewActive,
 		agent,
 		windowShownRevision,
 	]);
@@ -283,21 +294,51 @@ function PaletteContent() {
 			return;
 		const isSearch = target.matches("[data-palette-search]");
 		const isPrompt = target.matches("[data-palette-prompt]");
+		const isModeTab = target.matches('[role="tab"]');
+		const isModifierKey = ["Alt", "Control", "Meta", "Shift"].includes(e.key);
+		if (e.key !== "Tab" && !isModifierKey) modeTabCycleRef.current = false;
 		if (
 			e.key === "Tab" &&
 			!e.metaKey &&
 			!e.altKey &&
-			(e.ctrlKey || (isSearch && !e.shiftKey))
+			(e.ctrlKey ||
+				isSearch ||
+				(isPrompt && (e.shiftKey || modeTabCycleRef.current)) ||
+				(isModeTab && (e.shiftKey || modeTabCycleRef.current)))
 		) {
 			e.preventDefault();
-			// Reused search inputs keep focus; newly mounted composers autofocus.
-			e.currentTarget
-				.querySelector<HTMLElement>(
+			modeTabCycleRef.current = true;
+			const surface = e.currentTarget;
+			let nextIsSettings = false;
+			if (isSettingsViewActive) {
+				setSettingsTabActive(false);
+				setIndex(e.shiftKey ? providers.length - 1 : 0);
+			} else if (e.shiftKey && activeIndex === 0) {
+				nextIsSettings = true;
+				setSettingsTabActive(true);
+			} else if (!e.shiftKey && activeIndex === providers.length - 1) {
+				nextIsSettings = true;
+				setSettingsTabActive(true);
+			} else if (e.shiftKey) {
+				cyclePrev();
+			} else {
+				cycleNext();
+			}
+			if (nextIsSettings) {
+				document.getElementById("plugin-tab-settings")?.focus();
+			} else {
+				const input = surface.querySelector<HTMLElement>(
 					"[data-palette-search], [data-palette-prompt]",
-				)
-				?.focus();
-			if (e.shiftKey) cyclePrev();
-			else cycleNext();
+				);
+				if (input) input.focus();
+				requestAnimationFrame(() => {
+					surface
+						.querySelector<HTMLElement>(
+							"[data-palette-search], [data-palette-prompt]",
+						)
+						?.focus();
+				});
+			}
 			return;
 		}
 		if (activeProvider.id === "github" && e.metaKey) {
@@ -380,120 +421,147 @@ function PaletteContent() {
 			role="application"
 			className="palette-surface flex flex-col h-screen overflow-hidden"
 			onKeyDown={handleKeyDown}
+			onPointerDownCapture={() => {
+				modeTabCycleRef.current = false;
+			}}
 		>
-			<ModeBar />
-			<div
-				role="tabpanel"
-				id={`plugin-panel-${activeProvider.id}`}
-				aria-labelledby={`plugin-tab-${activeProvider.id}`}
-				className="flex min-h-0 flex-1 flex-col"
-			>
-				{agent ? (
-					<AgentComposer
-						key={agent}
-						agent={agent}
-						value={query}
-						onChange={handleQueryChange}
-						onCreated={clearPalette}
-						onConfigurationOpenChange={setResourceConfigurationOpen}
-					/>
-				) : (
-					<div className="border-b px-4 py-3 flex items-center gap-2">
-						{activeProvider.id === "github" && (
-							<SearchTypeCombobox
-								ref={comboboxRef}
-								onOpenChange={setIsComboboxOpen}
-							/>
-						)}
-						<SearchInput
-							placeholder={activeProvider.placeholder}
+			<ModeBar
+				isSettingsActive={isSettingsViewActive}
+				onSelectProvider={(index) => {
+					modeTabCycleRef.current = false;
+					setSettingsTabActive(false);
+					setIndex(index);
+				}}
+				onSelectSettings={() => {
+					modeTabCycleRef.current = false;
+					setSettingsTabActive(true);
+				}}
+			/>
+			{isSettingsViewActive ? (
+				<div
+					role="tabpanel"
+					id="plugin-panel-settings"
+					aria-labelledby="plugin-tab-settings"
+					className="flex min-h-0 flex-1"
+				>
+					<SettingsPanel />
+				</div>
+			) : (
+				<div
+					role="tabpanel"
+					id={`plugin-panel-${activeProvider.id}`}
+					aria-labelledby={`plugin-tab-${activeProvider.id}`}
+					className="flex min-h-0 flex-1 flex-col"
+				>
+					{agent ? (
+						<AgentComposer
+							key={agent}
+							agent={agent}
 							value={query}
 							onChange={handleQueryChange}
+							onCreated={clearPalette}
+							onConfigurationOpenChange={setResourceConfigurationOpen}
 						/>
-					</div>
-				)}
+					) : (
+						<div className="border-b px-4 py-3 flex items-center gap-2">
+							{activeProvider.id === "github" && (
+								<SearchTypeCombobox
+									ref={comboboxRef}
+									onOpenChange={setIsComboboxOpen}
+								/>
+							)}
+							<SearchInput
+								placeholder={activeProvider.placeholder}
+								value={query}
+								onChange={handleQueryChange}
+							/>
+						</div>
+					)}
 
-				{isCalc && shouldShowResultsArea ? (
-					<div className="flex-1">
-						<CalculatorResult
-							expression={query}
-							result={calcResult?.title ?? null}
-							error={
-								calcResult?.id === "calc-error"
-									? (calcResult.subtitle ?? null)
-									: error
-							}
-						/>
-					</div>
-				) : shouldShowResultsArea ? (
-					<div className="flex-1 flex flex-col overflow-hidden">
-						{agent && (
-							<p className="px-5 pt-3 pb-1 text-xs text-muted-foreground">
-								Sessões recentes
-							</p>
-						)}
-						{hasAnyResults ? (
-							<ScrollArea
-								className={cn(
-									"flex-1 transition-opacity duration-150",
-									isLoading && !hasFreshResults && "opacity-70",
-								)}
-							>
-								<div className="p-2">
-									{results.map((result, i) => (
-										<ResultItem
-											key={result.id}
-											result={result}
-											isSelected={i === selectedIndex}
-											onSelect={() => selectResult(result)}
-											onFocus={() => setSelectedIndex(i)}
-										/>
-									))}
+					{isCalc && shouldShowResultsArea ? (
+						<div className="flex-1">
+							<CalculatorResult
+								expression={query}
+								result={calcResult?.title ?? null}
+								error={
+									calcResult?.id === "calc-error"
+										? (calcResult.subtitle ?? null)
+										: error
+								}
+							/>
+						</div>
+					) : shouldShowResultsArea ? (
+						<div className="flex-1 flex flex-col overflow-hidden">
+							{agent && (
+								<p className="px-5 pt-3 pb-1 text-xs text-muted-foreground">
+									Sessões recentes
+								</p>
+							)}
+							{hasAnyResults ? (
+								<ScrollArea
+									className={cn(
+										"flex-1 transition-opacity duration-150",
+										isLoading && !hasFreshResults && "opacity-70",
+									)}
+								>
+									<div className="p-2">
+										{results.map((result, i) => (
+											<ResultItem
+												key={result.id}
+												result={result}
+												isSelected={i === selectedIndex}
+												onSelect={() => selectResult(result)}
+												onFocus={() => setSelectedIndex(i)}
+											/>
+										))}
+									</div>
+								</ScrollArea>
+							) : showLoadingState ? (
+								<div className="flex-1 flex items-center justify-center">
+									<p className="text-sm text-muted-foreground animate-pulse">
+										Buscando...
+									</p>
 								</div>
-							</ScrollArea>
-						) : showLoadingState ? (
-							<div className="flex-1 flex items-center justify-center">
-								<p className="text-sm text-muted-foreground animate-pulse">
-									Buscando...
-								</p>
-							</div>
-						) : error ? (
-							<div className="flex-1 flex items-center justify-center px-4">
-								<p className="text-sm text-destructive text-center">{error}</p>
-							</div>
-						) : !isLoading && resultsMatchQuery ? (
-							<div className="flex-1 flex items-center justify-center">
-								<p className="text-sm text-muted-foreground">
-									{agent
-										? "Sua próxima conversa começa acima."
-										: "Nenhum resultado encontrado"}
-								</p>
-							</div>
-						) : (
-							<div className="flex-1" />
-						)}
-					</div>
-				) : null}
+							) : error ? (
+								<div className="flex-1 flex items-center justify-center px-4">
+									<p className="text-sm text-destructive text-center">
+										{error}
+									</p>
+								</div>
+							) : !isLoading && resultsMatchQuery ? (
+								<div className="flex-1 flex items-center justify-center">
+									<p className="text-sm text-muted-foreground">
+										{agent
+											? "Sua próxima conversa começa acima."
+											: "Nenhum resultado encontrado"}
+									</p>
+								</div>
+							) : (
+								<div className="flex-1" />
+							)}
+						</div>
+					) : null}
 
-				{shouldShowResultsArea && (
-					<div className="flex items-center justify-between px-4 py-1.5 border-t border-border/40">
-						<span className="text-[10px] text-muted-foreground/60">
-							{agent ? "Recursos configuráveis por conversa" : "↑↓ navegar"}
-						</span>
-						{activeProvider.id === "github" && lastSearchCached === true && (
-							<span className="text-[10px] text-amber-300/80">⚡ cache</span>
-						)}
-						{activeProvider.id === "github" && lastSearchCached === false && (
-							<span className="text-[10px] text-blue-300/70">🌐 rede</span>
-						)}
-						<span className="text-[10px] text-muted-foreground/60">
-							{agent
-								? "↵ iniciar · ⇧↵ nova linha"
-								: `${isCalc ? "↵ copiar" : "↵ abrir"} · esc fechar`}
-						</span>
-					</div>
-				)}
-			</div>
+					{shouldShowResultsArea && (
+						<div className="flex items-center justify-between px-4 py-1.5 border-t border-border/40">
+							<span className="text-[10px] text-muted-foreground/60">
+								{agent ? "Recursos configuráveis por conversa" : "↑↓ navegar"}
+							</span>
+							{activeProvider.id === "github" && lastSearchCached === true && (
+								<span className="text-[10px] text-amber-300/80">⚡ cache</span>
+							)}
+							{activeProvider.id === "github" && lastSearchCached === false && (
+								<span className="text-[10px] text-blue-300/70">🌐 rede</span>
+							)}
+							<span className="text-[10px] text-muted-foreground/60">
+								{agent
+									? "↵ iniciar · ⇧↵ nova linha"
+									: `${isCalc ? "↵ copiar" : "↵ abrir"} · esc fechar`}
+							</span>
+						</div>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

@@ -23,7 +23,7 @@ const {
 describe("plugin registry", () => {
 	it("exposes all known plugins", () => {
 		expect(KNOWN_PLUGIN_IDS.sort()).toEqual(
-			["claude", "codex", "general", "github", "web"].sort(),
+			["claude", "codex", "general", "github"].sort(),
 		);
 	});
 

@@ -159,10 +159,8 @@ export async function selectProvider(
 ): Promise<void> {
 	await ensurePaletteInteractive(driver);
 	const labels: Record<ProviderId, string> = {
-		apps: "Apps",
+		general: "Geral",
 		github: "GitHub",
-		calc: "Calc",
-		web: "Web",
 		claude: "Claude Code",
 	};
 	const title = labels[provider];

@@ -66,7 +66,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 const SAVE_DEBOUNCE_MS = 150;
 const MIN_ACTIVE = 1;
-const MAX_ACTIVE = 5;
+const MAX_ACTIVE = 4;
 
 const DEFAULT_GITHUB = {
 	customFilters: [] as CustomFilter[],
