@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Node runs every #!/usr/bin/env node tool (tsc, vitest, appium,
+      # semantic-release); .node-version meets all of their engine floors.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
@@ -26,6 +31,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      # Node runs every #!/usr/bin/env node tool (tsc, vitest, appium,
+      # semantic-release); .node-version meets all of their engine floors.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build:native
@@ -54,6 +64,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      # Node runs every #!/usr/bin/env node tool (tsc, vitest, appium,
+      # semantic-release); .node-version meets all of their engine floors.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
