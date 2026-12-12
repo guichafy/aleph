@@ -41,6 +41,7 @@ import {
 	stream,
 } from "./helpers/mock-anthropic-server";
 import { startMockResponsesServer } from "./helpers/mock-responses-server";
+import { skillListed } from "./helpers/skill-catalog";
 
 test("restricted hooks block effects in both real CLIs and confine shell children/symlinks/timeouts", async () => {
 	const root = await mkdtemp(join(tmpdir(), "ptolemy-extensions-it-"));
@@ -751,11 +752,12 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 			(r) => r.body.model === "haiku",
 		);
 		expect(childRequests).toHaveLength(1);
-		expect(JSON.stringify(codexProbe.requests)).not.toContain(
-			"UNSELECTED_SKILL_CONTEXT",
-		);
-		expect(JSON.stringify(codexProbe.requests)).toContain(
-			"SELECTED_SKILL_CONTEXT",
+		const codexRequests = JSON.stringify(codexProbe.requests);
+		expect(
+			skillListed(codexRequests, "sibling", "UNSELECTED_SKILL_CONTEXT"),
+		).toBe(false);
+		expect(skillListed(codexRequests, "chosen", "SELECTED_SKILL_CONTEXT")).toBe(
+			true,
 		);
 		expect(
 			codexProbe.requests.some((r) =>
@@ -988,16 +990,29 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 				}),
 			},
 		});
+		const transcript: string[] = [];
 		try {
-			for await (const _ of q) {
+			for await (const message of q) {
+				transcript.push(JSON.stringify(message));
 			}
 		} finally {
 			q.close();
 		}
 		expect(evaluations).toBeGreaterThan(0);
-		expect(JSON.stringify(mocks.anthropicMock.requests)).toContain(
-			"PTOLEMY_PROMPT_BLOCK",
-		);
+		// The hook's reason must surface as the denial. Older CLIs send it back
+		// to the model in the next request; Claude Code 2.1.3xx records it as an
+		// is_error tool_result and ends the turn without another model call.
+		const denial =
+			JSON.stringify(mocks.anthropicMock.requests).includes(
+				"PTOLEMY_PROMPT_BLOCK",
+			) ||
+			transcript.some(
+				(m) =>
+					m.includes('"tool_result"') &&
+					m.includes('"is_error":true') &&
+					m.includes("PTOLEMY_PROMPT_BLOCK"),
+			);
+		expect(denial).toBe(true);
 		expect(
 			await readFile(join(cwd, "blocked.txt"), "utf8").catch(() => null),
 		).toBeNull();

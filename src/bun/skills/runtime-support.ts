@@ -18,14 +18,18 @@ async function readCliVersion(
 	return output;
 }
 
-/** Fail closed rather than silently rediscover native Skills on older CLIs. */
+/**
+ * Fail closed rather than silently rediscover native Skills on older CLIs.
+ * Claude Code 2.1.327 is also the floor for Agent SDK 0.3, which sends
+ * inline settings and MCP servers over stdin; older CLIs exit at startup.
+ */
 export async function assertSkillSelectionSupport(
 	agent: AgentKind,
 	path: string,
 	readVersion?: (path: string) => Promise<string>,
 	env?: Record<string, string>,
 ): Promise<void> {
-	const minimum = agent === "claude" ? [2, 1, 118] : [0, 166, 0];
+	const minimum = agent === "claude" ? [2, 1, 327] : [0, 166, 0];
 	const error = `Atualize ${agent === "claude" ? "Claude Code" : "Codex"} para ${minimum.join(".")} ou superior para controlar a seleção de Skills desta conversa.`;
 	let version: string;
 	try {

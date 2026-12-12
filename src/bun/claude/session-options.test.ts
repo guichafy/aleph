@@ -28,6 +28,13 @@ describe("buildQueryOptions", () => {
 		expect(buildQueryOptions(baseArgs).managedSettings).toBeUndefined();
 	});
 
+	test("keeps inline settings and MCP servers off the command line", () => {
+		const opts = buildQueryOptions(baseArgs);
+		expect(opts.settingsDelivery).toBe("initialize");
+		// MCP servers use the SDK's stdin default; never force them onto argv.
+		expect(opts.mcpServersDelivery).toBeUndefined();
+	});
+
 	test("includes model, cwd, permissionMode, allowed read-only tools", () => {
 		const opts = buildQueryOptions(baseArgs);
 		expect(opts.model).toBe("claude-sonnet-4-6");

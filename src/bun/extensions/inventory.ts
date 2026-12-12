@@ -49,7 +49,7 @@ export async function extensionInventory(agent: AgentKind, cwd: string) {
 		})),
 		builtins,
 		defaults: await extensionsStore.defaults(agent),
-		verifiedRuntime: agent === "claude" ? "2.1.118" : "0.166.0",
+		verifiedRuntime: agent === "claude" ? "2.1.332" : "0.167.1",
 		...(agent === "codex"
 			? {
 					commandLimitation:

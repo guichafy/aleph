@@ -89,7 +89,14 @@ export interface TaskState {
 	description: string;
 	taskType?: string;
 	parentToolCallId: string | null;
-	status: "pending" | "running" | "completed" | "failed" | "killed" | "stopped";
+	status:
+		| "pending"
+		| "running"
+		| "paused"
+		| "completed"
+		| "failed"
+		| "killed"
+		| "stopped";
 	lastToolName?: string;
 	summary?: string;
 	outputFile?: string;

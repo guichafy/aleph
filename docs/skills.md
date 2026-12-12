@@ -67,7 +67,7 @@ O arquivo stdio antigo `~/.ptolomeu/mcp-servers.json` é reconciliado com o regi
 
 ## Execução e limites por runtime
 
-As integrações foram verificadas com Claude Code 2.1.118 / Agent SDK 0.2.118 e Codex CLI/SDK 0.166.0. Isso registra versões testadas; não implica detecção automática de toda mudança futura.
+As integrações foram verificadas ao vivo com Claude Code 2.1.332 e Codex CLI 0.167.1, e offline com Agent SDK 0.3.346 (Claude Code 2.1.346 embutido) e Codex SDK/CLI 0.177.3. O Claude Code mínimo é 2.1.327, exigido pelo Agent SDK 0.3 para receber configurações e servidores MCP por stdin. Isso registra versões testadas; não implica detecção automática de toda mudança futura.
 
 - Claude recebe somente Skills locais selecionadas em plugin isolado, sem configurações/hooks globais herdados. Builtins são inventariados pelo CLI sem chamada de modelo. Desabilitar alguns bloqueia execução, mas pode manter descrições no contexto; desligar todos também suprime a oferta de slash commands. O campo bruto `init.skills` pode continuar desatualizado.
 - Codex mantém descoberta nativa com overrides por execução, desabilita cópias originais e materializa as selecionadas na árvore gerenciada `.agents/skills`. Comandos exclusivos da TUI não são comandos de `exec`. Perfis `--profile` não são expostos. Plugins obrigatórios ou políticas/fontes de hook que não possam ser inventariadas/desabilitadas geram diagnóstico explícito.
