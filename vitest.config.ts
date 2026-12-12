@@ -22,13 +22,14 @@ export default defineConfig({
 				"src/bun/vitest.setup.ts",
 				"src/mainview/vitest.setup.ts",
 			],
-			// Baseline thresholds lock in current coverage so regressions fail CI.
-			// Raise these as more tests land (target: lines/statements 60%).
+			// Thresholds sit a few points under measured coverage (2026-12:
+			// lines 62.8, statements 61.3, branches 60, functions 59.3) so a
+			// real regression fails CI. Raise them as more tests land.
 			thresholds: {
-				lines: 30,
-				functions: 25,
-				branches: 28,
-				statements: 30,
+				lines: 60,
+				functions: 56,
+				branches: 57,
+				statements: 58,
 			},
 		},
 		projects: [

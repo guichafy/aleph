@@ -154,7 +154,7 @@ PTOLEMY_SCREENSHOTS_DIR=/tmp/ptolemy-chat bun test --timeout 300000 test/e2e-cha
 
 `e2e-extensions` constrói os fontes atuais em diretório temporário antes de servir Preferências/composer/CSS reais em Chromium com RPC fake local: navegação, rascunho inválido/foco/aria, callback copiado, estados OAuth, seleção de Skills/builtins/pacotes e teclado de comandos, inclusive largura de 480px e CLI ausente com erro visível/importação acessível/criação bloqueada. Não comprova OAuth/backend real. `e2e-chat` usa backend/session managers e ambos os CLIs reais contra mocks locais, validando turnos, ferramentas, modelo/contexto e ausência de erros do renderer. Não é o webview Appium da distribuição; `bun run test:e2e` cobre esse boundary separadamente.
 
-Após construir um bundle real, execute:
+Após construir um bundle real, execute `bun run verify:bundle` (usa `build/dev-macos-arm64/ptolemy-dev.app`; o job E2E do CI roda o mesmo comando) ou, para outro `.app`:
 
 ```bash
 bun scripts/verify-mcp-bundle.ts /caminho/ptolemy-dev.app

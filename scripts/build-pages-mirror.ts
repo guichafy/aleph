@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-import { $ } from "bun";
 import { copyFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
+import { $ } from "bun";
 
 // Public URL of the GitHub Pages site. Explicit PAGES_BASE wins; in Actions it is
 // derived from GITHUB_REPOSITORY (owner.github.io/<repo>), matching the site's
@@ -59,14 +59,19 @@ if (allVersions.length === 0) {
 	console.warn("No published versions found — skipping latest.json");
 	process.exit(0);
 }
-const latestVersion = allVersions.find((v) => !v.includes("-")) ?? allVersions[0];
+const latestVersion =
+	allVersions.find((v) => !v.includes("-")) ?? allVersions[0];
 const latestZip = zipsByVersion.get(latestVersion);
 const latest = {
 	version: latestVersion,
 	url: `${PAGES_BASE}/v${latestVersion}/${latestZip}`,
-	publishedAt: (await previousPublishedAt(latestVersion)) ?? new Date().toISOString(),
+	publishedAt:
+		(await previousPublishedAt(latestVersion)) ?? new Date().toISOString(),
 };
-await Bun.write(resolve(pagesDist, "latest.json"), `${JSON.stringify(latest, null, 2)}\n`);
+await Bun.write(
+	resolve(pagesDist, "latest.json"),
+	`${JSON.stringify(latest, null, 2)}\n`,
+);
 console.log(`Wrote latest.json → ${latestVersion}`);
 
 async function listPriorZips(): Promise<Map<string, string>> {
@@ -76,11 +81,14 @@ async function listPriorZips(): Promise<Map<string, string>> {
 		// don't map gh-pages to a remote-tracking ref otherwise.
 		await $`git fetch --depth=1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages`.quiet();
 	} catch {
-		console.warn("gh-pages branch not reachable yet — starting with empty version list");
+		console.warn(
+			"gh-pages branch not reachable yet — starting with empty version list",
+		);
 		return zips;
 	}
 	const list = await $`git ls-tree -r --name-only origin/gh-pages`.text();
-	const re = /^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/((?:ptolemy|ptolomeu)-\1-macos-arm64\.zip)$/;
+	const re =
+		/^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/((?:ptolemy|ptolomeu)-\1-macos-arm64\.zip)$/;
 	for (const line of list.split("\n")) {
 		const m = line.match(re);
 		if (!m) continue;
@@ -92,10 +100,15 @@ async function listPriorZips(): Promise<Map<string, string>> {
 
 // Keeps the original publish date when latest.json is regenerated for a
 // version that was already the latest (e.g. a site redeploy after a path change).
-async function previousPublishedAt(latestVersion: string): Promise<string | null> {
+async function previousPublishedAt(
+	latestVersion: string,
+): Promise<string | null> {
 	try {
-		const prev = JSON.parse(await $`git show origin/gh-pages:latest.json`.quiet().text());
-		return prev?.version === latestVersion && typeof prev.publishedAt === "string"
+		const prev = JSON.parse(
+			await $`git show origin/gh-pages:latest.json`.quiet().text(),
+		);
+		return prev?.version === latestVersion &&
+			typeof prev.publishedAt === "string"
 			? prev.publishedAt
 			: null;
 	} catch {
