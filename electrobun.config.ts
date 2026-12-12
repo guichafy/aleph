@@ -14,6 +14,9 @@ export default {
 	runtime: {
 		exitOnLastWindowClosed: false,
 	},
+	scripts: {
+		postBuild: "scripts/verify-native-wrapper.ts",
+	},
 	build: {
 		mainProcess: "bun",
 		bun: {
