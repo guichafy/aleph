@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.4.11/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
 	"files": {
 		"includes": [
 			"src/**",
@@ -29,7 +29,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
+			"preset": "recommended",
 			"complexity": {
 				"noBannedTypes": "off"
 			},
@@ -43,6 +43,18 @@
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/*.test.tsx", "test/**"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noComponentHookFactories": "off"
+					}
+				}
+			}
+		}
+	],
 	"assist": {
 		"enabled": true
 	}
