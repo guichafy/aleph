@@ -6,7 +6,7 @@ import {
 } from "node:child_process";
 import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type ChainablePromiseElement, remote } from "webdriverio";
+import { remote } from "webdriverio";
 import {
 	APP_PATH,
 	APPIUM_HOST,
@@ -233,7 +233,8 @@ export async function saveNativeWindowLog(
 
 /** Click the observed AX rect after restoring Electrobun's interactive layer. */
 export async function clickPaletteElement(
-	element: ChainablePromiseElement,
+	// WebdriverIO 10: `await driver.$()` resolves to a plain Element.
+	element: WebdriverIO.Element,
 ): Promise<void> {
 	const [location, size] = await Promise.all([
 		element.getLocation(),
