@@ -47,8 +47,6 @@ vi.mock("./settings-context", () => ({
 	useSettings: () => useSettingsReturn,
 }));
 
-vi.mock("./mcp-servers", () => ({ McpServersSection: () => null }));
-
 beforeEach(() => {
 	claudeGetAuthStatusMock.mockReset();
 	claudeOpenLoginMock.mockReset();

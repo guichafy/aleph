@@ -27,7 +27,6 @@ const setBedrockConfigMock = vi.fn();
 const getBedrockConfigMock = vi.fn();
 const claudeSetSenderMock = vi.fn();
 const getPermissionGateMock = vi.fn();
-const mcpLoaderMock = { load: vi.fn(), save: vi.fn() };
 const fetchWithProxyMock = vi.fn();
 const getProxyStatusFromModuleMock = vi.fn();
 const reloadProxyFromSystemModuleMock = vi.fn();
@@ -78,9 +77,6 @@ vi.mock("./claude/auth", () => ({
 	setBedrockConfig: setBedrockConfigMock,
 	getBedrockConfig: getBedrockConfigMock,
 }));
-vi.mock("./claude/mcp-loader", () => ({
-	mcpLoader: mcpLoaderMock,
-}));
 vi.mock("./net/proxy", () => ({
 	fetchWithProxy: fetchWithProxyMock,
 	getProxyStatus: getProxyStatusFromModuleMock,
@@ -128,8 +124,6 @@ describe("rpc.requestHandlers", () => {
 			initProxyMock,
 			setPasswordMock,
 			deletePasswordMock,
-			mcpLoaderMock.load,
-			mcpLoaderMock.save,
 		]) {
 			fn.mockReset();
 		}

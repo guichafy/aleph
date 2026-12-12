@@ -9,12 +9,10 @@
 	"scripts": {
 		"build:native": "clang -dynamiclib -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -o src/bun/native/liboverlay.dylib src/bun/native/overlay.m src/bun/native/window-material.m -arch arm64",
 		"build:vite": "vite build && vite build --config vite.chat.config.ts",
-		"build:chat": "vite build --config vite.chat.config.ts",
 		"start": "bun run build:native && bun run build:vite && electrobun dev",
 		"dev": "bun run build:native && bun run build:vite && electrobun dev --watch",
 		"devtools": "react-devtools",
 		"dev:hmr": "bun run build:native && concurrently \"NODE_ENV=development vite build --watch --mode development\" \"NODE_ENV=development vite build --config vite.chat.config.ts --watch --mode development\" \"electrobun dev --watch\"",
-		"hmr": "vite --port 5173",
 		"build:canary": "bun run build:native && bun run build:vite && electrobun build --env=canary",
 		"build:release": "bun run build:native && bun run build:vite && electrobun build --env=stable",
 		"lint": "bunx biome check .",
@@ -32,7 +30,6 @@
 		"dev:site": "cd site && bun run dev",
 		"build:site": "cd site && bun install --frozen-lockfile && bun run build",
 		"preview:site": "cd site && bun run preview",
-		"appium:install-driver": "appium driver list --installed 2>&1 | grep -q mac2 || appium driver install mac2",
 		"prepare": "lefthook install || true"
 	},
 	"dependencies": {
