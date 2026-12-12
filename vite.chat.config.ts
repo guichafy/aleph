@@ -37,33 +37,42 @@ export default defineConfig(({ mode }) => ({
 		minify: mode !== "development",
 		sourcemap: mode === "development" ? "inline" : false,
 		chunkSizeWarningLimit: 700,
-		rollupOptions: {
+		// Rolldown (Vite 8): codeSplitting replaces Rollup's manualChunks.
+		// A single name() group keeps the same id -> chunk mapping; returning
+		// nothing leaves the module to the default splitting.
+		rolldownOptions: {
 			output: {
-				manualChunks(id) {
-					if (!id.includes("node_modules")) return;
-					if (id.includes("@radix-ui")) return "vendor-radix";
-					// Shiki grammars/themes are lazy chunks of their own; keep them
-					// out of the markdown vendor chunk.
-					if (id.includes("/shiki/") || id.includes("@shikijs")) return;
-					if (
-						id.includes("streamdown") ||
-						id.includes("remark") ||
-						id.includes("rehype") ||
-						id.includes("micromark") ||
-						id.includes("mdast") ||
-						id.includes("hast") ||
-						id.includes("unified") ||
-						id.includes("/marked/")
-					) {
-						return "vendor-markdown";
-					}
-					if (
-						id.includes("/react-dom/") ||
-						id.includes("/react/") ||
-						id.includes("/scheduler/")
-					) {
-						return "vendor-react";
-					}
+				codeSplitting: {
+					groups: [
+						{
+							name(id) {
+								if (!id.includes("node_modules")) return null;
+								if (id.includes("@radix-ui")) return "vendor-radix";
+								// Shiki grammars/themes are lazy chunks of their own; keep them
+								// out of the markdown vendor chunk.
+								if (id.includes("/shiki/") || id.includes("@shikijs")) return;
+								if (
+									id.includes("streamdown") ||
+									id.includes("remark") ||
+									id.includes("rehype") ||
+									id.includes("micromark") ||
+									id.includes("mdast") ||
+									id.includes("hast") ||
+									id.includes("unified") ||
+									id.includes("/marked/")
+								) {
+									return "vendor-markdown";
+								}
+								if (
+									id.includes("/react-dom/") ||
+									id.includes("/react/") ||
+									id.includes("/scheduler/")
+								) {
+									return "vendor-react";
+								}
+							},
+						},
+					],
 				},
 			},
 		},
