@@ -1,23 +1,20 @@
 import {
-	AppWindow,
 	BookMarked,
 	Bot,
-	Calculator,
 	Globe,
+	LayoutGrid,
 	SquareTerminal,
 } from "lucide-react";
-import { appsProvider } from "./apps-provider";
-import { calculatorProvider } from "./calculator-provider";
 import { claudeProvider } from "./claude-provider";
 import { codexProvider } from "./codex-provider";
+import { generalProvider } from "./general-provider";
 import { githubProvider } from "./github-provider";
 import type { IconComponent, SearchProvider } from "./types";
 import { webSearchProvider } from "./web-search-provider";
 
 export const PLUGIN_REGISTRY: Record<string, SearchProvider> = {
-	apps: appsProvider,
+	general: generalProvider,
 	github: githubProvider,
-	calc: calculatorProvider,
 	web: webSearchProvider,
 	claude: claudeProvider,
 	codex: codexProvider,
@@ -32,22 +29,16 @@ export interface PluginMeta {
 
 export const PLUGIN_META: PluginMeta[] = [
 	{
-		id: "apps",
-		label: "Apps",
-		description: "Buscar aplicativos instalados no macOS",
-		icon: AppWindow,
+		id: "general",
+		label: "Geral",
+		description: "Buscar apps, calcular e abrir favoritos",
+		icon: LayoutGrid,
 	},
 	{
 		id: "github",
 		label: "GitHub",
 		description: "Repositórios públicos do GitHub",
 		icon: BookMarked,
-	},
-	{
-		id: "calc",
-		label: "Calculadora",
-		description: "Avaliar expressões matemáticas",
-		icon: Calculator,
 	},
 	{
 		id: "web",

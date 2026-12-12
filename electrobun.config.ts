@@ -1,5 +1,10 @@
 import type { ElectrobunConfig } from "electrobun";
 
+const plainDevWatchIgnore =
+	process.env.PTOLEMY_DEV_MODE === "plain"
+		? ["dist/**", "dist-chat/**"]
+		: [];
+
 export default {
 	app: {
 		name: "ptolemy",
@@ -27,7 +32,7 @@ export default {
 				"native/extension-executor.mjs",
 			"src/bun/tray-icon.png": "native/tray-icon.png",
 		},
-		watchIgnore: [],
+		watchIgnore: ["src/bun/tray-icon.png", ...plainDevWatchIgnore],
 		mac: {
 			bundleCEF: false,
 			icons: "ptolemy.iconset",

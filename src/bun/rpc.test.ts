@@ -141,6 +141,7 @@ describe("rpc.requestHandlers", () => {
 
 		it.each([
 			"listApps",
+			"listChromeBookmarks",
 			"openApp",
 			"openUrl",
 			"getAppIcon",

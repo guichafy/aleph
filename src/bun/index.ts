@@ -198,7 +198,7 @@ const mainWindow = new BrowserWindow({
 	},
 	frame: {
 		width: 630,
-		height: 120,
+		height: 160,
 		x: 200,
 		y: 200,
 	},

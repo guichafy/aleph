@@ -1,4 +1,4 @@
-import { readdir, unlink } from "node:fs/promises";
+import { readdir, readFile, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/main";
@@ -98,6 +98,10 @@ export interface PtolemyRPCSchema extends ElectrobunRPCSchema {
 	bun: {
 		requests: ExtensionRequests & {
 			listApps: { params: void; response: { name: string; path: string }[] };
+			listChromeBookmarks: {
+				params: void;
+				response: { bookmarks: { name: string; url: string }[] };
+			};
 			openApp: { params: { path: string }; response: boolean };
 			openUrl: { params: { url: string }; response: boolean };
 			getAppIcon: {
@@ -314,6 +318,7 @@ export function setMainWindowVisibilityChecker(fn: () => boolean) {
 }
 
 let cachedApps: { name: string; path: string }[] | null = null;
+let cachedChromeBookmarks: { name: string; url: string }[] | null = null;
 
 async function scanDirectory(
 	dir: string,
@@ -360,6 +365,78 @@ async function scanApps(): Promise<{ name: string; path: string }[]> {
 
 	unique.sort((a, b) => a.name.localeCompare(b.name));
 	cachedApps = unique;
+	return unique;
+}
+
+type ChromeBookmarkNode = {
+	name?: string;
+	type?: string;
+	url?: string;
+	children?: ChromeBookmarkNode[];
+};
+
+function collectChromeBookmarks(
+	node: ChromeBookmarkNode,
+	results: { name: string; url: string }[],
+) {
+	if (
+		node.type === "url" &&
+		typeof node.name === "string" &&
+		typeof node.url === "string"
+	) {
+		results.push({ name: node.name, url: node.url });
+	}
+	if (Array.isArray(node.children)) {
+		for (const child of node.children) {
+			collectChromeBookmarks(child, results);
+		}
+	}
+}
+
+export async function scanChromeBookmarks(): Promise<
+	{ name: string; url: string }[]
+> {
+	if (cachedChromeBookmarks) return cachedChromeBookmarks;
+
+	const baseDir = join(
+		homedir(),
+		"Library",
+		"Application Support",
+		"Google",
+		"Chrome",
+	);
+	const results: { name: string; url: string }[] = [];
+
+	try {
+		const profiles = await readdir(baseDir, { withFileTypes: true });
+		for (const profile of profiles) {
+			if (!profile.isDirectory()) continue;
+			const bookmarksPath = join(baseDir, profile.name, "Bookmarks");
+			try {
+				const parsed = JSON.parse(await readFile(bookmarksPath, "utf8")) as {
+					roots?: Record<string, ChromeBookmarkNode>;
+				};
+				if (parsed.roots) {
+					for (const root of Object.values(parsed.roots)) {
+						collectChromeBookmarks(root, results);
+					}
+				}
+			} catch {
+				// This profile may not have a Bookmarks file or may be unreadable.
+			}
+		}
+	} catch {
+		// Chrome is not installed or the profile directory is unavailable.
+	}
+
+	const seen = new Set<string>();
+	const unique = results.filter((bookmark) => {
+		if (seen.has(bookmark.url)) return false;
+		seen.add(bookmark.url);
+		return true;
+	});
+	unique.sort((a, b) => a.name.localeCompare(b.name));
+	cachedChromeBookmarks = unique;
 	return unique;
 }
 
@@ -470,6 +547,9 @@ async function invalidateModelsCache(authMode: ClaudeAuthMode): Promise<void> {
 export const requestHandlers: BunRequestHandlers = {
 	listApps: async () => {
 		return scanApps();
+	},
+	listChromeBookmarks: async () => {
+		return { bookmarks: await scanChromeBookmarks() };
 	},
 	openApp: async ({ path }) => {
 		try {
