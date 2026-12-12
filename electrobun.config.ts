@@ -1,9 +1,7 @@
 import type { ElectrobunConfig } from "electrobun";
 
 const plainDevWatchIgnore =
-	process.env.PTOLEMY_DEV_MODE === "plain"
-		? ["dist/**", "dist-chat/**"]
-		: [];
+	process.env.PTOLEMY_DEV_MODE === "plain" ? ["dist/**", "dist-chat/**"] : [];
 
 export default {
 	app: {
