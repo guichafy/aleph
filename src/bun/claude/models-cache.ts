@@ -2,7 +2,6 @@ import type { ModelInfo, Query } from "@anthropic-ai/claude-agent-sdk";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { loadSettings } from "../settings";
 import { findClaudeCli } from "./claude-cli";
-import { mcpLoader } from "./mcp-loader";
 import { createMessageInbox } from "./message-inbox";
 import { buildQueryOptions } from "./session-options";
 
@@ -91,7 +90,6 @@ export async function getModels(
 async function discoverModels(): Promise<ModelInfo[]> {
 	const settings = await loadSettings();
 	const claudePath = await findClaudeCli();
-	const mcpServers = await mcpLoader.resolve();
 	const inbox = createMessageInbox();
 	const q: Query = query({
 		prompt: inbox.iterable,
@@ -99,7 +97,8 @@ async function discoverModels(): Promise<ModelInfo[]> {
 			model: settings.claude.model,
 			claudePath,
 			canUseTool: async () => ({ behavior: "deny", message: "discovery-only" }),
-			mcpServers,
+			// Discovery only reads the model list; it never needs MCP servers.
+			mcpServers: {},
 			cwd: process.cwd(),
 		}),
 	});

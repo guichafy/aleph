@@ -134,7 +134,7 @@ Built on `@anthropic-ai/claude-agent-sdk` using the stable `query()` API. Authen
 - **agentEvent buffer** (`src/chatview/lib/agent-event-buffer.ts`): the streaming loop can start before the chat window's React tree mounts, and early `text-start`/`text-delta` events would be lost without this buffer, so every new subscriber first drains pending events. Change carefully; it has a dedicated suite in `agent-event-buffer.test.ts`.
 - **Permission gate** (`permission-gate.ts`) + **risk classifier** (`risk-classifier.ts`): every `canUseTool` call creates a pending request; the renderer approves/rejects via `agentApproveTool`/`agentRejectTool`. Low-risk tools are auto-whitelisted, there is a per-session whitelist, and decisions are audited via `persistence/tool-decisions.ts`.
 - **Workspace jail** (`workspace-jail.ts`): hard pre-check that rejects Write/Edit/NotebookEdit/Bash invocations whose target path escapes the project workspace, *before* the permission gate sees them. `cwd` alone is not sufficient because the SDK accepts absolute paths.
-- **MCP**: shared v2 registry/gateway in `src/bun/mcp/`, edited inside each agent in **Preferences → Plugins → Claude/Codex → MCP**. `mcp-loader.ts` remains for historical migration fixtures, with no active UI/RPC writer. The repo's `.mcp.json` is for agents working on this codebase.
+- **MCP**: shared v2 registry/gateway in `src/bun/mcp/`, edited inside each agent in **Preferences → Plugins → Claude/Codex → MCP**. The legacy v1 file `~/.ptolomeu/mcp-servers.json` is only read by the cutover in `mcp/registry.ts`/`cutover.ts`. The repo's `.mcp.json` is for agents working on this codebase.
 - **Auth** (`auth.ts`): reports CLI status (`not-installed` / `not-authenticated` / `authenticated`), opens the CLI login flow, and stores Bedrock config (endpoint, profile, region) in `~/.ptolomeu/auth/bedrock.json`.
 
 ### Codex integration (`src/bun/codex/`)
@@ -211,7 +211,7 @@ The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` fro
 
 - `electrobun.config.ts`: app name (`ptolemy`) and identity (`com.ptolomeu.app`), `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `ptolemy.iconset`
 - `vite.config.ts`: root `src/mainview/`, output `dist/`, manual chunks (vendor-react, vendor-radix, vendor-dnd, vendor-cmdk, vendor-posthog), DevTools injection in dev
-- `vite.chat.config.ts`: root `src/chatview/`, output `dist-chat/`, port `5174`, separate vendor chunks for syntax-highlighter and markdown
+- `vite.chat.config.ts`: root `src/chatview/`, output `dist-chat/`, separate vendor chunks for syntax-highlighter and markdown
 - `vitest.config.ts`: two projects (`node` for `src/bun/**` + chatview lib/hooks; `jsdom` for mainview + chatview components + `src/lib`), coverage thresholds enforced
 - `vitest.config.e2e.ts`: Appium Mac2 driver
 - `components.json`: shadcn/ui config with the `@/` path alias resolving to `src/`
