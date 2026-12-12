@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { githubFixture } from "../../../src/bun/extensions/test-fixtures";
 import { configureLocalAgents } from "./local-agents";
+import { skillListed } from "./skill-catalog";
 
 const root = await mkdtemp(join(tmpdir(), "ptolemy-package-snapshot-"));
 process.env.PTOLEMY_HOME = root;
@@ -138,8 +139,8 @@ try {
 				: mocks.responsesMock.requests,
 		);
 		assert(requests.includes("PTOLEMY_PACKAGE_REVISION_ONE"));
-		assert(requests.includes("PTOLEMY_FROZEN_SELECTED_SKILL"));
-		assert(!requests.includes("PTOLEMY_UNSELECTED_SIBLING"));
+		assert(skillListed(requests, "selected", "PTOLEMY_FROZEN_SELECTED_SKILL"));
+		assert(!skillListed(requests, "sibling", "PTOLEMY_UNSELECTED_SIBLING"));
 		assert.deepEqual(
 			(await sm.listSessions()).find((s) => s.id === id)!.extensionSelections,
 			selection,
@@ -302,8 +303,12 @@ try {
 		await turn(id, () => sm.sendMessage("/snapshot:probe resumed"));
 		const resumedPrompt = JSON.stringify(requests.slice(requestStart));
 		assert(resumedPrompt.includes("PTOLEMY_PACKAGE_REVISION_ONE resumed"));
-		assert(resumedPrompt.includes("PTOLEMY_FROZEN_SELECTED_SKILL"));
-		assert(!resumedPrompt.includes("PTOLEMY_UNSELECTED_SIBLING"));
+		assert(
+			skillListed(resumedPrompt, "selected", "PTOLEMY_FROZEN_SELECTED_SKILL"),
+		);
+		assert(
+			!skillListed(resumedPrompt, "sibling", "PTOLEMY_UNSELECTED_SIBLING"),
+		);
 		const name =
 			agent === "claude"
 				? "package_echo"

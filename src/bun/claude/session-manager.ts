@@ -1450,8 +1450,8 @@ async function resumeSessionImpl(sessionId: string): Promise<boolean> {
 		}
 
 		const claudePath = await findClaudeCli();
-		if (meta.skillSelection !== undefined)
-			await assertSkillSelectionSupport("claude", claudePath);
+		// Every Claude session needs the SDK's stdin floor, legacy ones included.
+		await assertSkillSelectionSupport("claude", claudePath);
 		const cwd = await resolveProjectPath(meta);
 		const mcp = await prepareStoredSessionMcp(sessionId, cwd, "claude");
 		preparedMcp = mcp;

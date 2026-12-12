@@ -3,7 +3,7 @@ import { assertSkillSelectionSupport } from "./runtime-support";
 
 describe("native Skill selection runtime support", () => {
 	test.each([
-		["claude", "2.1.118.b3b (Claude Code)"],
+		["claude", "2.1.327.b3b (Claude Code)"],
 		["codex", "codex-cli 0.166.0"],
 		["claude", "2.2.0 (Claude Code)"],
 	] as const)("accepts verified or newer %s CLI %s", async (agent, version) => {
@@ -12,7 +12,7 @@ describe("native Skill selection runtime support", () => {
 		).resolves.toBeUndefined();
 	});
 	test.each([
-		["claude", "2.1.117 (Claude Code)"],
+		["claude", "2.1.326 (Claude Code)"],
 		["codex", "codex-cli 0.165.0"],
 		["codex", "unknown"],
 	] as const)(

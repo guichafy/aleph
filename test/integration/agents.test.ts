@@ -38,6 +38,7 @@ import {
 	createFilePrompt,
 	scenarioFile,
 } from "./helpers/scenario";
+import { skillListed } from "./helpers/skill-catalog";
 
 // ---------------------------------------------------------------------------
 // Mode and environment. Everything here runs before the app modules are
@@ -383,12 +384,20 @@ function scenario(agent: AgentKind, other: AgentKind) {
 							: localAgents?.responsesMock.requests;
 					// The actual CLI must discover the Skill, not merely receive files.
 					expect(JSON.stringify(requests)).toContain(SKILL_NAME);
-					expect(JSON.stringify(requests)).toContain(
-						"PTOLEMY_NATIVE_SELECTED_SENTINEL",
-					);
-					expect(JSON.stringify(requests)).not.toContain(
-						"PTOLEMY_NATIVE_DISABLED_SENTINEL",
-					);
+					expect(
+						skillListed(
+							JSON.stringify(requests),
+							"ptolemy-native-selected",
+							"PTOLEMY_NATIVE_SELECTED_SENTINEL",
+						),
+					).toBe(true);
+					expect(
+						skillListed(
+							JSON.stringify(requests),
+							"ptolemy-native-disabled",
+							"PTOLEMY_NATIVE_DISABLED_SENTINEL",
+						),
+					).toBe(false);
 					// The selected session model must reach the first API request.
 					if (agent === "claude") {
 						expect(
@@ -545,8 +554,20 @@ for (const agent of ["codex", "claude"] as const) {
 			await sm.resumeSession(id);
 			expectCleanTurn(await waitTurn(id, 0, TURN_TIMEOUT), OK_REASON[agent]);
 			const effective = JSON.stringify(requests.slice(start));
-			expect(effective).not.toContain("PTOLEMY_NATIVE_SELECTED_SENTINEL");
-			expect(effective).not.toContain("PTOLEMY_NATIVE_DISABLED_SENTINEL");
+			expect(
+				skillListed(
+					effective,
+					"ptolemy-native-selected",
+					"PTOLEMY_NATIVE_SELECTED_SENTINEL",
+				),
+			).toBe(false);
+			expect(
+				skillListed(
+					effective,
+					"ptolemy-native-disabled",
+					"PTOLEMY_NATIVE_DISABLED_SENTINEL",
+				),
+			).toBe(false);
 			expect(effective).not.toContain(SKILL_NAME);
 			if (agent === "codex") {
 				expect(effective).not.toContain("skill-creator");

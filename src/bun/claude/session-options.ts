@@ -47,6 +47,10 @@ export function buildQueryOptions(args: BuildQueryArgs): Options {
 		// Load only the isolated plugin, without loading arbitrary user/project
 		// settings, hooks or permission grants alongside the selected Skills.
 		plugins: [{ type: "local", path: claudeSkillsPlugin(args.cwd) }],
+		// Inline settings (extension hooks, plugin toggles) go over stdin, off
+		// the command line other users of the machine can read. MCP servers
+		// already default to stdin. Both need Claude Code 2.1.327+.
+		settingsDelivery: "initialize",
 	};
 	if (args.explicitSkillSelection) {
 		opts.managedSettings = { strictPluginOnlyCustomization: ["skills"] };
