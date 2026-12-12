@@ -26,6 +26,8 @@ bun install
 bun run dev:hmr
 ```
 
+The first `bun install` needs network access: it runs `electrobun sync`, which downloads the Electrobun 2 toolchain (Hutch, checked against the release's SHA-256) into `~/.hutch` (about 110 MB) and projects the SDK into `.hutch/devkit/`. Typecheck, Vite and the tests resolve `electrobun/*` from there.
+
 ## Built-in plugins
 
 | Plugin | Description |

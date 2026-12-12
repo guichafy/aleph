@@ -11,7 +11,7 @@ The project was called **Ptolomeu** until v0.10.x. See [Naming and data identifi
 ## Commands
 
 ```bash
-bun install                # Install dependencies (also runs `lefthook install` via `prepare`)
+bun install                # Install dependencies; `prepare` runs `lefthook install` and `electrobun sync` (Electrobun SDK → .hutch/devkit)
 bun run dev:hmr            # Recommended dev: Vite (mainview + chatview) + Electrobun, all watching
 bun run dev                # Dev without HMR (build once, watch for native/asset changes)
 bun run start              # Build native + Vite (both views) + launch
@@ -107,7 +107,7 @@ Skills, Plugins and MCP pages live inside each agent in Preferences. `mainview/s
 - `registerHotkey(NSWindow*)` / `unregisterHotkey()`: global `⌘+Shift+Space` via Carbon `RegisterEventHotKey`; registration failure is surfaced as a disabled tray menu item
 - `setWindowShowCallback(JSCallback)`: direct callback when the hotkey transitions the window from hidden to visible (bypasses the unreliable delegate chain so the bun side can refresh the Claude session list)
 - `isMainWindowVisible()`: visibility probe used by the show/hide toggle
-- `setTrayLength(trayPtr, double)`: sets the menu bar slot width of the Electrobun tray (walks to its `NSStatusItem`)
+- `setTrayLength(uint32 trayId, double)`: sets the menu bar slot width of the Electrobun tray. Electrobun 2 exposes trays by id only, so it finds the status bar button whose `StatusItemTarget` carries that `trayId` and resizes its `NSStatusItem`
 - `quitApp()`: clean shutdown
 
 The build compiles `overlay.m` and `window-material.m` together. Compiled with `clang -dynamiclib -framework AppKit -framework Carbon -fobjc-arc -arch arm64`. Recompile after `.m` changes (`bun run build:native`).
@@ -176,7 +176,7 @@ Additional offline suites cover local HTTP catalog installation → package remo
 
 The mocks report usage on the real APIs' scale (~4 chars/token, with prompt caching across requests of a conversation) and the Anthropic mock answers `count_tokens`, so the context gauge and the details dialog get plausible numbers.
 
-**Chat E2E** (`test/e2e-chat/`, `bun run screenshots:chat`): reuses `helpers/local-agents.ts`, mocks `electrobun/bun` so `src/bun/rpc.ts` loads outside the app (its `send` pushes go to a WebSocket), serves the real `src/chatview` built by `test/e2e-chat/vite.config.ts` (which swaps `src/chatview/rpc.ts` for `web/ws-rpc.ts`) and drives it with Playwright. Asserts the tool cards, the memory turn, the resolved model in the picker, the context gauge and dialog, and no page errors; writes the site's chat screenshots. Guide: [docs/testing/integration-tests.md](docs/testing/integration-tests.md).
+**Chat E2E** (`test/e2e-chat/`, `bun run screenshots:chat`): reuses `helpers/local-agents.ts`, mocks `electrobun/main` so `src/bun/rpc.ts` loads outside the app (its `send` pushes go to a WebSocket), serves the real `src/chatview` built by `test/e2e-chat/vite.config.ts` (which swaps `src/chatview/rpc.ts` for `web/ws-rpc.ts`) and drives it with Playwright. Asserts the tool cards, the memory turn, the resolved model in the picker, the context gauge and dialog, and no page errors; writes the site's chat screenshots. Guide: [docs/testing/integration-tests.md](docs/testing/integration-tests.md).
 
 Known pre-existing issue the suite works around: on a cold resume, the Claude session model is checked against the SDK's model list, which only has aliases (`default`, `sonnet`, `opus`, `haiku`...), so a full model id is silently replaced by `default`.
 
@@ -210,7 +210,7 @@ The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` fro
 
 ### Key config files
 
-- `electrobun.config.ts`: app name (`ptolemy`) and identity (`com.ptolomeu.app`), `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `ptolemy.iconset`
+- `electrobun.config.ts`: app name (`ptolemy`) and identity (`com.ptolomeu.app`), `mainProcess: "bun"` with `src/bun/index.ts`, `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `ptolemy.iconset`
 - `vite.config.ts`: root `src/mainview/`, output `dist/`, Rolldown `codeSplitting` vendor groups (vendor-react, vendor-radix, vendor-dnd, vendor-cmdk, vendor-posthog), DevTools injection in dev. Vite 8 bundles with Rolldown: use `build.rolldownOptions`, not `rollupOptions`/`manualChunks`
 - `vite.chat.config.ts`: root `src/chatview/`, output `dist-chat/`, separate vendor chunks for syntax-highlighter and markdown
 - `vitest.config.ts`: two projects (`node` for `src/bun/**` + chatview lib/hooks; `jsdom` for mainview + chatview components + `src/lib`), coverage thresholds enforced
@@ -221,6 +221,7 @@ The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` fro
 - `tsconfig.json`: `@/*` → `src/*` path alias
 - `.mcp.json`: MCP servers for agents working on this repo (not used by the app at runtime)
 - `llms.txt`: Electrobun quick reference; Electrobun is **not** Electron, do not use Electron APIs or patterns
+- `.hutch/` (git-ignored): Electrobun 2 devkit projected by `electrobun sync`. The npm `electrobun` package is only a bootstrap that downloads the version-paired Hutch toolchain (SHA-256 checked) into `~/.hutch`; the SDK is resolved from `.hutch/devkit` through `tsconfig.json` `paths` (TypeScript 7 has no `baseUrl`, so the devkit tsconfig cannot be extended) and `electrobunViteAliases` in `vite.config.ts`, `vite.chat.config.ts` and `vitest.config.ts`. Never import from `node_modules/electrobun`
 
 ## Naming and data identifiers
 
@@ -250,4 +251,4 @@ These identifiers intentionally keep the old **ptolomeu** spelling because exist
 - The settings schema tolerates unknown keys in the `claude` block: the validator in `src/bun/settings.ts` reads only known fields and re-serializes without extras. Retiring a setting is safe; users on older `settings.json` files won't hit validation errors, and their obsolete keys drop on the next save.
 - Keep `README.md` and `README.pt-BR.md` in sync: same sections, same facts, one per language.
 - TypeScript is 7 (the native port): the `typescript` package ships `tsc` only, with no JS compiler API, `tsserver` or `lib.*.d.ts`. Do not import `typescript` from code or tests, and point editors at the native TypeScript language service rather than the workspace `typescript` package, or they report false errors.
-- `@types/bun` is pinned to 1.3.12 while Electrobun 1.16 is in use: Electrobun ships TypeScript sources that 1.4.x types reject.
+- Electrobun is 2.x (Hutch). Main-process code imports `electrobun/main` (`electrobun/bun` is a deprecated alias); renderers import `electrobun/view`. The exact `electrobun` devDependency selects the toolchain, so bump it deliberately and rerun `bun install`.

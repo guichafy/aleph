@@ -233,24 +233,38 @@ void unregisterHotkey(void) {
 // is independent and defaults to a value Electrobun chooses. We accept the FFI
 // pointer Electrobun returns from createTray (a wrapper around NSStatusItem)
 // and walk to the NSStatusItem via either direct cast or a `statusItem` getter.
-void setTrayLength(void *trayPtr, double length) {
-    if (!trayPtr) return;
-    id obj = (__bridge id)trayPtr;
+// Electrobun 2 exposes trays by numeric id only. Its status item buttons
+// target a StatusItemTarget that carries `trayId` and `statusItem`, so find
+// the button whose target matches and resize that item.
+static NSStatusItem *statusItemInView(NSView *view, NSUInteger trayId) {
+    if ([view isKindOfClass:[NSControl class]]) {
+        id target = [(NSControl *)view target];
+        if ([target respondsToSelector:@selector(trayId)] &&
+            [target respondsToSelector:@selector(statusItem)] &&
+            [[target valueForKey:@"trayId"] unsignedIntegerValue] == trayId) {
+            id item = [target valueForKey:@"statusItem"];
+            if ([item isKindOfClass:[NSStatusItem class]]) return item;
+        }
+    }
+    for (NSView *child in view.subviews) {
+        NSStatusItem *item = statusItemInView(child, trayId);
+        if (item) return item;
+    }
+    return nil;
+}
+
+void setTrayLength(uint32_t trayId, double length) {
+    if (!trayId) return;
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSStatusItem *item = nil;
-        if ([obj isKindOfClass:[NSStatusItem class]]) {
-            item = (NSStatusItem *)obj;
-        } else if ([obj respondsToSelector:@selector(statusItem)]) {
-            #pragma clang diagnostic push
-            #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
-            item = (NSStatusItem *)[obj performSelector:@selector(statusItem)];
-            #pragma clang diagnostic pop
+        for (NSWindow *window in [NSApp windows]) {
+            NSView *root = window.contentView.superview ?: window.contentView;
+            NSStatusItem *item = statusItemInView(root, trayId);
+            if (item) {
+                [item setLength:length];
+                return;
+            }
         }
-        if (item) {
-            [item setLength:length];
-        } else {
-            NSLog(@"[Tray] setTrayLength: cannot resolve NSStatusItem from %@", NSStringFromClass([obj class]));
-        }
+        NSLog(@"[Tray] setTrayLength: no status item for tray %u", trayId);
     });
 }
 

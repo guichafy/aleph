@@ -147,7 +147,7 @@ function safeEqual(a: string, b: string): boolean {
 	return aa.length === bb.length && timingSafeEqual(aa, bb);
 }
 async function openBrowser(url: string): Promise<void> {
-	const { Utils } = await import("electrobun/bun");
+	const { Utils } = await import("electrobun/main");
 	if (!Utils.openExternal(url)) throw authenticationError();
 }
 /** Browser flow runs in the background. connect returns immediately after local config lookup;

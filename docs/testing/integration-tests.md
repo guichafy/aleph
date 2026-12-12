@@ -138,7 +138,7 @@ Ponto central do desenho: **os servidores falsos não guardam estado da conversa
 `bun run screenshots:chat` (`test/e2e-chat/`) roda o mesmo cenário pela interface real do chat e grava as capturas usadas no site (`site/public/screenshots/chat-*.png`):
 
 - **Tudo abaixo da interface é real:** os handlers RPC do Bun (`src/bun/rpc.ts`), o session manager, os SDKs e os CLIs que vêm com eles, conversando com os servidores falsos acima (`helpers/local-agents.ts`). Sem rede e sem login.
-- **A interface é o app do chat de verdade** (`src/chatview`), compilado pelo Vite e aberto no Chromium pelo Playwright. A única troca é o transporte: o RPC do Electrobun vira um WebSocket para um servidor ponte dentro do teste (`web/ws-rpc.ts`). O módulo `electrobun/bun` é substituído por um que repassa as mensagens para esse WebSocket, porque o runtime do Electrobun só carrega dentro do app.
+- **A interface é o app do chat de verdade** (`src/chatview`), compilado pelo Vite e aberto no Chromium pelo Playwright. A única troca é o transporte: o RPC do Electrobun vira um WebSocket para um servidor ponte dentro do teste (`web/ws-rpc.ts`). O módulo `electrobun/main` é substituído por um que repassa as mensagens para esse WebSocket, porque o runtime do Electrobun só carrega dentro do app.
 - **O que o teste confere:** os cartões das ferramentas de cada agente, a resposta do segundo turno (memória), o seletor mostrando o modelo real e não o apelido, o indicador de contexto, o painel de detalhamento carregado e nenhum erro no console da página.
 
 Variáveis: `PTOLEMY_SCREENSHOTS_DIR` muda a pasta de saída; `PTOLEMY_E2E_SKIP_BUILD=1` reaproveita o último build da interface. Na primeira vez, instale o navegador do Playwright com `bunx playwright install chromium`.

@@ -6,17 +6,20 @@ IMPORTANT: Electrobun is NOT Electron. Do not use Electron APIs or patterns.
 
 ## Documentation
 
-Full API reference: https://blackboard.sh/electrobun/llms.txt
-Getting started: https://blackboard.sh/electrobun/docs/
+Documentation: https://docs.electrobun.dev/electrobun/
+Migrating from 1.x: https://docs.electrobun.dev/electrobun/guides/migrating-to-v2/
 
 ## Quick Reference
 
 Import patterns:
-- Main process (Bun): `import { BrowserWindow } from "electrobun/bun"`
+- Main process (Bun): `import { BrowserWindow } from "electrobun/main"` (`electrobun/bun` is a deprecated alias)
 - Browser context: `import { Electroview } from "electrobun/view"`
 
 Use `views://` URLs to load bundled assets (e.g., `url: "views://mainview/index.html"`).
 Views must be configured in `electrobun.config.ts` to be built and copied into the bundle.
+
+Electrobun 2.x builds through Hutch. The SDK lives in the projected `.hutch/devkit/`
+(created by `electrobun sync`, which `bun install` runs), not in `node_modules/electrobun`.
 
 ## About
 

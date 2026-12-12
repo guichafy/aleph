@@ -51,3 +51,9 @@ vite.config.ts.timestamp-*
 # Superpowers
 .superpowers/
 test/e2e-chat/.dist/
+
+# Electrobun 2: devkit projected by `electrobun sync` (bun install) and
+# release artifacts written by `electrobun build`
+.hutch/
+.cottontail-tmp/
+artifacts/
