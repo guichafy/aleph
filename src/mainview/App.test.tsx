@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 
 const { request, settings } = vi.hoisted(() => ({
@@ -99,6 +99,10 @@ beforeEach(() => {
 	});
 });
 
+afterEach(() => {
+	vi.restoreAllMocks();
+});
+
 describe("Palette keyboard navigation", () => {
 	test("Geral starts with enough height to show the mode bar and search", async () => {
 		render(<App />);
@@ -138,6 +142,34 @@ describe("Palette keyboard navigation", () => {
 		await userEvent.keyboard("{ArrowRight}");
 		expect(apps).toHaveFocus();
 	});
+
+	test("selecting Settings cancels delayed focus from a provider cycle", async () => {
+		const queuedFrames: Array<FrameRequestCallback> = [];
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+			queuedFrames.push(callback);
+			return queuedFrames.length;
+		});
+		const cancel = vi
+			.spyOn(window, "cancelAnimationFrame")
+			.mockImplementation(() => {});
+		render(<App />);
+		await userEvent.click(screen.getByRole("tab", { name: "Claude Code" }));
+		const prompt = screen.getByRole("textbox", {
+			name: "Mensagem para Claude",
+		});
+		prompt.focus();
+
+		await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+		const settings = screen.getByRole("tab", { name: "Settings" });
+		screen.getByRole("tab", { name: "GitHub" }).focus();
+		await userEvent.keyboard("{End}");
+
+		expect(settings).toHaveFocus();
+		expect(cancel).toHaveBeenCalled();
+		for (const callback of queuedFrames) callback(performance.now());
+		expect(settings).toHaveFocus();
+	});
+
 	test("Settings tab displays the shared settings panel and resizes the app", async () => {
 		render(<App />);
 		await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
