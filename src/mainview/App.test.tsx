@@ -8,6 +8,8 @@ const { request, settings } = vi.hoisted(() => ({
 		listApps: vi.fn(),
 		getAppIcon: vi.fn(),
 		openApp: vi.fn(),
+		openUrl: vi.fn(),
+		listChromeBookmarks: vi.fn(),
 		resizeWindow: vi.fn(),
 		githubGetTokenStatus: vi.fn(),
 		agentListSkills: vi.fn(),
@@ -22,7 +24,7 @@ const { request, settings } = vi.hoisted(() => ({
 		codexListModels: vi.fn(),
 	},
 	settings: {
-		plugins: { enabledOrder: ["apps", "github", "claude", "codex", "web"] },
+		plugins: { enabledOrder: ["general", "github", "claude", "codex", "web"] },
 		claude: { model: "sonnet" },
 		codex: { model: "default" },
 		github: { customFilters: [] },
@@ -57,6 +59,8 @@ beforeEach(() => {
 		{ name: "Slack", path: "/Applications/Slack.app" },
 	]);
 	request.getAppIcon.mockResolvedValue({ icon: null });
+	request.openUrl.mockResolvedValue(true);
+	request.listChromeBookmarks.mockResolvedValue({ bookmarks: [] });
 	request.resizeWindow.mockResolvedValue(true);
 	request.githubGetTokenStatus.mockResolvedValue({ hasToken: false });
 	request.agentListSkills.mockResolvedValue([]);
@@ -93,9 +97,19 @@ beforeEach(() => {
 });
 
 describe("Palette keyboard navigation", () => {
+	test("Geral starts with enough height to show the mode bar and search", async () => {
+		render(<App />);
+		await waitFor(() =>
+			expect(request.resizeWindow).toHaveBeenCalledWith({
+				height: 440,
+				width: 630,
+			}),
+		);
+	});
+
 	test("Tab follows controls and arrows move through plugins without entering the prompt", async () => {
 		render(<App />);
-		const apps = screen.getByRole("tab", { name: "Apps" });
+		const apps = screen.getByRole("tab", { name: "Geral" });
 		apps.focus();
 		await userEvent.keyboard("{ArrowRight}");
 		expect(screen.getByRole("tab", { name: "GitHub" })).toHaveFocus();
@@ -136,7 +150,7 @@ describe("Palette keyboard navigation", () => {
 	});
 	test("Ctrl+Tab from the tab bar focuses the newly selected plugin's input", async () => {
 		render(<App />);
-		screen.getByRole("tab", { name: "Apps" }).focus();
+		screen.getByRole("tab", { name: "Geral" }).focus();
 		await userEvent.keyboard("{Control>}{Tab}{/Control}");
 		expect(screen.getByRole("tab", { name: "GitHub" })).toHaveAttribute(
 			"aria-selected",
@@ -173,7 +187,7 @@ describe("Palette keyboard navigation", () => {
 		const result = await screen.findByRole("button", { name: /Safari/ });
 		await userEvent.tab();
 		expect(result).toHaveFocus();
-		expect(screen.getByRole("tab", { name: "Apps" })).toHaveAttribute(
+		expect(screen.getByRole("tab", { name: "Geral" })).toHaveAttribute(
 			"aria-selected",
 			"true",
 		);

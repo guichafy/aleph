@@ -68,9 +68,8 @@ describe("settings I/O", () => {
 
 		expect(loaded.version).toBe(1);
 		expect(loaded.plugins.enabledOrder).toEqual([
-			"apps",
+			"general",
 			"github",
-			"calc",
 			"web",
 			"claude",
 		]);
@@ -104,7 +103,7 @@ describe("settings I/O", () => {
 		expect(await saveSettings(mutated)).toBe(true);
 
 		const reloaded = await loadSettings();
-		expect(reloaded.plugins.enabledOrder).toEqual(["github", "calc", "web"]);
+		expect(reloaded.plugins.enabledOrder).toEqual(["github", "general", "web"]);
 		expect(reloaded.github.customFilters[0].name).toBe("My issues");
 	});
 

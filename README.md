@@ -32,9 +32,8 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 
 | Plugin | Description |
 |--------|-------------|
-| **Apps** | Launch macOS applications from the palette. |
+| **General** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
 | **GitHub** | Search repos, code, issues and users. Custom filters, qualifier builder, team repos. |
-| **Calculator** | Evaluate math expressions inline. |
 | **Web Search** | Quick access to Google, DuckDuckGo, Stack Overflow and YouTube. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |

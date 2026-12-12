@@ -28,8 +28,8 @@ vi.mock("../providers/rpc", () => ({
 }));
 
 vi.mock("../providers/registry", () => ({
-	KNOWN_PLUGIN_IDS: ["apps", "github", "calc", "web", "claude", "codex"],
-	DEFAULT_ENABLED_ORDER: ["apps", "github", "calc", "web", "claude"],
+	KNOWN_PLUGIN_IDS: ["general", "github", "web", "claude", "codex"],
+	DEFAULT_ENABLED_ORDER: ["general", "github", "web", "claude"],
 }));
 
 const { SettingsProvider, useSettings } = await import("./settings-context");
@@ -37,7 +37,7 @@ const { SettingsProvider, useSettings } = await import("./settings-context");
 function defaultRemoteSettings() {
 	return {
 		version: 1,
-		plugins: { enabledOrder: ["github", "calc"] },
+		plugins: { enabledOrder: ["github", "general"] },
 		github: { customFilters: [], hasToken: false },
 		analytics: { consentGiven: false, anonymousId: "anon-1" },
 		claude: {
@@ -74,7 +74,7 @@ describe("SettingsProvider", () => {
 		const { result } = renderHook(() => useSettings(), { wrapper });
 
 		await waitFor(() => {
-			expect(result.current.enabledOrder).toEqual(["github", "calc"]);
+			expect(result.current.enabledOrder).toEqual(["github", "general"]);
 		});
 		expect(result.current.settings).not.toBeNull();
 	});
@@ -88,9 +88,8 @@ describe("SettingsProvider", () => {
 			expect(result.current.settings).not.toBeNull();
 		});
 		expect(result.current.enabledOrder).toEqual([
-			"apps",
+			"general",
 			"github",
-			"calc",
 			"web",
 			"claude",
 		]);
@@ -107,7 +106,7 @@ describe("SettingsProvider", () => {
 		const { result } = renderHook(() => useSettings(), { wrapper });
 
 		await waitFor(() => {
-			expect(result.current.enabledOrder).toEqual(["github", "calc"]);
+			expect(result.current.enabledOrder).toEqual(["github", "general"]);
 		});
 	});
 
@@ -129,7 +128,7 @@ describe("SettingsProvider", () => {
 
 		expect(saveSettings).toHaveBeenCalledTimes(1);
 		expect(saveSettings.mock.calls[0][0].plugins.enabledOrder).toEqual([
-			"calc",
+			"general",
 			"github",
 		]);
 	});
@@ -153,7 +152,7 @@ describe("SettingsProvider", () => {
 
 		expect(saveSettings).toHaveBeenCalledTimes(1);
 		expect(saveSettings.mock.calls[0][0].plugins.enabledOrder).toEqual([
-			"apps",
+			"general",
 			"github",
 		]);
 	});

@@ -10,7 +10,7 @@ vi.mock("./rpc", () => ({
 vi.mock("../settings/claude-section", () => ({ ClaudeSection: () => null }));
 
 const enabledOrderMock = vi.hoisted(() => ({
-	current: ["github", "calc", "web"],
+	current: ["general", "github", "web"],
 }));
 vi.mock("../settings/settings-context", () => ({
 	useSettings: () => ({ enabledOrder: enabledOrderMock.current }),
@@ -26,20 +26,20 @@ function wrapper({ children }: { children: ReactNode }) {
 
 describe("ProviderContextProvider", () => {
 	it("maps enabledOrder to provider instances and defaults to index 0", () => {
-		enabledOrderMock.current = ["github", "calc", "web"];
+		enabledOrderMock.current = ["general", "github", "web"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		expect(result.current.providers.map((p) => p.id)).toEqual([
+			"general",
 			"github",
-			"calc",
 			"web",
 		]);
 		expect(result.current.activeIndex).toBe(0);
-		expect(result.current.activeProvider.id).toBe("github");
+		expect(result.current.activeProvider.id).toBe("general");
 	});
 
 	it("cycleNext wraps around at the end", () => {
-		enabledOrderMock.current = ["github", "calc"];
+		enabledOrderMock.current = ["general", "github"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.cycleNext());
@@ -49,7 +49,7 @@ describe("ProviderContextProvider", () => {
 	});
 
 	it("cyclePrev wraps around at the start", () => {
-		enabledOrderMock.current = ["github", "calc", "web"];
+		enabledOrderMock.current = ["general", "github", "web"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.cyclePrev());
@@ -58,7 +58,7 @@ describe("ProviderContextProvider", () => {
 	});
 
 	it("setIndex jumps directly to the given position", () => {
-		enabledOrderMock.current = ["github", "calc", "web"];
+		enabledOrderMock.current = ["general", "github", "web"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.setIndex(2));
@@ -66,7 +66,7 @@ describe("ProviderContextProvider", () => {
 	});
 
 	it("setIndex ignores out-of-range values", () => {
-		enabledOrderMock.current = ["github", "calc"];
+		enabledOrderMock.current = ["general", "github"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		act(() => result.current.setIndex(42));
@@ -76,12 +76,12 @@ describe("ProviderContextProvider", () => {
 	});
 
 	it("filters out unknown ids present in enabledOrder", () => {
-		enabledOrderMock.current = ["github", "does-not-exist", "calc"];
+		enabledOrderMock.current = ["github", "does-not-exist", "general"];
 		const { result } = renderHook(() => useProvider(), { wrapper });
 
 		expect(result.current.providers.map((p) => p.id)).toEqual([
 			"github",
-			"calc",
+			"general",
 		]);
 	});
 

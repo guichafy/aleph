@@ -6,14 +6,15 @@ import { CODEX_DEFAULT_MODEL } from "./codex/constants";
 import { ptolemyHome } from "./paths";
 
 export const KNOWN_PLUGIN_IDS = [
-	"apps",
+	"general",
 	"github",
-	"calc",
 	"web",
 	"claude",
 	"codex",
 ] as const;
 export type PluginId = (typeof KNOWN_PLUGIN_IDS)[number];
+
+const LEGACY_PLUGIN_IDS = ["apps", "calc"] as const;
 
 export type GitHubSearchType = "repos" | "code" | "issues" | "users";
 
@@ -234,7 +235,7 @@ function validateManualProxy(value: unknown): ManualProxySettings | null {
 const DEFAULT_SETTINGS: Settings = {
 	version: 1,
 	plugins: {
-		enabledOrder: ["apps", "github", "calc", "web", "claude"],
+		enabledOrder: ["general", "github", "web", "claude"],
 	},
 	github: DEFAULT_GITHUB_SETTINGS,
 	analytics: DEFAULT_ANALYTICS_SETTINGS,
@@ -244,7 +245,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 const MIN_ACTIVE = 1;
-const MAX_ACTIVE = 6;
+const MAX_ACTIVE = 5;
 const VALID_BASE_TYPES: readonly GitHubSearchType[] = [
 	"repos",
 	"code",
@@ -298,6 +299,18 @@ function validateGithub(value: unknown): GitHubSettings | null {
 	return { customFilters: filters, hasToken: g.hasToken };
 }
 
+export function normalizePluginOrder(order: readonly string[]): string[] {
+	const seen = new Set<string>();
+	const normalized: string[] = [];
+	for (const id of order) {
+		const next = id === "apps" || id === "calc" ? "general" : id;
+		if (seen.has(next)) continue;
+		seen.add(next);
+		normalized.push(next);
+	}
+	return normalized;
+}
+
 export function validateSettings(value: unknown): ValidateResult {
 	if (!value || typeof value !== "object") return { ok: false };
 	const s = value as Partial<Settings>;
@@ -305,16 +318,20 @@ export function validateSettings(value: unknown): ValidateResult {
 	if (!s.plugins || typeof s.plugins !== "object") return { ok: false };
 	const order = s.plugins.enabledOrder;
 	if (!Array.isArray(order)) return { ok: false };
-	if (order.length < MIN_ACTIVE || order.length > MAX_ACTIVE)
-		return { ok: false };
-	const seen = new Set<string>();
 	for (const id of order) {
 		if (typeof id !== "string") return { ok: false };
-		if (!(KNOWN_PLUGIN_IDS as readonly string[]).includes(id))
+		if (
+			!(KNOWN_PLUGIN_IDS as readonly string[]).includes(id) &&
+			!(LEGACY_PLUGIN_IDS as readonly string[]).includes(id)
+		)
 			return { ok: false };
-		if (seen.has(id)) return { ok: false };
-		seen.add(id);
 	}
+	const normalizedOrder = normalizePluginOrder(order);
+	if (
+		normalizedOrder.length < MIN_ACTIVE ||
+		normalizedOrder.length > MAX_ACTIVE
+	)
+		return { ok: false };
 	const github = validateGithub((s as Record<string, unknown>).github);
 	if (!github) return { ok: false };
 	const raw = (s as Record<string, unknown>).analytics;
@@ -391,7 +408,7 @@ export function validateSettings(value: unknown): ValidateResult {
 		ok: true,
 		value: {
 			version: 1,
-			plugins: { enabledOrder: order as string[] },
+			plugins: { enabledOrder: normalizedOrder },
 			github,
 			analytics,
 			claude,

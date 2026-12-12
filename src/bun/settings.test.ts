@@ -218,7 +218,7 @@ describe("validateSettings: bloco codex", () => {
 		const result = validateSettings(base);
 		expect(result.ok).toBe(true);
 		expect(result.value?.codex).toEqual(DEFAULT_CODEX_SETTINGS);
-		expect(result.value?.plugins.enabledOrder).toEqual(["apps", "codex"]);
+		expect(result.value?.plugins.enabledOrder).toEqual(["general", "codex"]);
 	});
 
 	it("preserva valores válidos", () => {

@@ -35,6 +35,8 @@ const rpcRequest = {
 	githubGetTokenStatus: vi.fn(async () => ({ hasToken: false })),
 	getAppIcon: vi.fn(async () => ({ icon: null })),
 	listApps: vi.fn(async () => []),
+	listChromeBookmarks: vi.fn(async () => ({ bookmarks: [] })),
+	openUrl: vi.fn(async () => true),
 };
 
 vi.mock("./rpc", () => ({
@@ -56,7 +58,7 @@ function defaultSettings() {
 	return {
 		version: 1 as const,
 		plugins: {
-			enabledOrder: ["apps", "github", "calc", "web", "claude"] as string[],
+			enabledOrder: ["general", "github", "web", "claude", "codex"] as string[],
 		},
 		github: { customFilters: [] as unknown[], hasToken: false },
 		analytics: { consentGiven: false, anonymousId: "anon-1" },
@@ -100,13 +102,13 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 			expect(result.current.provider.providers.length).toBe(5);
 		});
 		expect(result.current.provider.providers.map((p) => p.id)).toEqual([
-			"apps",
+			"general",
 			"github",
-			"calc",
 			"web",
 			"claude",
+			"codex",
 		]);
-		expect(result.current.provider.activeProvider.id).toBe("apps");
+		expect(result.current.provider.activeProvider.id).toBe("general");
 	});
 
 	it("reordering plugins via settings keeps the active provider by identity", async () => {
@@ -123,11 +125,11 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		act(() => {
 			result.current.settings.updateEnabledOrder([
-				"apps",
-				"calc",
+				"general",
 				"web",
-				"github",
 				"claude",
+				"github",
+				"codex",
 			]);
 		});
 		await act(async () => {
@@ -148,17 +150,17 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 			expect(result.current.provider.providers.length).toBe(5);
 		});
 
-		act(() => result.current.provider.setIndex(4)); // claude
+		act(() => result.current.provider.setIndex(3)); // claude
 		expect(result.current.provider.activeProvider.id).toBe("claude");
 
 		// Drop claude from enabledOrder
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		act(() => {
 			result.current.settings.updateEnabledOrder([
-				"apps",
+				"general",
 				"github",
-				"calc",
 				"web",
+				"codex",
 			]);
 		});
 		await act(async () => {
@@ -169,8 +171,8 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		await waitFor(() => {
 			expect(result.current.provider.providers.length).toBe(4);
 		});
-		// Previous active ("claude") gone → index clamped to last ("web")
-		expect(result.current.provider.activeProvider.id).toBe("web");
+		// Previous active ("claude") gone → index clamped to last ("codex")
+		expect(result.current.provider.activeProvider.id).toBe("codex");
 	});
 
 	it("settings changes round-trip through the in-memory RPC fake", async () => {
@@ -181,7 +183,7 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 
 		vi.useFakeTimers({ shouldAdvanceTime: true });
 		act(() => {
-			result.current.settings.updateEnabledOrder(["github", "calc"]);
+			result.current.settings.updateEnabledOrder(["github", "general"]);
 		});
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(200);
@@ -189,11 +191,11 @@ describe("SettingsProvider + ProviderContextProvider (integration)", () => {
 		vi.useRealTimers();
 
 		expect(rpcRequest.saveSettings).toHaveBeenCalled();
-		expect(state.stored.plugins.enabledOrder).toEqual(["github", "calc"]);
+		expect(state.stored.plugins.enabledOrder).toEqual(["github", "general"]);
 		await waitFor(() => {
 			expect(result.current.provider.providers.map((p) => p.id)).toEqual([
 				"github",
-				"calc",
+				"general",
 			]);
 		});
 	});

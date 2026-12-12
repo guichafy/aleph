@@ -98,10 +98,11 @@ function sanitizeOrder(order: string[]): string[] {
 	const seen = new Set<string>();
 	const clean: string[] = [];
 	for (const id of order) {
-		if (!KNOWN_PLUGIN_IDS.includes(id)) continue;
-		if (seen.has(id)) continue;
-		seen.add(id);
-		clean.push(id);
+		const normalized = id === "apps" || id === "calc" ? "general" : id;
+		if (!KNOWN_PLUGIN_IDS.includes(normalized)) continue;
+		if (seen.has(normalized)) continue;
+		seen.add(normalized);
+		clean.push(normalized);
 	}
 	if (clean.length < MIN_ACTIVE) {
 		for (const fallback of KNOWN_PLUGIN_IDS) {

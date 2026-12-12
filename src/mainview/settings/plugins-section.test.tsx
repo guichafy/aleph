@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fake settings context so we can drive the component in isolation.
 const settingsState = vi.hoisted(() => ({
-	enabledOrder: ["apps", "github", "calc"] as string[],
+	enabledOrder: ["general", "github", "web"] as string[],
 	updateEnabledOrder: vi.fn() as ReturnType<typeof vi.fn>,
 }));
 vi.mock("./settings-context", () => ({
@@ -21,7 +21,7 @@ const { PluginsSection } = await import("./plugins-section");
 
 describe("<PluginsSection />", () => {
 	beforeEach(() => {
-		settingsState.enabledOrder = ["apps", "github", "calc"];
+		settingsState.enabledOrder = ["general", "github", "web"];
 		settingsState.updateEnabledOrder.mockReset();
 	});
 
@@ -32,26 +32,29 @@ describe("<PluginsSection />", () => {
 
 	it("renders every active plugin with its label", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("Apps")).toBeInTheDocument();
+		expect(screen.getByText("Geral")).toBeInTheDocument();
 		expect(screen.getByText("GitHub")).toBeInTheDocument();
-		expect(screen.getByText("Calculadora")).toBeInTheDocument();
+		expect(screen.getByText("Busca Web")).toBeInTheDocument();
 	});
 
 	it("renders every available (non-active) plugin under 'Disponíveis'", () => {
 		render(<PluginsSection />);
 		expect(screen.getByText("Disponíveis")).toBeInTheDocument();
-		// web + claude are not in enabledOrder, so they should show as available
-		expect(screen.getByText("Busca Web")).toBeInTheDocument();
 		expect(screen.getByText("Claude Code")).toBeInTheDocument();
+		expect(screen.getByText("Codex")).toBeInTheDocument();
 	});
 
 	it("caps active plugins at five while Codex stays opt-in", () => {
-		settingsState.enabledOrder = ["apps", "github", "calc", "web", "codex"];
-		// Six plugins exist but only five fit; swap one in to reach "all".
+		settingsState.enabledOrder = [
+			"general",
+			"github",
+			"web",
+			"claude",
+			"codex",
+		];
 		render(<PluginsSection />);
 		expect(screen.getByText("5/5 ativos")).toBeInTheDocument();
-		// Claude is the only one left out, and it cannot be added at the cap.
-		expect(screen.getByLabelText("Habilitar Claude Code")).toBeDisabled();
+		expect(screen.queryByText("Disponíveis")).not.toBeInTheDocument();
 	});
 
 	it("clicking the + on an available plugin adds it to enabledOrder", async () => {
@@ -59,14 +62,14 @@ describe("<PluginsSection />", () => {
 		render(<PluginsSection />);
 
 		await user.click(
-			screen.getByRole("button", { name: /Habilitar Busca Web/i }),
+			screen.getByRole("button", { name: /Habilitar Claude Code/i }),
 		);
 
 		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
-			"apps",
+			"general",
 			"github",
-			"calc",
 			"web",
+			"claude",
 		]);
 	});
 
@@ -74,11 +77,13 @@ describe("<PluginsSection />", () => {
 		const user = userEvent.setup();
 		render(<PluginsSection />);
 
-		await user.click(screen.getByRole("button", { name: /Desabilitar Apps/i }));
+		await user.click(
+			screen.getByRole("button", { name: /Desabilitar Geral/i }),
+		);
 
 		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
 			"github",
-			"calc",
+			"web",
 		]);
 	});
 
@@ -91,7 +96,13 @@ describe("<PluginsSection />", () => {
 	});
 
 	it("add button is disabled when reaching MAX_ACTIVE (5)", () => {
-		settingsState.enabledOrder = ["apps", "github", "calc", "web", "claude"];
+		settingsState.enabledOrder = [
+			"general",
+			"github",
+			"web",
+			"claude",
+			"codex",
+		];
 		render(<PluginsSection />);
 
 		// No available plugins rendered, so just confirm counter shows cap.

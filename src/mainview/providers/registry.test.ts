@@ -23,7 +23,7 @@ const {
 describe("plugin registry", () => {
 	it("exposes all known plugins", () => {
 		expect(KNOWN_PLUGIN_IDS.sort()).toEqual(
-			["apps", "calc", "claude", "codex", "github", "web"].sort(),
+			["claude", "codex", "general", "github", "web"].sort(),
 		);
 	});
 
@@ -45,9 +45,9 @@ describe("plugin registry", () => {
 	});
 
 	it("hasPluginConfig reflects configComponent presence", () => {
-		// 'claude' has configComponent; 'calc' does not
+		// 'claude' has configComponent; 'general' does not
 		expect(hasPluginConfig("claude")).toBe(true);
-		expect(hasPluginConfig("calc")).toBe(false);
+		expect(hasPluginConfig("general")).toBe(false);
 	});
 
 	it("hasPluginConfig returns false for unknown ids", () => {

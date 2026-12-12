@@ -27,7 +27,7 @@ import type { SearchResult } from "./providers/types";
 import { SettingsProvider, useSettings } from "./settings/settings-context";
 import { SettingsDialog } from "./settings/settings-dialog";
 
-const COLLAPSED_HEIGHT = 120;
+const COLLAPSED_HEIGHT = 160;
 const EXPANDED_HEIGHT = 440;
 const SETTINGS_HEIGHT = 760;
 const SETTINGS_WIDTH = 1080;
@@ -60,6 +60,7 @@ function PaletteContent() {
 	const [error, setError] = useState<string | null>(null);
 	const [selectedIndex, setSelectedIndex] = useState(0);
 	const [isComboboxOpen, setIsComboboxOpen] = useState(false);
+	const [windowShownRevision, setWindowShownRevision] = useState(0);
 	const abortRef = useRef<AbortController | null>(null);
 	const prevProviderRef = useRef(activeProvider.id);
 	const resultsQueryRef = useRef("");
@@ -148,18 +149,19 @@ function PaletteContent() {
 	}, [activeProvider, query, providerContext, agent]);
 
 	// Auto-search for calculator (real-time), apps (on any change), and the
-	// agent plugins (Claude / Codex recent sessions)
+	// plugin geral (apps/calculadora/favoritos) and agent plugins
 	useEffect(() => {
 		if (
 			activeProvider.id === "calc" ||
 			activeProvider.id === "apps" ||
+			activeProvider.id === "general" ||
 			agentForProviderId(activeProvider.id) !== null
 		) {
 			const timer = setTimeout(
 				handleSearch,
 				activeProvider.id === "calc"
 					? 100
-					: activeProvider.id === "apps"
+					: activeProvider.id === "apps" || activeProvider.id === "general"
 						? 80
 						: 300,
 			);
@@ -197,6 +199,7 @@ function PaletteContent() {
 	// `claudeSessionsUpdate` push above is still the primary path (it carries
 	// the session payload), this is only the no-payload "refresh now" hint.
 	useWindowShown(() => {
+		setWindowShownRevision((revision) => revision + 1);
 		if (agentForProviderId(activeProvider.id) !== null) {
 			handleSearch();
 		}
@@ -225,6 +228,7 @@ function PaletteContent() {
 		agent !== null ||
 		hasIdleResults ||
 		query.trim().length > 0 ||
+		activeProvider.id === "general" ||
 		isComboboxOpen;
 	const hasFreshResults = resultsMatchQuery && results.length > 0;
 	const hasAnyResults = results.length > 0;
@@ -243,6 +247,7 @@ function PaletteContent() {
 
 	// Resize native window only when typing intent or settings/combobox toggle.
 	useEffect(() => {
+		void windowShownRevision;
 		const height =
 			isSettingsOpen || isResourceConfigurationOpen
 				? SETTINGS_HEIGHT
@@ -261,6 +266,7 @@ function PaletteContent() {
 		isSettingsOpen,
 		isResourceConfigurationOpen,
 		agent,
+		windowShownRevision,
 	]);
 
 	function handleKeyDown(e: React.KeyboardEvent) {

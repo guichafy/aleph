@@ -212,6 +212,10 @@ interface PtolemyRPCSchema extends ElectrobunRPCSchema {
 	bun: {
 		requests: ExtensionRequests & {
 			listApps: { params: void; response: { name: string; path: string }[] };
+			listChromeBookmarks: {
+				params: void;
+				response: { bookmarks: { name: string; url: string }[] };
+			};
 			openApp: { params: { path: string }; response: boolean };
 			openUrl: { params: { url: string }; response: boolean };
 			getAppIcon: {
