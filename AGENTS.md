@@ -32,7 +32,7 @@ bun run test:integration       # Agent integration, local mode: real SDKs + CLIs
 bun run test:integration:live  # Same scenario against the real services, using the `claude`/`codex` CLIs signed in on this machine
 bun run screenshots        # Build dev bundle + run E2E + regenerate docs/screenshots/
 bun run screenshots:chat   # Chat E2E: real backend + CLIs vs local mocks, real chat UI in Chromium; writes site/public/screenshots/chat-*.png
-bun run typecheck          # tsc --noEmit
+bun run typecheck          # tsc --noEmit (TypeScript 7, native; also runs in CI)
 bun run lint               # Biome check
 bun run lint:fix           # Biome auto-fix
 bun run devtools           # Launch React DevTools standalone (port 8097)
@@ -211,7 +211,7 @@ The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` fro
 ### Key config files
 
 - `electrobun.config.ts`: app name (`ptolemy`) and identity (`com.ptolomeu.app`), `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `ptolemy.iconset`
-- `vite.config.ts`: root `src/mainview/`, output `dist/`, manual chunks (vendor-react, vendor-radix, vendor-dnd, vendor-cmdk, vendor-posthog), DevTools injection in dev
+- `vite.config.ts`: root `src/mainview/`, output `dist/`, Rolldown `codeSplitting` vendor groups (vendor-react, vendor-radix, vendor-dnd, vendor-cmdk, vendor-posthog), DevTools injection in dev. Vite 8 bundles with Rolldown: use `build.rolldownOptions`, not `rollupOptions`/`manualChunks`
 - `vite.chat.config.ts`: root `src/chatview/`, output `dist-chat/`, separate vendor chunks for syntax-highlighter and markdown
 - `vitest.config.ts`: two projects (`node` for `src/bun/**` + chatview lib/hooks; `jsdom` for mainview + chatview components + `src/lib`), coverage thresholds enforced
 - `vitest.config.e2e.ts`: Appium Mac2 driver
@@ -249,3 +249,5 @@ These identifiers intentionally keep the old **ptolomeu** spelling because exist
 - Workspace isolation is a security boundary, not a hint. When adding tools to the Claude integration, make sure paths stay inside the conversation's project directory. For Codex, never widen the sandbox beyond the project directory.
 - The settings schema tolerates unknown keys in the `claude` block: the validator in `src/bun/settings.ts` reads only known fields and re-serializes without extras. Retiring a setting is safe; users on older `settings.json` files won't hit validation errors, and their obsolete keys drop on the next save.
 - Keep `README.md` and `README.pt-BR.md` in sync: same sections, same facts, one per language.
+- TypeScript is 7 (the native port): the `typescript` package ships `tsc` only, with no JS compiler API, `tsserver` or `lib.*.d.ts`. Do not import `typescript` from code or tests, and point editors at the native TypeScript language service rather than the workspace `typescript` package, or they report false errors.
+- `@types/bun` is pinned to 1.3.12 while Electrobun 1.16 is in use: Electrobun ships TypeScript sources that 1.4.x types reject.
