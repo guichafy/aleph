@@ -2,7 +2,7 @@
 
 Selecione **Claude** ou **Codex** na paleta. O composer prepara modelo e recursos antes de criar a conversa. **Enter** inicia; **Shift+Enter** insere uma linha. O modelo vale para a sessão, sem mudar o padrão do agente. As sessões recentes continuam abaixo do composer.
 
-**Tab/Shift+Tab** percorre controles; **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de plugin. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
+Na busca, **Tab** troca de plugin; **Shift+Tab** e **Tab** nos demais controles percorrem o foco normalmente. **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de plugin a partir de qualquer controle da paleta. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
 
 ## Seleção da conversa
 

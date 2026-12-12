@@ -61,7 +61,7 @@ export function ModeBar() {
 				<kbd className="mx-0.5 inline-block rounded border border-border/60 bg-muted/40 px-1 py-0.5 text-[10px] font-medium text-foreground/80">
 					Tab
 				</kbd>
-				navegar · ⌃Tab trocar
+				trocar · ↑↓ navegar
 			</span>
 		</div>
 	);

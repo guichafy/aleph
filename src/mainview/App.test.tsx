@@ -157,6 +157,27 @@ describe("Palette keyboard navigation", () => {
 			"true",
 		);
 		expect(screen.getByRole("textbox")).toHaveFocus();
+
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "Claude Code" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(
+			screen.getByRole("textbox", { name: "Mensagem para Claude" }),
+		).toHaveFocus();
+	});
+	test("Tab cycles plugins from search and keeps the search focused", async () => {
+		render(<App />);
+		const search = screen.getByRole("textbox");
+		search.focus();
+
+		await userEvent.tab();
+		expect(screen.getByRole("tab", { name: "GitHub" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(screen.getByRole("textbox")).toHaveFocus();
 	});
 	test("arrows reach recent sessions while editing arrows remain in a nonempty prompt", async () => {
 		render(<App />);
@@ -180,12 +201,12 @@ describe("Palette keyboard navigation", () => {
 		expect(request.claudeOpenChat).toHaveBeenCalledTimes(1);
 		expect(request.claudeCreateSession).not.toHaveBeenCalled();
 	});
-	test("Tab does not change plugins and Enter on a focused result opens it once", async () => {
+	test("arrows focus a result and Enter opens it once", async () => {
 		render(<App />);
 		const search = screen.getByRole("textbox");
 		await userEvent.type(search, "Sa");
 		const result = await screen.findByRole("button", { name: /Safari/ });
-		await userEvent.tab();
+		await userEvent.keyboard("{ArrowDown}");
 		expect(result).toHaveFocus();
 		expect(screen.getByRole("tab", { name: "Geral" })).toHaveAttribute(
 			"aria-selected",
