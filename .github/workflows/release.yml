@@ -27,6 +27,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
+      # Node runs every #!/usr/bin/env node tool (tsc, vitest, appium,
+      # semantic-release); .node-version meets all of their engine floors.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
       - uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
