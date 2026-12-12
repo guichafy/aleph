@@ -281,7 +281,14 @@ function PaletteContent() {
 		// their own focus scope and must never trigger palette actions.
 		if (!(target instanceof HTMLElement) || !e.currentTarget.contains(target))
 			return;
-		if (e.key === "Tab" && e.ctrlKey && !e.metaKey && !e.altKey) {
+		const isSearch = target.matches("[data-palette-search]");
+		const isPrompt = target.matches("[data-palette-prompt]");
+		if (
+			e.key === "Tab" &&
+			!e.metaKey &&
+			!e.altKey &&
+			(e.ctrlKey || (isSearch && !e.shiftKey))
+		) {
 			e.preventDefault();
 			// Reused search inputs keep focus; newly mounted composers autofocus.
 			e.currentTarget
@@ -317,8 +324,6 @@ function PaletteContent() {
 			}
 		}
 		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-		const isSearch = target.matches("[data-palette-search]");
-		const isPrompt = target.matches("[data-palette-prompt]");
 		const result = target.closest<HTMLElement>("[data-palette-result]");
 		if (!isSearch && !isPrompt && !result) return;
 		if (e.key === "Escape") {
