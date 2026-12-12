@@ -17,8 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+      - run: bun install --frozen-lockfile
       - run: bun run lint
+      - run: bun run typecheck
 
   build-and-test:
     name: Build & Test
@@ -26,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
+      - run: bun install --frozen-lockfile
       - run: bun run build:native
       - name: Verify native material contract
         run: |
@@ -69,6 +70,11 @@ jobs:
 
       - name: Build dev .app bundle
         run: bun run build:dev-bundle
+
+      # Run the shipped MCP/extension launchers with the bundled Bun,
+      # outside the repository, so a missing copy rule fails here.
+      - name: Verify bundled launchers
+        run: bun run verify:bundle
 
       # Appium Mac2 driver is shipped as a devDependency and auto-registers
       # when `bun install` pulls it into node_modules — no explicit

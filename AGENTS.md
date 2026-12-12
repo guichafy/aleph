@@ -18,6 +18,7 @@ bun run start              # Build native + Vite (both views) + launch
 bun run build:native       # Compile Objective-C → liboverlay.dylib (arm64 only)
 bun run build:vite         # Build mainview (dist/) + chatview (dist-chat/)
 bun run build:dev-bundle   # Full dev .app bundle (required for E2E)
+bun run verify:bundle      # Run the bundled MCP/extension launchers with the bundled Bun (after build:dev-bundle)
 bun run build:canary       # Production build, canary channel
 bun run build:release      # Production build, stable channel
 ```

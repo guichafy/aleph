@@ -30,7 +30,15 @@ export interface CheckState {
 	/** Latest Pages build, as reported by the Pages API. */
 	build: PagesBuild | null;
 	/** Latest deployment status of `target` in the github-pages environment. */
-	deployment: "success" | "failure" | "error" | "in_progress" | "queued" | "pending" | "inactive" | null;
+	deployment:
+		| "success"
+		| "failure"
+		| "error"
+		| "in_progress"
+		| "queued"
+		| "pending"
+		| "inactive"
+		| null;
 	/** Seconds since the check started. */
 	elapsed: number;
 	/** Seconds since the last build request (or since the start). */
@@ -107,17 +115,22 @@ export function nextStep(s: CheckState): Step {
 // ---------------------------------------------------------------------------
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-	const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`, {
-		...init,
-		headers: {
-			Accept: "application/vnd.github+json",
-			Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-			"X-GitHub-Api-Version": "2022-11-28",
-			...init.headers,
+	const res = await fetch(
+		`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${path}`,
+		{
+			...init,
+			headers: {
+				Accept: "application/vnd.github+json",
+				Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+				"X-GitHub-Api-Version": "2022-11-28",
+				...init.headers,
+			},
 		},
-	});
+	);
 	if (!res.ok) {
-		throw new Error(`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`);
+		throw new Error(
+			`${init.method ?? "GET"} ${path}: ${res.status} ${await res.text()}`,
+		);
 	}
 	return (res.status === 204 ? null : await res.json()) as T;
 }
@@ -129,10 +142,16 @@ async function headOfGhPages(): Promise<string> {
 
 async function latestBuild(): Promise<PagesBuild | null> {
 	try {
-		const b = await api<{ status: string; commit: string | null; error?: { message: string | null } }>(
-			"/pages/builds/latest",
-		);
-		return { status: b.status, commit: b.commit, error: b.error?.message ?? null };
+		const b = await api<{
+			status: string;
+			commit: string | null;
+			error?: { message: string | null };
+		}>("/pages/builds/latest");
+		return {
+			status: b.status,
+			commit: b.commit,
+			error: b.error?.message ?? null,
+		};
 	} catch (err) {
 		console.warn(`[pages] builds/latest indisponível: ${err}`);
 		return null;
@@ -155,7 +174,9 @@ async function deploymentState(sha: string): Promise<CheckState["deployment"]> {
 async function main(): Promise<void> {
 	const target = process.argv[2];
 	if (!target || !process.env.GITHUB_TOKEN || !process.env.GITHUB_REPOSITORY) {
-		console.error("Uso: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo bun run scripts/pages-deploy.ts <sha>");
+		console.error(
+			"Uso: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo bun run scripts/pages-deploy.ts <sha>",
+		);
 		process.exit(2);
 	}
 	const started = Date.now();
