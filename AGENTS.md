@@ -235,7 +235,7 @@ These identifiers intentionally keep the old **ptolomeu** spelling because exist
 | `"ptolomeu"` (account fallback) | `src/bun/github-token.ts` | Keychain account when `$USER` is unset |
 | `~/.ptolomeu/` | `src/bun/claude/*` | Sessions (Claude and Codex), projects, tool decisions, auth, `mcp-servers.json` |
 
-`CHANGELOG.md` and the dated files under `docs/` are historical records and keep the old name.
+`CHANGELOG.md` and the dated plans/specs under `docs/archive/` are historical records and keep the old name.
 
 ## Conventions
 

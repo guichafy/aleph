@@ -39,7 +39,7 @@ Real-account OAuth interoperability was not repeated during this UI correction. 
 
 ## Implementation rulings
 
-1. Durable design and plan documents use existing `docs/specs` and `docs/plans`; `docs/superpowers` is ignored. Cost if incorrect: document relocation.
+1. Durable design and plan documents use `docs/specs` and `docs/plans` (since archived under `docs/archive/`); `docs/superpowers` is ignored. Cost if incorrect: document relocation.
 2. The native helper targets macOS 14, matching the bundled Electrobun wrapper. The host SDK otherwise defaults to macOS 26. Cost if incorrect: older-system compatibility; the bundled runtime already requires 14.
 3. Native desktop visual proof is deferred because local automation failed independently of the app. Cost: desktop-specific clipping and focus still need acceptance.
 4. The final reviewer likewise declined to judge desktop rendering; that limitation remains explicit. Cost: the same native acceptance gap.

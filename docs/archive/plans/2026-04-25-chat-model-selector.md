@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bun · TypeScript · React 19 · `@anthropic-ai/claude-agent-sdk` (stable `query()`) · Electrobun RPC · Vitest (node + jsdom) · Tailwind 4 · shadcn/ui · AI Elements (`model-selector`).
 
-**Spec source:** `docs/specs/2026-04-25-chat-model-selector-design.md`.
+**Spec source:** `docs/archive/specs/2026-04-25-chat-model-selector-design.md`.
 
 ---
 

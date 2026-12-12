@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bun, Electrobun 1.16, React 19, Radix, Tailwind 4, Objective-C AppKit, Vitest and local real-CLI integration.
 
-**Spec:** docs/specs/2026-11-01-resource-settings-liquid-glass-design.md
+**Spec:** docs/archive/specs/2026-11-01-resource-settings-liquid-glass-design.md
 
 ## Global Constraints
 
