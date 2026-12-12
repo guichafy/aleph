@@ -37,21 +37,30 @@ export default defineConfig(({ mode }) => ({
 		minify: mode !== "development",
 		sourcemap: mode === "development" ? "inline" : false,
 		chunkSizeWarningLimit: 700,
-		rollupOptions: {
+		// Rolldown (Vite 8): codeSplitting replaces Rollup's manualChunks.
+		// A single name() group keeps the same id -> chunk mapping; returning
+		// nothing leaves the module to the default splitting.
+		rolldownOptions: {
 			output: {
-				manualChunks(id) {
-					if (!id.includes("node_modules")) return;
-					if (id.includes("@radix-ui")) return "vendor-radix";
-					if (id.includes("@dnd-kit")) return "vendor-dnd";
-					if (id.includes("cmdk")) return "vendor-cmdk";
-					if (id.includes("posthog-js")) return "vendor-posthog";
-					if (
-						id.includes("/react-dom/") ||
-						id.includes("/react/") ||
-						id.includes("/scheduler/")
-					) {
-						return "vendor-react";
-					}
+				codeSplitting: {
+					groups: [
+						{
+							name(id) {
+								if (!id.includes("node_modules")) return null;
+								if (id.includes("@radix-ui")) return "vendor-radix";
+								if (id.includes("@dnd-kit")) return "vendor-dnd";
+								if (id.includes("cmdk")) return "vendor-cmdk";
+								if (id.includes("posthog-js")) return "vendor-posthog";
+								if (
+									id.includes("/react-dom/") ||
+									id.includes("/react/") ||
+									id.includes("/scheduler/")
+								) {
+									return "vendor-react";
+								}
+							},
+						},
+					],
 				},
 			},
 		},
