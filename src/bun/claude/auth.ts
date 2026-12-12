@@ -9,9 +9,7 @@ import { ptolemyDataDir } from "../paths";
 // ---------------------------------------------------------------------------
 
 export type ClaudeCliStatus =
-	| "not-installed"
-	| "not-authenticated"
-	| "authenticated";
+	"not-installed" | "not-authenticated" | "authenticated";
 
 export interface ClaudeAuthStatus {
 	mode: "anthropic" | "bedrock" | "none";

@@ -48,44 +48,44 @@ afterEach(async () => {
 });
 
 describe("conversation Skills", () => {
-	test.each([
-		"claude",
-		"codex",
-	] as const)("materializes a durable snapshot for %s and restores a shared project", async (agent) => {
-		const snapshots = join(root, "sessions");
-		const cwd = join(root, "project");
-		await mkdir(cwd);
-		const first = bundle("review");
-		await snapshotSkills(snapshots, "first", [first]);
-		await snapshotSkills(snapshots, "second", [bundle("debug")]);
-		const skillsDir = join(
-			cwd,
-			agent === "claude" ? ".ptolemy/claude-harness" : ".agents",
-			"skills",
-		);
-		const personal = join(
-			cwd,
-			agent === "claude" ? ".claude/skills" : ".agents/skills",
-			"personal",
-		);
-		await mkdir(personal, { recursive: true });
-		await writeFile(join(personal, "SKILL.md"), "user content");
-		await activateSkills(snapshots, "first", cwd, agent);
-		expect(
-			await readFile(join(skillsDir, "review", "scripts/run.sh"), "utf8"),
-		).toBe("echo ok");
-		await activateSkills(snapshots, "second", cwd, agent);
-		await expect(
-			readFile(join(skillsDir, "review", "SKILL.md")),
-		).rejects.toThrow();
-		await activateSkills(snapshots, "first", cwd, agent);
-		expect(
-			await readFile(join(skillsDir, "review", "SKILL.md"), "utf8"),
-		).toContain("name: review");
-		expect(await readFile(join(personal, "SKILL.md"), "utf8")).toBe(
-			"user content",
-		);
-	});
+	test.each(["claude", "codex"] as const)(
+		"materializes a durable snapshot for %s and restores a shared project",
+		async (agent) => {
+			const snapshots = join(root, "sessions");
+			const cwd = join(root, "project");
+			await mkdir(cwd);
+			const first = bundle("review");
+			await snapshotSkills(snapshots, "first", [first]);
+			await snapshotSkills(snapshots, "second", [bundle("debug")]);
+			const skillsDir = join(
+				cwd,
+				agent === "claude" ? ".ptolemy/claude-harness" : ".agents",
+				"skills",
+			);
+			const personal = join(
+				cwd,
+				agent === "claude" ? ".claude/skills" : ".agents/skills",
+				"personal",
+			);
+			await mkdir(personal, { recursive: true });
+			await writeFile(join(personal, "SKILL.md"), "user content");
+			await activateSkills(snapshots, "first", cwd, agent);
+			expect(
+				await readFile(join(skillsDir, "review", "scripts/run.sh"), "utf8"),
+			).toBe("echo ok");
+			await activateSkills(snapshots, "second", cwd, agent);
+			await expect(
+				readFile(join(skillsDir, "review", "SKILL.md")),
+			).rejects.toThrow();
+			await activateSkills(snapshots, "first", cwd, agent);
+			expect(
+				await readFile(join(skillsDir, "review", "SKILL.md"), "utf8"),
+			).toContain("name: review");
+			expect(await readFile(join(personal, "SKILL.md"), "utf8")).toBe(
+				"user content",
+			);
+		},
+	);
 	test("explicit empty native selection disables current and snapshotted discovery paths without replacing unrelated settings", () => {
 		expect(
 			buildCodexSkillConfig({ nativePaths: ["/old/review/SKILL.md"] }, [
@@ -104,37 +104,39 @@ describe("conversation Skills", () => {
 			{},
 		);
 	});
-	test.each([
-		"claude",
-		"codex",
-	] as const)("native %s snapshots survive original deletion and update", async (agent) => {
-		const { SkillsStore } = await import("./store");
-		const nativeRoot = join(root, "native");
-		await mkdir(join(nativeRoot, "review"), { recursive: true });
-		await writeFile(
-			join(nativeRoot, "review/SKILL.md"),
-			Buffer.from(bundle("review").files[0].content, "base64"),
-		);
-		const store = new SkillsStore({
-			root: join(root, "catalog"),
-			harnessRoots: { claude: [nativeRoot], codex: [nativeRoot] },
-		});
-		const selected = await store.resolveForSession(
-			agent,
-			await store.defaults(agent),
-		);
-		await snapshotSkills(root, "native-session", selected);
-		await writeFile(join(nativeRoot, "review/SKILL.md"), "updated source");
-		await rm(nativeRoot, { recursive: true });
-		const cwd = join(root, "project");
-		await mkdir(cwd);
-		await activateSkills(root, "native-session", cwd, agent);
-		const target =
-			agent === "claude" ? ".ptolemy/claude-harness/skills" : ".agents/skills";
-		expect(
-			await readFile(join(cwd, target, "review/SKILL.md"), "utf8"),
-		).toContain("name: review");
-	});
+	test.each(["claude", "codex"] as const)(
+		"native %s snapshots survive original deletion and update",
+		async (agent) => {
+			const { SkillsStore } = await import("./store");
+			const nativeRoot = join(root, "native");
+			await mkdir(join(nativeRoot, "review"), { recursive: true });
+			await writeFile(
+				join(nativeRoot, "review/SKILL.md"),
+				Buffer.from(bundle("review").files[0].content, "base64"),
+			);
+			const store = new SkillsStore({
+				root: join(root, "catalog"),
+				harnessRoots: { claude: [nativeRoot], codex: [nativeRoot] },
+			});
+			const selected = await store.resolveForSession(
+				agent,
+				await store.defaults(agent),
+			);
+			await snapshotSkills(root, "native-session", selected);
+			await writeFile(join(nativeRoot, "review/SKILL.md"), "updated source");
+			await rm(nativeRoot, { recursive: true });
+			const cwd = join(root, "project");
+			await mkdir(cwd);
+			await activateSkills(root, "native-session", cwd, agent);
+			const target =
+				agent === "claude"
+					? ".ptolemy/claude-harness/skills"
+					: ".agents/skills";
+			expect(
+				await readFile(join(cwd, target, "review/SKILL.md"), "utf8"),
+			).toContain("name: review");
+		},
+	);
 
 	test("Claude reload removes workspace-added plugin hooks and tool grants", async () => {
 		const cwd = join(root, "project");

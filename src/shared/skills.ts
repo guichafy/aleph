@@ -8,8 +8,7 @@ export interface GithubSkillSource {
 }
 
 export type SkillSource =
-	| GithubSkillSource
-	| { kind: "harness"; agent: AgentKind };
+	GithubSkillSource | { kind: "harness"; agent: AgentKind };
 
 export interface SkillSummary {
 	id: string;

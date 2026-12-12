@@ -149,32 +149,32 @@ describe("Compact agent composer", () => {
 			model: "default",
 		});
 	});
-	test.each([
-		"claude",
-		"codex",
-	] as const)("selects the %s model before the first turn", async (agent) => {
-		render(<Composer agent={agent} />);
-		await waitFor(() =>
-			expect(
+	test.each(["claude", "codex"] as const)(
+		"selects the %s model before the first turn",
+		async (agent) => {
+			render(<Composer agent={agent} />);
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: "Selecionar modelo" }),
+				).toBeEnabled(),
+			);
+			await userEvent.click(
 				screen.getByRole("button", { name: "Selecionar modelo" }),
-			).toBeEnabled(),
-		);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Selecionar modelo" }),
-		);
-		await userEvent.click(
-			await screen.findByRole("option", {
-				name: agent === "claude" ? /Opus/ : /GPT-6.1 Sol/,
-			}),
-		);
-		await start();
-		expect(request.claudeCreateSession).toHaveBeenCalledWith(
-			expect.objectContaining({
-				agent,
-				model: agent === "claude" ? "opus" : "gpt-6.1-sol",
-			}),
-		);
-	});
+			);
+			await userEvent.click(
+				await screen.findByRole("option", {
+					name: agent === "claude" ? /Opus/ : /GPT-6.1 Sol/,
+				}),
+			);
+			await start();
+			expect(request.claudeCreateSession).toHaveBeenCalledWith(
+				expect.objectContaining({
+					agent,
+					model: agent === "claude" ? "opus" : "gpt-6.1-sol",
+				}),
+			);
+		},
+	);
 	test("system Skills are edited in the modal and explicit none survives apply", async () => {
 		request.agentListSkills.mockResolvedValue([
 			{

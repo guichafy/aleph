@@ -95,21 +95,21 @@ describe("GitHub Skill import", () => {
 			).name,
 		).toBe("review");
 	});
-	test.each([
-		"120000",
-		"160000",
-	])("rejects symlinks and submodules (%s)", async (mode) => {
-		const { fetcher } = fixture([
-			entry("skills/review/SKILL.md"),
-			entry("skills/review/escape", mode),
-		]);
-		await expect(
-			downloadGithubSkill(
-				"https://github.com/org/repo/tree/main/skills/review",
-				fetcher,
-			),
-		).rejects.toThrow();
-	});
+	test.each(["120000", "160000"])(
+		"rejects symlinks and submodules (%s)",
+		async (mode) => {
+			const { fetcher } = fixture([
+				entry("skills/review/SKILL.md"),
+				entry("skills/review/escape", mode),
+			]);
+			await expect(
+				downloadGithubSkill(
+					"https://github.com/org/repo/tree/main/skills/review",
+					fetcher,
+				),
+			).rejects.toThrow();
+		},
+	);
 	test.each([
 		"skills/review/../escape",
 		"skills/review/a\\b",

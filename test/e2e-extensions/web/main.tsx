@@ -7,6 +7,7 @@ import {
 } from "@/mainview/settings/settings-context";
 import { SettingsDialog } from "@/mainview/settings/settings-dialog";
 import "@/mainview/index.css";
+
 function Harness() {
 	const { openDialog } = useSettings();
 	const [value, setValue] = useState("");

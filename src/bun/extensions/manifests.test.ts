@@ -88,20 +88,20 @@ describe("complete plugin declarations", () => {
 			),
 		).toBe(true);
 	});
-	it.each([
-		false,
-		true,
-	])("accepts direct and wrapped MCP maps (%s)", (wrapped) => {
-		const mcp = { api: { url: "https://example.test/mcp" } };
-		const result = normalizePackage(
-			records({
-				"plugin.json": '{"name":"demo"}',
-				".mcp.json": JSON.stringify(wrapped ? { mcpServers: mcp } : mcp),
-			}),
-			"demo",
-		);
-		expect(result.components.find((c) => c.kind === "mcp")?.name).toBe("api");
-	});
+	it.each([false, true])(
+		"accepts direct and wrapped MCP maps (%s)",
+		(wrapped) => {
+			const mcp = { api: { url: "https://example.test/mcp" } };
+			const result = normalizePackage(
+				records({
+					"plugin.json": '{"name":"demo"}',
+					".mcp.json": JSON.stringify(wrapped ? { mcpServers: mcp } : mcp),
+				}),
+				"demo",
+			);
+			expect(result.components.find((c) => c.kind === "mcp")?.name).toBe("api");
+		},
+	);
 	it("accepts portable and Codex roots with explicit directory skills", () => {
 		for (const manifest of ["plugin.json", ".codex-plugin/plugin.json"]) {
 			const result = normalizePackage(
@@ -374,31 +374,31 @@ describe("review regressions: complete declarations and safe diagnostics", () =>
 			);
 		}
 	});
-	it.each([
-		false,
-		true,
-	])("retains default/explicit same-name differing MCP declarations (%s)", (explicit) => {
-		const files = {
-			"plugin.json": JSON.stringify({
-				name: "demo",
-				...(explicit ? { mcpServers: ["./.mcp.json", "./mcp.json"] } : {}),
-			}),
-			".mcp.json": '{"api":{"command":"first"}}',
-			"mcp.json": '{"api":{"command":"second"}}',
-		};
-		const result = normalizePackage(records(files), "demo");
-		const mcps = result.components.filter((c) => c.kind === "mcp");
-		expect(mcps).toHaveLength(2);
-		expect(new Set(mcps.map((c) => c.id)).size).toBe(2);
-		expect(
-			mcps.every((c) =>
-				c.diagnostics.some((d) => d.code === "component-conflict"),
-			),
-		).toBe(true);
-		expect(
-			normalizePackage(records(files), "demo").components.map((c) => c.id),
-		).toEqual(result.components.map((c) => c.id));
-	});
+	it.each([false, true])(
+		"retains default/explicit same-name differing MCP declarations (%s)",
+		(explicit) => {
+			const files = {
+				"plugin.json": JSON.stringify({
+					name: "demo",
+					...(explicit ? { mcpServers: ["./.mcp.json", "./mcp.json"] } : {}),
+				}),
+				".mcp.json": '{"api":{"command":"first"}}',
+				"mcp.json": '{"api":{"command":"second"}}',
+			};
+			const result = normalizePackage(records(files), "demo");
+			const mcps = result.components.filter((c) => c.kind === "mcp");
+			expect(mcps).toHaveLength(2);
+			expect(new Set(mcps.map((c) => c.id)).size).toBe(2);
+			expect(
+				mcps.every((c) =>
+					c.diagnostics.some((d) => d.code === "component-conflict"),
+				),
+			).toBe(true);
+			expect(
+				normalizePackage(records(files), "demo").components.map((c) => c.id),
+			).toEqual(result.components.map((c) => c.id));
+		},
+	);
 	it("retains provenance for identical MCP definitions without falsely diagnosing a conflict", () => {
 		const result = normalizePackage(
 			records({
@@ -596,28 +596,31 @@ describe("inline-only package defaults overridden by marketplace declarations", 
 			".mcp.json",
 			{ api: { command: "server", env: { API_TOKEN: "credential-probe" } } },
 		],
-	] as const)("scans and preserves original default %s configs when inline-only declarations override them", (field, path, config) => {
-		const result = normalizePackage(
-			records({ "README.md": "resources", [path]: JSON.stringify(config) }),
-			"demo",
-			{
-				name: "demo",
-				strict: false,
-				[field]: { replacement: { command: "safe" } },
-			},
-		);
-		expect(result.diagnostics.some((d) => d.code === "embedded-secret")).toBe(
-			true,
-		);
-		expect(
-			result.components.some((c) =>
-				c.sources.some(
-					(s) =>
-						s.manifest === "@directory" &&
-						s.configPath === path &&
-						!s.effective,
+	] as const)(
+		"scans and preserves original default %s configs when inline-only declarations override them",
+		(field, path, config) => {
+			const result = normalizePackage(
+				records({ "README.md": "resources", [path]: JSON.stringify(config) }),
+				"demo",
+				{
+					name: "demo",
+					strict: false,
+					[field]: { replacement: { command: "safe" } },
+				},
+			);
+			expect(result.diagnostics.some((d) => d.code === "embedded-secret")).toBe(
+				true,
+			);
+			expect(
+				result.components.some((c) =>
+					c.sources.some(
+						(s) =>
+							s.manifest === "@directory" &&
+							s.configPath === path &&
+							!s.effective,
+					),
 				),
-			),
-		).toBe(true);
-	});
+			).toBe(true);
+		},
+	);
 });

@@ -8,28 +8,31 @@ describe("Agent Skills specification", () => {
 	test.each([
 		["scripts", "Scripts/run.sh"],
 		["Scripts/run.sh", "scripts"],
-	])("rejects a file colliding with a case-folded ancestor: %s", (first, second) => {
-		const paths = [first, second];
-		expect(() =>
-			validateBundle({
-				name: "code-review",
-				description: "Review code changes.",
-				source: {
-					kind: "github",
-					url: "https://github.com/a/b",
-					commit: "a".repeat(40),
-				},
-				files: [
-					{
-						path: "SKILL.md",
-						content: Buffer.from(valid).toString("base64"),
-						executable: false,
+	])(
+		"rejects a file colliding with a case-folded ancestor: %s",
+		(first, second) => {
+			const paths = [first, second];
+			expect(() =>
+				validateBundle({
+					name: "code-review",
+					description: "Review code changes.",
+					source: {
+						kind: "github",
+						url: "https://github.com/a/b",
+						commit: "a".repeat(40),
 					},
-					...paths.map((path) => ({ path, content: "", executable: false })),
-				],
-			}),
-		).toThrow(/conflit/i);
-	});
+					files: [
+						{
+							path: "SKILL.md",
+							content: Buffer.from(valid).toString("base64"),
+							executable: false,
+						},
+						...paths.map((path) => ({ path, content: "", executable: false })),
+					],
+				}),
+			).toThrow(/conflit/i);
+		},
+	);
 	test("native metadata supports harmless harness extensions", () => {
 		expect(
 			validateSkill(
@@ -56,16 +59,17 @@ describe("Agent Skills specification", () => {
 			description: "Review code changes.\n",
 		});
 	});
-	test.each([
-		"Code-Review",
-		"-code",
-		"code--review",
-		"a".repeat(65),
-	])("rejects invalid name %s", (name) => {
-		expect(() =>
-			validateSkill(valid.replace("name: code-review", `name: ${name}`), name),
-		).toThrow(/nome/i);
-	});
+	test.each(["Code-Review", "-code", "code--review", "a".repeat(65)])(
+		"rejects invalid name %s",
+		(name) => {
+			expect(() =>
+				validateSkill(
+					valid.replace("name: code-review", `name: ${name}`),
+					name,
+				),
+			).toThrow(/nome/i);
+		},
+	);
 	test.each([
 		valid.replace("code-review", "other"),
 		valid.replace("description: Review code changes.", "description: ''"),

@@ -11,12 +11,7 @@
 
 /** Mirrors SDK `PermissionMode`. Keep values in sync with @anthropic-ai/claude-agent-sdk. */
 export type PermissionMode =
-	| "default"
-	| "acceptEdits"
-	| "bypassPermissions"
-	| "plan"
-	| "dontAsk"
-	| "auto";
+	"default" | "acceptEdits" | "bypassPermissions" | "plan" | "dontAsk" | "auto";
 
 export type ClaudeAuthMode = "anthropic" | "bedrock";
 
@@ -98,9 +93,7 @@ export type MessageContent = string | MessagePart[];
 export type PermissionBehavior = "allow" | "deny";
 
 export type ApproveBehavior =
-	| "allow"
-	| "allow-modified"
-	| "always-allow-this-session";
+	"allow" | "allow-modified" | "always-allow-this-session";
 
 export interface ToolDecision {
 	permissionId: string;

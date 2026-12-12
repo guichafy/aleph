@@ -16,16 +16,19 @@ describe("native MCP secret envelope", () => {
 		'{"version":2,"value":"secret-probe"}',
 		'{"version":1,"value":123}',
 		'{"version":1,"value":"secret-probe","extra":true}',
-	])("rejects malformed or unsupported stored payload without echoing it: %s", (payload) => {
-		let message = "";
-		try {
-			decodeSecret(Buffer.from(payload));
-		} catch (error) {
-			message = (error as Error).message;
-		}
-		expect(message).toBe("Formato de credencial MCP inválido.");
-		expect(message).not.toContain("secret-probe");
-	});
+	])(
+		"rejects malformed or unsupported stored payload without echoing it: %s",
+		(payload) => {
+			let message = "";
+			try {
+				decodeSecret(Buffer.from(payload));
+			} catch (error) {
+				message = (error as Error).message;
+			}
+			expect(message).toBe("Formato de credencial MCP inválido.");
+			expect(message).not.toContain("secret-probe");
+		},
+	);
 	it("rejects invalid UTF-8 and oversized stored payloads", () => {
 		expect(() => decodeSecret(Buffer.from([0xff]))).toThrow(
 			"Formato de credencial MCP inválido.",

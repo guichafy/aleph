@@ -26,12 +26,7 @@ export function manualAccountId(m: ManualProxySettings): string {
 export type { ProxyMode };
 
 export type ProxySource =
-	| "env"
-	| "scutil"
-	| "scutil+pac"
-	| "pac"
-	| "manual"
-	| "none";
+	"env" | "scutil" | "scutil+pac" | "pac" | "manual" | "none";
 
 export interface ProxyConfig {
 	httpProxy: string | null;

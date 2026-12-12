@@ -51,10 +51,7 @@ export interface AnalyticsSettings {
 
 export type ClaudeAuthMode = "anthropic" | "bedrock";
 export type ClaudePermissionMode =
-	| "dontAsk"
-	| "acceptEdits"
-	| "bypassPermissions"
-	| "plan";
+	"dontAsk" | "acceptEdits" | "bypassPermissions" | "plan";
 
 export interface ClaudeSettings {
 	authMode: ClaudeAuthMode;
@@ -135,9 +132,7 @@ export type SettingsSection =
 	| `plugin:${string}`;
 
 export type ClaudeCliStatus =
-	| "not-installed"
-	| "not-authenticated"
-	| "authenticated";
+	"not-installed" | "not-authenticated" | "authenticated";
 
 export interface ClaudeAuthStatus {
 	mode: "anthropic" | "bedrock" | "none";

@@ -43,15 +43,16 @@ test.each([
 	{ label: "absent", saved: undefined },
 	{ label: "explicit empty", saved: [] },
 	{ label: "explicit IDs", saved: ["saved-skill-id"] },
-])("projects persisted Skill defaults ($label) without native paths", async ({
-	saved,
-}) => {
-	context.saved = saved;
-	const result = await extensionRequestHandlers.agentExtensionInventory({
-		agent: "claude",
-	});
-	if (saved === undefined) expect(result).not.toHaveProperty("skillDefaults");
-	else expect(result).toHaveProperty("skillDefaults", saved);
-	expect(result.nativePlugins[0]).not.toHaveProperty("path");
-	expect(JSON.stringify(result)).not.toContain("/private/plugin");
-});
+])(
+	"projects persisted Skill defaults ($label) without native paths",
+	async ({ saved }) => {
+		context.saved = saved;
+		const result = await extensionRequestHandlers.agentExtensionInventory({
+			agent: "claude",
+		});
+		if (saved === undefined) expect(result).not.toHaveProperty("skillDefaults");
+		else expect(result).toHaveProperty("skillDefaults", saved);
+		expect(result.nativePlugins[0]).not.toHaveProperty("path");
+		expect(JSON.stringify(result)).not.toContain("/private/plugin");
+	},
+);

@@ -6,9 +6,7 @@ import { buildCodexEnv, detectCodexCli } from "./codex-cli";
 // ---------------------------------------------------------------------------
 
 export type CodexCliStatus =
-	| "not-installed"
-	| "not-authenticated"
-	| "authenticated";
+	"not-installed" | "not-authenticated" | "authenticated";
 
 export interface CodexAuthStatus {
 	cliStatus: CodexCliStatus;
