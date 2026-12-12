@@ -68,8 +68,15 @@ export function buildAgentEvents(
 			return mapToolProgress(msg);
 		case "system":
 			return mapSystemMessage(msg);
-		case "result":
-			return mapResult(msg);
+		case "result": {
+			const events = mapResult(msg);
+			ctx.currentMessageId = null;
+			ctx.activeBlocks.clear();
+			ctx.toolCallNames.clear();
+			ctx.toolCallParents.clear();
+			ctx.emittedAssistantMessages.clear();
+			return events;
+		}
 		case "prompt_suggestion":
 			return [
 				{

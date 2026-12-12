@@ -5,6 +5,7 @@ import type {
 	ApproveBehavior,
 	SessionInfoPatch,
 } from "@/shared/agent-protocol";
+import { mergeAgentEvent } from "../lib/agent-event-aggregation";
 import { onAgentEvent, rpc } from "../rpc";
 import {
 	type AgentMessage,
@@ -118,7 +119,9 @@ function createEventBatcher(flush: (events: AgentEvent[]) => void) {
 
 	return {
 		push(event: AgentEvent) {
-			queue.push(event);
+			const merged = mergeAgentEvent(queue[queue.length - 1], event);
+			if (merged) queue[queue.length - 1] = merged;
+			else queue.push(event);
 			if (URGENT_EVENTS.has(event.type)) {
 				drain();
 				return;
@@ -151,19 +154,22 @@ export function useAgentChat(sessionId: string | null): UseAgentChatResult {
 	// a late reply to an earlier sessionId could overwrite a newly-hydrated
 	// state (e.g. after a rapid session switch).
 	const hydrateGenRef = useRef(0);
+	const hydratedMetaSessionRef = useRef<string | null>(null);
 
 	const hydrate = useCallback(async (sid: string) => {
 		const gen = ++hydrateGenRef.current;
 		try {
+			const includeMeta = hydratedMetaSessionRef.current !== sid;
 			const [stored, sessions] = await Promise.all([
 				rpc.request.claudeGetSessionMessages({ sessionId: sid }),
-				rpc.request.claudeListSessions(),
+				includeMeta ? rpc.request.claudeListSessions() : Promise.resolve(null),
 			]);
 			if (gen !== hydrateGenRef.current) return;
 			const messages = stored.map((m, i) => storedToAgentMessage(m, i));
 			dispatch({ type: "hydrate", messages });
-			const meta = sessions.find((s) => s.id === sid);
+			const meta = sessions?.find((s) => s.id === sid);
 			if (meta) {
+				hydratedMetaSessionRef.current = sid;
 				dispatch({ type: "set-session-model", model: meta.model });
 				dispatch({ type: "set-session-agent", agent: meta.agent ?? "claude" });
 				if (meta.resolvedModel || meta.contextUsage || meta.stats) {

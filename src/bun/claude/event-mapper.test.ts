@@ -598,6 +598,32 @@ describe("buildAgentEvents", () => {
 				reason: "error_max_turns",
 			});
 		});
+
+		it("releases transient mapper state after each result", () => {
+			const ctx = createEventMapperContext();
+			ctx.currentMessageId = "m1";
+			ctx.activeBlocks.set(0, { kind: "text", messageId: "m1" });
+			ctx.toolCallNames.set("tool-1", "Read");
+			ctx.toolCallParents.set("tool-1", null);
+			ctx.emittedAssistantMessages.add("assistant-1");
+
+			buildAgentEvents(
+				asMessage({
+					type: "result",
+					subtype: "success",
+					usage: { input_tokens: 1, output_tokens: 1 },
+					total_cost_usd: 0,
+					duration_ms: 1,
+				}),
+				ctx,
+			);
+
+			expect(ctx.currentMessageId).toBeNull();
+			expect(ctx.activeBlocks.size).toBe(0);
+			expect(ctx.toolCallNames.size).toBe(0);
+			expect(ctx.toolCallParents.size).toBe(0);
+			expect(ctx.emittedAssistantMessages.size).toBe(0);
+		});
 	});
 
 	describe("prompt_suggestion", () => {

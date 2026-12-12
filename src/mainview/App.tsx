@@ -74,6 +74,7 @@ function PaletteContent() {
 	const abortRef = useRef<AbortController | null>(null);
 	const prevProviderRef = useRef(activeProvider.id);
 	const resultsQueryRef = useRef("");
+	const lastShownRefreshRef = useRef(Number.NEGATIVE_INFINITY);
 
 	// Reset state when provider changes
 	useEffect(() => {
@@ -162,10 +163,11 @@ function PaletteContent() {
 	// plugin geral (apps/calculadora/favoritos) and agent plugins
 	useEffect(() => {
 		if (
-			activeProvider.id === "calc" ||
-			activeProvider.id === "apps" ||
-			activeProvider.id === "general" ||
-			agentForProviderId(activeProvider.id) !== null
+			!document.hidden &&
+			(activeProvider.id === "calc" ||
+				activeProvider.id === "apps" ||
+				activeProvider.id === "general" ||
+				agentForProviderId(activeProvider.id) !== null)
 		) {
 			const timer = setTimeout(
 				handleSearch,
@@ -209,8 +211,16 @@ function PaletteContent() {
 	// `claudeSessionsUpdate` push above is still the primary path (it carries
 	// the session payload), this is only the no-payload "refresh now" hint.
 	useWindowShown(() => {
+		const now = performance.now();
+		if (now - lastShownRefreshRef.current < 50) return;
+		lastShownRefreshRef.current = now;
 		setWindowShownRevision((revision) => revision + 1);
-		if (agentForProviderId(activeProvider.id) !== null) {
+		if (
+			activeProvider.id === "calc" ||
+			activeProvider.id === "apps" ||
+			activeProvider.id === "general" ||
+			agentForProviderId(activeProvider.id) !== null
+		) {
 			handleSearch();
 		}
 	});

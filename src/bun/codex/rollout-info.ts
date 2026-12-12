@@ -23,6 +23,7 @@ import type {
 	SessionInfoPatch,
 	SessionStats,
 } from "@/shared/agent-protocol";
+import { LruCache } from "../lru-cache";
 
 interface RolloutTokenUsage {
 	input_tokens?: number;
@@ -307,7 +308,9 @@ export async function readCodexContextBreakdown(
 	return estimateCodexBreakdown(text, info?.contextUsage, info?.resolvedModel);
 }
 
-const pathCache = new Map<string, string>();
+const pathCache = new LruCache<string, string>(128);
+const rolloutCacheKey = (threadId: string, home: string) =>
+	JSON.stringify([home, threadId]);
 
 async function listDirs(dir: string): Promise<string[]> {
 	try {
@@ -330,7 +333,8 @@ export async function findRolloutFile(
 	threadId: string,
 	home: string = codexHome(),
 ): Promise<string | null> {
-	const cached = pathCache.get(threadId);
+	const cacheKey = rolloutCacheKey(threadId, home);
+	const cached = pathCache.get(cacheKey);
 	if (cached) return cached;
 	const root = join(home, "sessions");
 	const suffix = `${threadId}.jsonl`;
@@ -349,7 +353,7 @@ export async function findRolloutFile(
 				);
 				if (hit) {
 					const path = join(dir, hit);
-					pathCache.set(threadId, path);
+					pathCache.set(cacheKey, path);
 					return path;
 				}
 			}
@@ -370,7 +374,7 @@ export async function readCodexSessionInfo(
 		return parseRolloutInfo(await readFile(path, "utf8"));
 	} catch (err) {
 		console.warn(`[codex:rollout] could not read ${threadId}:`, err);
-		pathCache.delete(threadId);
+		pathCache.delete(rolloutCacheKey(threadId, home));
 		return null;
 	}
 }

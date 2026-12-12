@@ -17,6 +17,7 @@ import type {
 } from "@/bun/claude/permission-gate";
 import type { RiskLevel } from "@/bun/claude/risk-classifier";
 import { backupCorruptJson, writeJsonAtomic } from "../../atomic-json";
+import { KeyedPromiseQueue } from "../../keyed-promise-queue";
 import { ptolemyDataDir } from "../../paths";
 
 export interface StoredToolDecision {
@@ -43,7 +44,7 @@ export class ToolDecisionStore {
 	// other. The gate's onDecision fires synchronously but the persist call is
 	// async — without this queue, two near-simultaneous decisions would read
 	// the same file snapshot and clobber one entry.
-	private readonly queues = new Map<string, Promise<void>>();
+	private readonly queue = new KeyedPromiseQueue();
 
 	constructor(options: ToolDecisionStoreOptions = {}) {
 		this.sessionsRoot =
@@ -70,19 +71,12 @@ export class ToolDecisionStore {
 			risk: { level: record.risk.level, reason: record.risk.reason },
 			decidedAt: new Date(record.decidedAt).toISOString(),
 		};
-		const next = (this.queues.get(sessionId) ?? Promise.resolve()).then(() =>
-			this.write(sessionId, stored),
-		);
-		this.queues.set(
-			sessionId,
-			next.catch(() => {}),
-		);
-		return next;
+		return this.queue.run(sessionId, () => this.write(sessionId, stored));
 	}
 
 	async read(sessionId: string): Promise<StoredToolDecision[]> {
 		// Wait for any pending write to drain so reads see the latest append.
-		await (this.queues.get(sessionId) ?? Promise.resolve());
+		await this.queue.wait(sessionId);
 		return this.readRaw(sessionId);
 	}
 

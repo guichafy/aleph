@@ -273,7 +273,7 @@ export async function startStreamingLoop(
 	let sdkSessionIdRecorded = false;
 	let accumulatedBlocks: PersistBlock[] = [];
 	const toolElapsed = new Map<string, number>();
-	let currentThinking = "";
+	let currentThinkingChunks: string[] = [];
 	let thinkingStartTime: number | null = null;
 	const pendingThinkingBlocks: PersistBlock[] = [];
 	let chunkCount = 0;
@@ -359,15 +359,19 @@ export async function startStreamingLoop(
 					evt.content_block?.type === "thinking"
 				) {
 					verbose(`[claude:stream] thinking start: sessionId=${sessionId}`);
-					currentThinking = "";
+					currentThinkingChunks = [];
 					thinkingStartTime = Date.now();
 				} else if (
 					evt.type === "content_block_delta" &&
 					evt.delta?.type === "thinking_delta" &&
 					typeof evt.delta.thinking === "string"
 				) {
-					currentThinking += evt.delta.thinking;
-				} else if (evt.type === "content_block_stop" && currentThinking) {
+					currentThinkingChunks.push(evt.delta.thinking);
+				} else if (
+					evt.type === "content_block_stop" &&
+					currentThinkingChunks.length > 0
+				) {
+					const currentThinking = currentThinkingChunks.join("");
 					const durationMs = thinkingStartTime
 						? Date.now() - thinkingStartTime
 						: undefined;
@@ -379,7 +383,7 @@ export async function startStreamingLoop(
 						thinking: currentThinking,
 						durationMs,
 					});
-					currentThinking = "";
+					currentThinkingChunks = [];
 					thinkingStartTime = null;
 				}
 			}

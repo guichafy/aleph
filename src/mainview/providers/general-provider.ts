@@ -60,7 +60,7 @@ export const generalProvider: SearchProvider = {
 		const trimmed = query.trim();
 		const [appResults, bookmarks] = await Promise.all([
 			appsProvider.search(trimmed, signal),
-			loadChromeBookmarks(),
+			trimmed ? loadChromeBookmarks() : Promise.resolve([]),
 		]);
 
 		if (signal?.aborted) {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdir, readFile, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ import type {
 // `@/shared/...` survive only because they're type-only and get erased.
 import { BROADCAST_SESSION_ID } from "../shared/agent-protocol";
 import { setAnalyticsEnabled, trackEvent } from "./analytics";
+import { BoundedAsyncCache } from "./async-cache";
 import {
 	type BedrockConfig,
 	type ClaudeAuthStatus,
@@ -440,11 +442,17 @@ export async function scanChromeBookmarks(): Promise<
 	return unique;
 }
 
-const iconCache = new Map<string, string | null>();
+const iconCache = new BoundedAsyncCache<string, string | null>({
+	maxEntries: 128,
+	maxConcurrency: 2,
+});
 
 async function getAppIconBase64(appPath: string): Promise<string | null> {
-	if (iconCache.has(appPath)) return iconCache.get(appPath)!;
+	return iconCache.get(appPath, () => loadAppIconBase64(appPath));
+}
 
+async function loadAppIconBase64(appPath: string): Promise<string | null> {
+	let tmpFile: string | null = null;
 	try {
 		// Read CFBundleIconFile from Info.plist
 		const plistBase = join(appPath, "Contents", "Info");
@@ -452,7 +460,7 @@ async function getAppIconBase64(appPath: string): Promise<string | null> {
 			["defaults", "read", plistBase, "CFBundleIconFile"],
 			{
 				stdout: "pipe",
-				stderr: "pipe",
+				stderr: "ignore",
 			},
 		);
 		let iconName = (await new Response(defaultsProc.stdout).text()).trim();
@@ -462,12 +470,11 @@ async function getAppIconBase64(appPath: string): Promise<string | null> {
 				["defaults", "read", plistBase, "CFBundleIconName"],
 				{
 					stdout: "pipe",
-					stderr: "pipe",
+					stderr: "ignore",
 				},
 			);
 			iconName = (await new Response(defaultsProc2.stdout).text()).trim();
 			if (!iconName) {
-				iconCache.set(appPath, null);
 				return null;
 			}
 		}
@@ -478,35 +485,28 @@ async function getAppIconBase64(appPath: string): Promise<string | null> {
 		// Check file exists
 		const file = Bun.file(icnsPath);
 		if (!(await file.exists())) {
-			iconCache.set(appPath, null);
 			return null;
 		}
 
 		// Convert to 32x32 PNG using sips
-		const tmpFile = `/tmp/ptolemy-icon-${process.pid}-${Date.now()}.png`;
+		tmpFile = `/tmp/ptolemy-icon-${process.pid}-${randomUUID()}.png`;
 		const sipsProc = Bun.spawn(
 			["sips", "-s", "format", "png", "-Z", "32", icnsPath, "--out", tmpFile],
-			{ stdout: "pipe", stderr: "pipe" },
+			{ stdout: "ignore", stderr: "ignore" },
 		);
 		await sipsProc.exited;
 
 		const pngFile = Bun.file(tmpFile);
 		if (!(await pngFile.exists())) {
-			iconCache.set(appPath, null);
 			return null;
 		}
 
 		const buffer = await pngFile.arrayBuffer();
-		const base64 = Buffer.from(buffer).toString("base64");
-
-		// Cleanup temp file
-		unlink(tmpFile).catch(() => {});
-
-		iconCache.set(appPath, base64);
-		return base64;
+		return Buffer.from(buffer).toString("base64");
 	} catch {
-		iconCache.set(appPath, null);
 		return null;
+	} finally {
+		if (tmpFile) await unlink(tmpFile).catch(() => {});
 	}
 }
 

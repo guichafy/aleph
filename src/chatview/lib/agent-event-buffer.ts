@@ -1,4 +1,5 @@
 import type { AgentEvent } from "@/shared/agent-protocol";
+import { mergeAgentEvent } from "./agent-event-aggregation";
 
 export interface AgentEventEnvelope {
 	sessionId: string;
@@ -29,6 +30,15 @@ export class AgentEventBuffer {
 
 	push(env: AgentEventEnvelope): void {
 		if (this.listeners.size === 0) {
+			const previous = this.buffer[this.buffer.length - 1];
+			const merged =
+				previous?.sessionId === env.sessionId
+					? mergeAgentEvent(previous.event, env.event)
+					: null;
+			if (previous && merged) {
+				previous.event = merged;
+				return;
+			}
 			this.buffer.push(env);
 			return;
 		}
