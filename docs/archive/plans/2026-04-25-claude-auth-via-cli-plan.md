@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bun runtime, `Bun.spawn` for shell/`security`/`osascript` invocations, React 19 + Vitest for the panel UI, Electrobun typed RPC.
 
-**Spec:** `docs/2026-04-25-claude-auth-via-cli-design.md`
+**Spec:** `docs/archive/specs/2026-04-25-claude-auth-via-cli-design.md`
 
 ---
 

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bun, TypeScript, React 19, shadcn/Radix, existing Claude/Codex SDKs, official MCP TypeScript SDK, macOS Keychain.
 
-**Spec:** `docs/specs/2026-11-01-agent-extensions-design.md` (approved in chat).
+**Spec:** `docs/archive/specs/2026-11-01-agent-extensions-design.md` (approved in chat).
 
 ## Global Constraints
 

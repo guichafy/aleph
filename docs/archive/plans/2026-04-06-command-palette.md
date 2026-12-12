@@ -8,7 +8,7 @@
 
 **Tech Stack:** Electrobun (Bun runtime), React 18, TypeScript, Tailwind CSS, shadcn/ui, Electrobun RPC, Objective-C FFI
 
-**Spec:** `docs/specs/2026-04-06-command-palette-design.md`
+**Spec:** `docs/archive/specs/2026-04-06-command-palette-design.md`
 
 ---
 
@@ -84,7 +84,7 @@ export interface SearchProvider {
 
 - [ ] **Step 2: Verify file compiles**
 
-Run: `cd /Users/guichafy/Workspaces/BunWorkspace/sample-electronbun && bunx tsc --noEmit src/mainview/providers/types.ts`
+Run: `cd <repo-root> && bunx tsc --noEmit src/mainview/providers/types.ts`
 
 If tsc is not configured for standalone files, verify no red squiggles in editor or just proceed — it will be validated when imported.
 
@@ -1229,7 +1229,7 @@ export type { SearchProvider, SearchResult } from "./providers/types"
 
 - [ ] **Step 3: Check no broken imports remain**
 
-Run: `cd /Users/guichafy/Workspaces/BunWorkspace/sample-electronbun && bunx tsc --noEmit`
+Run: `cd <repo-root> && bunx tsc --noEmit`
 
 Or run `bun run dev:hmr` and verify no build errors in the terminal.
 
