@@ -75,6 +75,13 @@ function PaletteContent() {
 	const prevProviderRef = useRef(activeProvider.id);
 	const resultsQueryRef = useRef("");
 	const lastShownRefreshRef = useRef(Number.NEGATIVE_INFINITY);
+	const modeFocusFrameRef = useRef<number | null>(null);
+
+	const cancelPendingModeFocus = useCallback(() => {
+		if (modeFocusFrameRef.current === null) return;
+		cancelAnimationFrame(modeFocusFrameRef.current);
+		modeFocusFrameRef.current = null;
+	}, []);
 
 	// Reset state when provider changes
 	useEffect(() => {
@@ -341,7 +348,12 @@ function PaletteContent() {
 					"[data-palette-search], [data-palette-prompt]",
 				);
 				if (input) input.focus();
-				requestAnimationFrame(() => {
+				cancelPendingModeFocus();
+				modeFocusFrameRef.current = requestAnimationFrame(() => {
+					modeFocusFrameRef.current = null;
+					const focused = document.activeElement;
+					if (focused instanceof HTMLElement && focused.closest('[role="tab"]'))
+						return;
 					surface
 						.querySelector<HTMLElement>(
 							"[data-palette-search], [data-palette-prompt]",
@@ -432,17 +444,20 @@ function PaletteContent() {
 			className="palette-surface flex flex-col h-screen overflow-hidden"
 			onKeyDown={handleKeyDown}
 			onPointerDownCapture={() => {
+				cancelPendingModeFocus();
 				modeTabCycleRef.current = false;
 			}}
 		>
 			<ModeBar
 				isSettingsActive={isSettingsViewActive}
 				onSelectProvider={(index) => {
+					cancelPendingModeFocus();
 					modeTabCycleRef.current = false;
 					setSettingsTabActive(false);
 					setIndex(index);
 				}}
 				onSelectSettings={() => {
+					cancelPendingModeFocus();
 					modeTabCycleRef.current = false;
 					setSettingsTabActive(true);
 				}}
