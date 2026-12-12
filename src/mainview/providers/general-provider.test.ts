@@ -92,6 +92,7 @@ describe("generalProvider", () => {
 		const results = await provider.search("");
 		expect(results).toHaveLength(1);
 		expect(results[0].title).toBe("Safari");
+		expect(listChromeBookmarks).not.toHaveBeenCalled();
 	});
 
 	it("throws AbortError when aborted", async () => {

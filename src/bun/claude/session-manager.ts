@@ -48,6 +48,7 @@ import {
 	validateStandaloneMcp,
 } from "../extensions/ui-service";
 import * as selectionValidation from "../extensions/ui-validation";
+import { KeyedPromiseQueue } from "../keyed-promise-queue";
 import { ensureMcpCutover } from "../mcp/cutover";
 import { mcpRegistry } from "../mcp/registry";
 import {
@@ -381,7 +382,7 @@ async function ensureSessionsDir(): Promise<void> {
 }
 
 let indexWriteQueue: Promise<void> = Promise.resolve();
-const messageWriteQueues = new Map<string, Promise<void>>();
+const messageWriteQueue = new KeyedPromiseQueue();
 
 async function readIndexRaw(): Promise<SessionIndex> {
 	if (!existsSync(INDEX_PATH)) {
@@ -485,7 +486,7 @@ async function readMessagesRaw(sessionId: string): Promise<StoredMessageV2[]> {
 }
 
 async function readMessages(sessionId: string): Promise<StoredMessageV2[]> {
-	await (messageWriteQueues.get(sessionId) ?? Promise.resolve());
+	await messageWriteQueue.wait(sessionId);
 	return readMessagesRaw(sessionId);
 }
 
@@ -502,35 +503,26 @@ async function appendStoredMessageV2(
 	sessionId: string,
 	msg: StoredMessageV2,
 ): Promise<void> {
-	const next = (messageWriteQueues.get(sessionId) ?? Promise.resolve()).then(
-		async () => {
-			const messages = await readMessagesRaw(sessionId);
-			messages.push(msg);
-			await writeMessages(sessionId, messages);
+	return messageWriteQueue.run(sessionId, async () => {
+		const messages = await readMessagesRaw(sessionId);
+		messages.push(msg);
+		await writeMessages(sessionId, messages);
 
-			await mutateIndex((index) => {
-				const meta = index.sessions.find((s) => s.id === sessionId);
-				if (!meta) return;
-				meta.messageCount = messages.length;
-				meta.updatedAt = new Date().toISOString();
-				if (msg.role === "user") {
-					const preview = msg.blocks
-						.filter(
-							(b): b is { type: "text"; text: string } => b.type === "text",
-						)
-						.map((b) => b.text)
-						.join("")
-						.slice(0, 100);
-					meta.lastMessage = preview;
-				}
-			});
-		},
-	);
-	messageWriteQueues.set(
-		sessionId,
-		next.catch(() => {}),
-	);
-	return next;
+		await mutateIndex((index) => {
+			const meta = index.sessions.find((s) => s.id === sessionId);
+			if (!meta) return;
+			meta.messageCount = messages.length;
+			meta.updatedAt = new Date().toISOString();
+			if (msg.role === "user") {
+				const preview = msg.blocks
+					.filter((b): b is { type: "text"; text: string } => b.type === "text")
+					.map((b) => b.text)
+					.join("")
+					.slice(0, 100);
+				meta.lastMessage = preview;
+			}
+		});
+	});
 }
 
 /**
@@ -1759,11 +1751,7 @@ async function deleteSessionImpl(sessionId: string): Promise<boolean> {
 	// Drain qualquer escrita pendente desta sessão antes de remover o
 	// diretório, senão a fila recria arquivos depois do rm. Em seguida,
 	// libera a entrada do mapa para não vazar memória por sessão criada.
-	const pendingWrite = messageWriteQueues.get(sessionId);
-	if (pendingWrite) {
-		await pendingWrite.catch(() => {});
-		messageWriteQueues.delete(sessionId);
-	}
+	await messageWriteQueue.wait(sessionId);
 
 	// Remove session directory
 	const dir = sessionDir(sessionId);

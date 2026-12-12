@@ -27,6 +27,23 @@ describe("AgentEventBuffer", () => {
 		expect(listener.mock.calls[1][0].event.type).toBe("text-delta");
 	});
 
+	it("coalesces consecutive streaming deltas while buffering", () => {
+		const buf = new AgentEventBuffer();
+		buf.push(envelope("text-start"));
+		buf.push(envelope("text-delta", { messageId: "m1", delta: "hello" }));
+		buf.push(envelope("text-delta", { messageId: "m1", delta: " world" }));
+
+		const listener = vi.fn();
+		buf.subscribe(listener);
+
+		expect(listener).toHaveBeenCalledTimes(2);
+		expect(listener.mock.calls[1][0].event).toEqual({
+			type: "text-delta",
+			messageId: "m1",
+			delta: "hello world",
+		});
+	});
+
 	it("drains the buffer to the first subscriber only once", () => {
 		const buf = new AgentEventBuffer();
 		buf.push(envelope("text-start"));
