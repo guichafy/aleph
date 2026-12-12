@@ -1,7 +1,7 @@
 import { readdir, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/bun";
+import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/main";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
 import type { SkillSummary } from "@/shared/skills";

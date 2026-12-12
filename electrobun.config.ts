@@ -10,6 +10,10 @@ export default {
 		exitOnLastWindowClosed: false,
 	},
 	build: {
+		mainProcess: "bun",
+		bun: {
+			entrypoint: "src/bun/index.ts",
+		},
 		// Vite builds to dist/, we copy from there
 		copy: {
 			"dist/index.html": "views/mainview/index.html",

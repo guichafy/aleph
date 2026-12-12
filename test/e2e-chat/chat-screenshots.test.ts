@@ -60,7 +60,7 @@ function broadcast(name: string, payload: unknown): void {
 	const frame = JSON.stringify({ kind: "message", name, payload });
 	for (const ws of clients) ws.send(frame);
 }
-mock.module("electrobun/bun", () => ({
+mock.module("electrobun/main", () => ({
 	defineElectrobunRPC: () => ({
 		request: {},
 		send: new Proxy(

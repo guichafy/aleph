@@ -2,6 +2,7 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { electrobunViteAliases } from "./.hutch/devkit/api/config/electrobun-vite";
 
 function injectReactDevtools(mode: string): Plugin {
 	return {
@@ -27,9 +28,12 @@ export default defineConfig(({ mode }) => ({
 	plugins: [injectReactDevtools(mode), tailwindcss(), react()],
 	root: "src/chatview",
 	resolve: {
-		alias: {
-			"@": path.resolve(__dirname, "./src"),
-		},
+		// Electrobun 2 ships its SDK in the Hutch devkit (`electrobun sync`),
+		// not in node_modules/electrobun.
+		alias: [
+			{ find: "@", replacement: path.resolve(__dirname, "./src") },
+			...electrobunViteAliases(path.resolve(__dirname, ".hutch/devkit")),
+		],
 	},
 	build: {
 		outDir: "../../dist-chat",

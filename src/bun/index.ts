@@ -1,6 +1,6 @@
 import { dlopen, FFIType, JSCallback } from "bun:ffi";
 import { join } from "node:path";
-import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/bun";
+import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/main";
 import { initAnalytics, shutdownAnalytics, trackEvent } from "./analytics";
 import {
 	listSessions as claudeListSessions,
@@ -61,7 +61,7 @@ const overlaySymbols = {
 		returns: FFIType.void,
 	},
 	setTrayLength: {
-		args: [FFIType.ptr, FFIType.f64],
+		args: [FFIType.u32, FFIType.f64],
 		returns: FFIType.void,
 	},
 	isMainWindowVisible: {
@@ -264,8 +264,9 @@ const tray = new Tray({
 
 // Shrink the menu bar slot beyond what Electrobun's `width` allows — that
 // option only resizes the rendered image, not the NSStatusItem's length.
-if (tray.ptr) {
-	overlayLib.symbols.setTrayLength(tray.ptr, 28);
+// Electrobun 2 identifies trays by id (0 when creation failed).
+if (tray.id) {
+	overlayLib.symbols.setTrayLength(tray.id, 28);
 }
 
 tray.on("tray-clicked", (event: any) => {

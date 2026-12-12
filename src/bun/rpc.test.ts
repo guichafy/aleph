@@ -98,7 +98,7 @@ const fakeSend = {
 	openPreferences: vi.fn(),
 	claudeOpenSession: vi.fn(),
 };
-vi.mock("electrobun/bun", () => ({
+vi.mock("electrobun/main", () => ({
 	defineElectrobunRPC: () => ({ send: fakeSend }),
 }));
 
