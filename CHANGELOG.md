@@ -1,3 +1,15 @@
+## [0.18.1](https://github.com/guichafy/ptolemy/compare/v0.18.0...v0.18.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **palette:** cancel stale mode focus frames ([22041c4](https://github.com/guichafy/ptolemy/commit/22041c44558561da4ba4e6d15f1bcd9ef6961cf4))
+
+
+### Performance Improvements
+
+* **runtime:** bound long-lived CPU and memory ([aaee385](https://github.com/guichafy/ptolemy/commit/aaee385f1eaaf7fa147d63b522a89fa1169b1aad))
+
 # [0.18.0](https://github.com/guichafy/ptolemy/compare/v0.17.1...v0.18.0) (2026-12-12)
 
 
