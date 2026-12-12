@@ -7,7 +7,7 @@ export default {
 	app: {
 		name: "ptolemy",
 		identifier: "com.ptolomeu.app",
-		version: "0.17.1",
+		version: "0.18.0",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,

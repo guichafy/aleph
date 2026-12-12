@@ -1,3 +1,18 @@
+# [0.18.0](https://github.com/guichafy/ptolemy/compare/v0.17.1...v0.18.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **dev:** resolve native wrapper from Hutch ([8af4e19](https://github.com/guichafy/ptolemy/commit/8af4e1989ad4bfd513c599a2735838fc95668b2f))
+* **dev:** verify native wrapper after build ([bb296a7](https://github.com/guichafy/ptolemy/commit/bb296a731f9b11a5f894a18c5f02b11580233995))
+* **palette:** cycle plugins with Tab from search ([7f52cc7](https://github.com/guichafy/ptolemy/commit/7f52cc7cc42be5d6b0bd0f5783070a4c93635a37))
+
+
+### Features
+
+* **palette:** add general plugin and stabilize window ([86a8e39](https://github.com/guichafy/ptolemy/commit/86a8e3921fc2216fdd23919f177581965226b4af))
+* **palette:** add settings tab and simplify plugins ([3e4db70](https://github.com/guichafy/ptolemy/commit/3e4db70ef044af05f392f9e5c427678bb6a37471))
+
 ## [0.17.1](https://github.com/guichafy/ptolemy/compare/v0.17.0...v0.17.1) (2026-12-12)
 
 
