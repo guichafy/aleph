@@ -53,7 +53,7 @@ export interface PreparedSessionExtensions {
 	}>;
 }
 export const extensionNamespace = (id: string) =>
-	`ptolemy-${createHash("sha256").update(id).digest("hex").slice(0, 16)}`;
+	`aleph-${createHash("sha256").update(id).digest("hex").slice(0, 16)}`;
 async function canonicalLocation(path: string): Promise<string> {
 	try {
 		return await realpath(path);
@@ -235,7 +235,7 @@ export async function prepareSessionExtensions(
 		}
 	}
 	if (!packages.some((p) => p.components.length)) return result;
-	const managed = join(cwd, ".ptolemy", "extensions");
+	const managed = join(cwd, ".aleph", "extensions");
 	if (deps.materialize !== false) await safeDirectory(cwd, managed);
 	for (const { entry, pkg, components } of packages) {
 		if (!components.length) continue;
@@ -414,7 +414,7 @@ export async function prepareSessionExtensions(
 				);
 				if (deps.materialize !== false) {
 					await safeDirectory(cwd, dirname(target));
-					const ownership = join(cwd, ".ptolemy", "codex-managed-skills.json");
+					const ownership = join(cwd, ".aleph", "codex-managed-skills.json");
 					const owned: string[] = JSON.parse(
 						await readFile(ownership, "utf8").catch((e) => {
 							if (e.code === "ENOENT") return "[]";

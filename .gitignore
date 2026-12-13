@@ -72,3 +72,6 @@ test/e2e-chat/.dist/
 .hutch/
 .cottontail-tmp/
 artifacts/
+
+# Claude Code agent worktrees (other branches checked out locally)
+.claude/worktrees/

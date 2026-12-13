@@ -1596,7 +1596,7 @@ async function resumeSessionImpl(sessionId: string): Promise<boolean> {
 				}),
 				...extensionOptions,
 				plugins: [
-					{ type: "local", path: join(cwd, ".ptolemy", "claude-harness") },
+					{ type: "local", path: join(cwd, ".aleph", "claude-harness") },
 					...(extensionOptions.plugins ?? []),
 				],
 			},

@@ -48,8 +48,7 @@ async function runLoginShell(script: string): Promise<string | null> {
 
 export async function detectCodexCli(): Promise<CodexCliInfo> {
 	// Explicit override for unusual installs (and the integration tests).
-	const override =
-		process.env.ALEPH_CODEX_PATH || process.env.PTOLEMY_CODEX_PATH;
+	const override = process.env.ALEPH_CODEX_PATH;
 	if (override) {
 		return (await Bun.file(override).exists())
 			? { installed: true, path: override }

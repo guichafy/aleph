@@ -185,9 +185,9 @@ try {
 		stderr: "ignore",
 	});
 	assert.equal(await init.exited, 0);
-	await mkdir(join(cwd, ".ptolemy/claude-harness"), { recursive: true });
+	await mkdir(join(cwd, ".aleph/claude-harness"), { recursive: true });
 	await writeFile(
-		join(cwd, ".ptolemy/claude-harness/.claude-plugin.json"),
+		join(cwd, ".aleph/claude-harness/.claude-plugin.json"),
 		JSON.stringify({ name: "fixture", version: "1.0.0" }),
 	);
 	await registry.save({

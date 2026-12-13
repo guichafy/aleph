@@ -94,7 +94,7 @@ test("local CLI transport bypasses proxy while preserving existing per-case exem
 
 test("Codex uses stable reserved aliases and rejects inherited alias collisions instead of merging transport credentials", () => {
 	const alias = mcpRuntimeName("one", "Name with spaces/and.dot");
-	expect(alias).toMatch(/^ptolemy_[a-f0-9]+_name_with_spaces_and_dot$/);
+	expect(alias).toMatch(/^aleph_[a-f0-9]+_name_with_spaces_and_dot$/);
 	expect(alias).toBe(mcpRuntimeName("one", "Name with spaces/and.dot"));
 	expect(() =>
 		buildCodexMcpOverrides(
