@@ -9,6 +9,7 @@ on:
 # this one finishes (workflow_run), so gh-pages has a single publisher.
 
 permissions:
+  actions: write # dispatch CI for the version PR
   contents: write
   issues: write
   pull-requests: write
@@ -53,10 +54,10 @@ jobs:
         run: |
           if compgen -G "aleph-*-macos-arm64.zip" > /dev/null; then
             VERSION=$(jq -r .version package.json)
-            ZIP="aleph-${VERSION}-macos-arm64.zip"
-            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-            echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
-            echo "published=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "version=$VERSION"
+              echo "published=true"
+            } >> "$GITHUB_OUTPUT"
             echo "Detected release: v${VERSION}"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
@@ -79,3 +80,24 @@ jobs:
             cat /tmp/body.md
           } > /tmp/new-body.md
           gh release edit "v${VERSION}" --notes-file /tmp/new-body.md
+
+      # Keep the tag on the source commit. Only the maintainer merges the
+      # generated files into main, through the same required checks as any PR.
+      - name: Open version and changelog pull request
+        if: steps.release.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          BRANCH="release/v$VERSION"
+          TITLE="chore(release): $VERSION"
+          git add -- package.json electrobun.config.ts CHANGELOG.md
+          git commit -m "$TITLE" -- package.json electrobun.config.ts CHANGELOG.md
+          git push origin "HEAD:refs/heads/$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$TITLE" \
+            --body "Sync the version and changelog for [v$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION). Merge manually after CI passes."
+
+          # A pull_request run opened by GITHUB_TOKEN can wait for approval.
+          # Dispatch the same checks explicitly on the generated commit.
+          gh workflow run ci.yml --ref "$BRANCH"
