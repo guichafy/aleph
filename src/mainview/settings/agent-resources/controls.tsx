@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 export function ResourceRow({
 	name,
+	hideSelection,
 	description,
 	origin,
 	checked,
@@ -12,6 +13,7 @@ export function ResourceRow({
 	resourceId,
 }: {
 	name: string;
+	hideSelection?: boolean;
 	description?: string;
 	origin?: string;
 	checked: boolean;
@@ -23,17 +25,20 @@ export function ResourceRow({
 	resourceId?: string;
 }) {
 	const [expanded, setExpanded] = useState(false);
+	const Row = hideSelection ? "div" : "label";
 	return (
 		<div className="resource-row">
-			<label className="flex min-w-0 items-start gap-3">
-				<input
-					type="checkbox"
-					aria-label={`Usar ${name}`}
-					checked={checked}
-					disabled={disabled}
-					onChange={(e) => onChange(e.target.checked)}
-					className="mt-1 shrink-0 accent-primary"
-				/>
+			<Row className="flex min-w-0 items-start gap-3">
+				{!hideSelection && (
+					<input
+						type="checkbox"
+						aria-label={`Usar ${name}`}
+						checked={checked}
+						disabled={disabled}
+						onChange={(e) => onChange(e.target.checked)}
+						className="mt-1 shrink-0 accent-primary"
+					/>
+				)}
 				<span className="min-w-0 flex-1">
 					<span className="block break-words text-sm font-medium">{name}</span>
 					{origin && (
@@ -42,7 +47,7 @@ export function ResourceRow({
 						</span>
 					)}
 				</span>
-			</label>
+			</Row>
 			{unavailableReason && (
 				<p className="mt-1 pl-7 text-xs text-muted-foreground">
 					{unavailableReason}

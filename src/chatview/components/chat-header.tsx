@@ -1,4 +1,4 @@
-import { Bot, ChartPieIcon, SquareTerminal } from "lucide-react";
+import { Bot, ChartPieIcon, Orbit, SquareTerminal } from "lucide-react";
 import { useState } from "react";
 import {
 	Context,
@@ -68,6 +68,7 @@ const stateConfig: Record<
 const agentConfig: Record<AgentKind, { title: string; icon: typeof Bot }> = {
 	claude: { title: "Claude Code", icon: Bot },
 	codex: { title: "Codex", icon: SquareTerminal },
+	devin: { title: "Devin", icon: Orbit },
 };
 
 export function ChatHeader({
@@ -163,7 +164,7 @@ export function ChatHeader({
 								)}
 								{!reportsCost && (
 									<span className="text-muted-foreground">
-										O Codex não informa custo.
+										O {agentConfig[agent].title} não informa custo.
 									</span>
 								)}
 								<Button

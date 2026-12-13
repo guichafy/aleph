@@ -13,6 +13,7 @@ vi.mock("../settings/claude-section", () => ({
 }));
 
 const {
+	DEFAULT_ENABLED_ORDER,
 	PLUGIN_REGISTRY,
 	PLUGIN_META,
 	KNOWN_PLUGIN_IDS,
@@ -21,9 +22,12 @@ const {
 } = await import("./registry");
 
 describe("plugin registry", () => {
+	it("keeps both Codex and Devin opt-in", () => {
+		expect(DEFAULT_ENABLED_ORDER).toEqual(["general", "github", "claude"]);
+	});
 	it("exposes all known plugins", () => {
 		expect(KNOWN_PLUGIN_IDS.sort()).toEqual(
-			["claude", "codex", "general", "github"].sort(),
+			["claude", "codex", "general", "github", "devin"].sort(),
 		);
 	});
 

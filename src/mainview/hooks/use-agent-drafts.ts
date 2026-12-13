@@ -20,6 +20,7 @@ export function useAgentDrafts(
 	const [drafts, setDrafts] = useState<Record<AgentKind, Draft>>({
 		claude: { text: "", pending: false },
 		codex: { text: "", pending: false },
+		devin: { text: "", pending: false },
 	});
 	const update = useCallback(
 		(patch: Partial<Draft>) => {
@@ -44,7 +45,7 @@ export function useAgentDrafts(
 					{
 						label:
 							"Preparar revisão no " +
-							(target === "claude" ? "Claude" : "Codex"),
+							(target === "claude" ? "Claude" : provider.label),
 						kind: "open" as const,
 						run: () => {
 							if (!showProvider(target)) return false;
@@ -78,7 +79,14 @@ export function useAgentDrafts(
 					: latest.text.startsWith(`${draft.text}\n\n`)
 						? latest.text.slice(draft.text.length + 2)
 						: latest.text;
-			return { ...current, [agent]: { ...latest, text } };
+			return {
+				...current,
+				[agent]: {
+					...latest,
+					text,
+					...(agent === "devin" && { options: undefined }),
+				},
+			};
 		});
 	}
 	return { draft, update, rememberOptions, reviewActions, created };

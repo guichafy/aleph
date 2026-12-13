@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConversationConfiguration } from "@/components/agents/conversation-configuration";
+import {
+	DevinStrip,
+	devinModels,
+	useDevinConnection,
+} from "@/components/agents/devin-connection";
+import { DevinMcp } from "@/components/agents/devin-mcp";
 import { configureResourceRpc } from "@/components/agents/resource-rpc";
 import {
 	PromptInput,
@@ -41,6 +47,7 @@ interface AgentComposerProps {
 	value: string;
 	onChange: (value: string) => void;
 	onCreated: () => void;
+	onResume?: () => void;
 	onConfigurationOpenChange?: (open: boolean) => void;
 }
 
@@ -49,6 +56,7 @@ export function AgentComposer({
 	value,
 	onChange,
 	onCreated,
+	onResume,
 	onConfigurationOpenChange,
 	initialOptions,
 	pending,
@@ -56,7 +64,10 @@ export function AgentComposer({
 	onOptionsChange,
 }: AgentComposerProps) {
 	configureResourceRpc(rpc);
-	const { settings, codexSettings, isOpen } = useSettings();
+	const { settings, codexSettings, isOpen, openDialog } = useSettings();
+	const devin = agent === "devin";
+	const connection = useDevinConnection(devin && !isOpen, rpc.request);
+	const offline = devin && !connection.connected;
 	const wasSettingsOpen = useRef(isOpen);
 	const defaultSignature = useRef(initialOptions?.defaults ?? "");
 	const [modelOverride, setModelOverride] = useState<string | null>(
@@ -64,7 +75,11 @@ export function AgentComposer({
 	);
 	const model =
 		modelOverride ??
-		(agent === "codex" ? codexSettings.model : settings?.claude.model);
+		(devin
+			? (settings?.devin?.model ?? "default")
+			: agent === "codex"
+				? codexSettings.model
+				: settings?.claude.model);
 	const [models, setModels] = useState<ProtocolModelInfo[]>([]);
 	const [modelError, setModelError] = useState<string | null>(null);
 	const [modelAttempt, setModelAttempt] = useState(0);
@@ -108,7 +123,7 @@ export function AgentComposer({
 	const selectionInitialized = useRef<AgentKind | null>(
 		initialOptions ? agent : null,
 	);
-	const label = agent === "claude" ? "Claude" : "Codex";
+	const label = devin ? "Devin" : agent === "claude" ? "Claude" : "Codex";
 	const resolvedId = models.find((item) => item.value === model)?.resolvesTo;
 	const resolvedLabel =
 		models.find((item) => item.value === resolvedId)?.displayName ?? resolvedId;
@@ -119,9 +134,11 @@ export function AgentComposer({
 		const load = async () => {
 			try {
 				const result =
-					agent === "codex"
-						? await rpc.request.codexListModels()
-						: await rpc.request.claudeListSupportedModels();
+					agent === "devin"
+						? devinModels(offline ? [] : await rpc.request.devinListModels())
+						: agent === "codex"
+							? await rpc.request.codexListModels()
+							: await rpc.request.claudeListSupportedModels();
 				if (!cancelled) setModels(result.models);
 			} catch (err) {
 				if (!cancelled)
@@ -136,13 +153,19 @@ export function AgentComposer({
 		return () => {
 			cancelled = true;
 		};
-	}, [agent, modelAttempt]);
+	}, [agent, modelAttempt, offline]);
 	const loadCatalog = useCallback(
 		async (preserveSelection = false) => {
 			const requestId = ++catalogRequest.current;
 			setLoading(true);
 			setCatalogError(null);
 			try {
+				if (agent === "devin") {
+					const servers = await rpc.request.agentMcpList();
+					if (!mounted.current || requestId !== catalogRequest.current) return;
+					setServers(servers.filter((s) => !s.packageId));
+					return;
+				}
 				const [catalog, library, mcp] = await Promise.all([
 					rpc.request.agentListSkills({ agent }),
 					rpc.request.agentExtensionInventory({ agent }),
@@ -191,14 +214,16 @@ export function AgentComposer({
 					setCatalogError(
 						err instanceof Error
 							? err.message
-							: "Não foi possível carregar as Skills.",
+							: devin
+								? "Não foi possível carregar os servidores MCP."
+								: "Não foi possível carregar as Skills.",
 					);
 			} finally {
 				if (mounted.current && requestId === catalogRequest.current)
 					setLoading(false);
 			}
 		},
-		[agent],
+		[agent, devin],
 	);
 	useEffect(() => {
 		mounted.current = true;
@@ -211,13 +236,14 @@ export function AgentComposer({
 	// Keep drafts in memory per agent. Revalidate restored selections against the
 	// current inventory and apply new defaults if preferences changed while away.
 	useEffect(() => {
-		if (loading || catalogError || !inventory) return;
+		if (loading || catalogError || (!inventory && agent !== "devin")) return;
 		onOptionsChange?.({
 			modelOverride,
 			defaults: defaultSignature.current,
 			choices: { skillIds: selected, ...extra },
 		});
 	}, [
+		agent,
 		loading,
 		catalogError,
 		inventory,
@@ -232,16 +258,18 @@ export function AgentComposer({
 	}, [isOpen, loadCatalog]);
 
 	useEffect(() => {
-		if (loading || catalogError || !inventory) return;
+		if (loading || catalogError || (!inventory && agent !== "devin")) return;
 		let cancelled = false;
-		const stale = extra.extensionSelections.some(
-			(selection) =>
-				!inventory.installed.some(
-					(pkg) =>
-						pkg.id === selection.packageId &&
-						pkg.revision === selection.revision,
-				),
-		);
+		const stale =
+			inventory &&
+			extra.extensionSelections.some(
+				(selection) =>
+					!inventory.installed.some(
+						(pkg) =>
+							pkg.id === selection.packageId &&
+							pkg.revision === selection.revision,
+					),
+			);
 		const unavailableMcp = extra.mcpServerIds.find(
 			(id) =>
 				!servers.some(
@@ -265,6 +293,10 @@ export function AgentComposer({
 					"Servidor MCP indisponível. Revise em Configurar → MCP.",
 			);
 			setChecking(false);
+			return;
+		}
+		if (agent === "devin") {
+			setSelectionError(null);
 			return;
 		}
 		if (stale) {
@@ -327,6 +359,7 @@ export function AgentComposer({
 	});
 	async function submit() {
 		if (
+			offline ||
 			inFlight.current ||
 			submitting ||
 			loading ||
@@ -349,6 +382,14 @@ export function AgentComposer({
 				...extra,
 				...(model && { model }),
 			});
+			if (devin) {
+				setModelOverride(null);
+				setExtra({
+					mcpServerIds: [],
+					extensionSelections: [],
+					builtinCommandNames: [],
+				});
+			}
 			onCreated();
 		} catch (err) {
 			if (mounted.current)
@@ -376,6 +417,14 @@ export function AgentComposer({
 			data-agent-composer
 			className="min-w-0 border-b px-4 py-3"
 		>
+			{devin && (
+				<div className="-mx-4 -mt-3 mb-3">
+					<DevinStrip
+						connection={connection}
+						onPreferences={() => openDialog("plugin:devin:general")}
+					/>
+				</div>
+			)}
 			<PromptInput
 				onSubmit={() => void submit()}
 				className="rounded-xl border-border/70 bg-background/60 p-2.5 shadow-none"
@@ -399,6 +448,23 @@ export function AgentComposer({
 						// Holding Enter while choosing a review action must not send it.
 						if (event.key === "Enter" && event.repeat) {
 							event.preventDefault();
+							return;
+						}
+						if (
+							event.key === "Enter" &&
+							!event.shiftKey &&
+							!event.altKey &&
+							!event.metaKey &&
+							!event.ctrlKey &&
+							!event.nativeEvent.isComposing &&
+							event.nativeEvent.keyCode !== 229 &&
+							!value.trim() &&
+							!submitting &&
+							!configuring &&
+							onResume
+						) {
+							event.preventDefault();
+							onResume();
 							return;
 						}
 						if (
@@ -438,33 +504,55 @@ export function AgentComposer({
 				<PromptInputFooter className="justify-between p-0">
 					<PromptInputTools>
 						<ModelPicker
+							sessionDefault={
+								devin ? (settings?.devin?.model ?? "default") : undefined
+							}
 							variant="turn-override"
 							value={model ?? null}
 							models={models}
-							onChange={setModelOverride}
+							onChange={(value) =>
+								setModelOverride(
+									devin && value === (settings?.devin?.model ?? "default")
+										? null
+										: value,
+								)
+							}
 							disabled={submitting}
 							resolvedLabel={resolvedLabel}
 							emptyLabel={modelError ? (model ?? "Modelo padrão") : undefined}
 						/>
-						<ConversationConfiguration
-							agent={agent}
-							library={{
-								skills,
-								inventory,
-								servers,
-								loading,
-								error: catalogError,
-							}}
-							choices={{ skillIds: selected, ...extra }}
-							review={libraryReview}
-							disabled={submitting}
-							onOpenChange={configurationOpenChanged}
-							onRefresh={() => void loadCatalog(true)}
-							onApply={({ skillIds, ...rest }) => {
-								setSelected(skillIds);
-								setExtra(rest);
-							}}
-						/>
+						{devin ? (
+							<DevinMcp
+								ids={extra.mcpServerIds}
+								servers={servers}
+								disabled={submitting}
+								loading={loading}
+								error={catalogError}
+								onRetry={() => void loadCatalog(true)}
+								onOpenChange={configurationOpenChanged}
+								onApply={(mcpServerIds) => setExtra({ ...extra, mcpServerIds })}
+							/>
+						) : (
+							<ConversationConfiguration
+								agent={agent}
+								library={{
+									skills,
+									inventory,
+									servers,
+									loading,
+									error: catalogError,
+								}}
+								choices={{ skillIds: selected, ...extra }}
+								review={libraryReview}
+								disabled={submitting}
+								onOpenChange={configurationOpenChanged}
+								onRefresh={() => void loadCatalog(true)}
+								onApply={({ skillIds, ...rest }) => {
+									setSelected(skillIds);
+									setExtra(rest);
+								}}
+							/>
+						)}
 					</PromptInputTools>
 					<div className="flex items-center gap-3">
 						<span className="text-[10px] text-muted-foreground">
@@ -473,6 +561,7 @@ export function AgentComposer({
 						<PromptInputSubmit
 							aria-label="Iniciar conversa"
 							disabled={
+								offline ||
 								loading ||
 								submitting ||
 								configuring ||

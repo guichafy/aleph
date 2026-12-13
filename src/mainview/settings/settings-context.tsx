@@ -70,6 +70,7 @@ interface SettingsContextValue {
 	proxySettings: ProxySettings;
 	updateProxyMode: (mode: ProxyMode) => void;
 	codexSettings: CodexSettings;
+	updateDevinModel: (model: string) => void;
 	updateCodexSettings: (patch: Partial<CodexSettings>) => void;
 	saveManualProxy: (
 		draft: ManualProxyDraft & { changePassword: boolean },
@@ -86,7 +87,6 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 const SAVE_DEBOUNCE_MS = 150;
 const MIN_ACTIVE = 1;
-const MAX_ACTIVE = 4;
 
 const DEFAULT_REPOSITORIES: RepositorySettings = {};
 const DEFAULT_GITHUB = {
@@ -134,7 +134,7 @@ function sanitizeOrder(order: string[]): string[] {
 			}
 		}
 	}
-	return clean.slice(0, MAX_ACTIVE);
+	return clean.slice(0, KNOWN_PLUGIN_IDS.length);
 }
 
 function normalizeSettings(loaded: Settings): Settings {
@@ -148,6 +148,7 @@ function normalizeSettings(loaded: Settings): Settings {
 		analytics: loaded.analytics ?? DEFAULT_ANALYTICS,
 		claude: loaded.claude ?? DEFAULT_CLAUDE,
 		codex: loaded.codex ?? DEFAULT_CODEX,
+		devin: loaded.devin ?? { model: "default" },
 		proxy: loaded.proxy ?? DEFAULT_PROXY,
 	};
 }
@@ -162,6 +163,7 @@ function fallbackSettings(
 		analytics: DEFAULT_ANALYTICS,
 		claude: DEFAULT_CLAUDE,
 		codex: DEFAULT_CODEX,
+		devin: { model: "default" },
 		proxy: DEFAULT_PROXY,
 	};
 }
@@ -315,6 +317,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 		},
 		[updateSection],
 	);
+	const updateDevinModel = useCallback(
+		(model: string) => updateSection(() => ({ devin: { model } })),
+		[updateSection],
+	);
 	const updateCodexSettings = useCallback(
 		(patch: Partial<CodexSettings>) =>
 			updateSection((base) => ({
@@ -441,6 +447,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 				updateProxyMode,
 				codexSettings,
 				updateCodexSettings,
+				updateDevinModel,
 				saveManualProxy,
 				clearManualProxy,
 				testProxyConnection,

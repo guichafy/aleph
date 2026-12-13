@@ -30,7 +30,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentEvent, AgentKind } from "@/shared/agent-protocol";
+import type { AgentEvent, ExtensionAgent } from "@/shared/agent-protocol";
 import { configureLocalAgents, type LocalAgents } from "./helpers/local-agents";
 import {
 	ASK_FILE_NAME,
@@ -84,7 +84,7 @@ if (!LIVE) {
 			);
 		}
 }
-const nativeIds: Partial<Record<AgentKind, string>> = {};
+const nativeIds: Partial<Record<ExtensionAgent, string>> = {};
 const codexConfigPath = join(TMP, ".codex", "config.toml");
 let codexConfigBefore = "";
 if (!LIVE) {
@@ -132,7 +132,7 @@ async function codexSkipReason(): Promise<string | null> {
 	return null;
 }
 
-const SKIP: Record<AgentKind, string | null> = {
+const SKIP: Record<ExtensionAgent, string | null> = {
 	claude: await claudeSkipReason(),
 	codex: await codexSkipReason(),
 };
@@ -294,18 +294,18 @@ afterAll(async () => {
 const TURN_TIMEOUT = LIVE ? 240_000 : 60_000;
 const TEST_TIMEOUT = TURN_TIMEOUT + 30_000;
 
-const OK_REASON: Record<AgentKind, string> = {
+const OK_REASON: Record<ExtensionAgent, string> = {
 	claude: "success",
 	codex: "completed",
 };
 
 /** Tools the mock "models" use, as the chat names them. */
-const LOCAL_TOOLS: Record<AgentKind, string[]> = {
+const LOCAL_TOOLS: Record<ExtensionAgent, string[]> = {
 	claude: ["Write", "Bash"],
 	codex: ["ApplyPatch", "Shell"],
 };
 
-function createOptions(agent: AgentKind) {
+function createOptions(agent: ExtensionAgent) {
 	return {
 		agent,
 		skillIds: [
@@ -322,7 +322,7 @@ function createOptions(agent: AgentKind) {
 	};
 }
 
-function scenario(agent: AgentKind, other: AgentKind) {
+function scenario(agent: ExtensionAgent, other: ExtensionAgent) {
 	const file = scenarioFile(agent);
 	const state = { id: "", projectPath: "", sdkId: "", otherId: "" };
 

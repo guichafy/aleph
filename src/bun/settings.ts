@@ -15,6 +15,7 @@ export const KNOWN_PLUGIN_IDS = [
 	"github",
 	"claude",
 	"codex",
+	"devin",
 ] as const;
 export type PluginId = (typeof KNOWN_PLUGIN_IDS)[number];
 
@@ -110,6 +111,7 @@ export interface Settings {
 	analytics: AnalyticsSettings;
 	claude: ClaudeSettings;
 	codex: CodexSettings;
+	devin: { model: string };
 	proxy: ProxySettings;
 }
 
@@ -248,6 +250,7 @@ const DEFAULT_SETTINGS: Settings = {
 	analytics: DEFAULT_ANALYTICS_SETTINGS,
 	claude: DEFAULT_CLAUDE_SETTINGS,
 	codex: DEFAULT_CODEX_SETTINGS,
+	devin: { model: "default" },
 	proxy: DEFAULT_PROXY_SETTINGS,
 };
 
@@ -324,6 +327,14 @@ export function normalizePluginOrder(order: readonly string[]): string[] {
 	return normalized;
 }
 
+export function validDevinModel(model: unknown): model is string {
+	return (
+		typeof model === "string" &&
+		model.length > 0 &&
+		model.length <= 256 &&
+		!/\s|\p{Cc}/u.test(model)
+	);
+}
 export function validateSettings(value: unknown): ValidateResult {
 	if (!value || typeof value !== "object") return { ok: false };
 	const s = value as Partial<Settings>;
@@ -427,6 +438,9 @@ export function validateSettings(value: unknown): ValidateResult {
 			analytics,
 			claude,
 			codex,
+			devin: {
+				model: validDevinModel(s.devin?.model) ? s.devin.model : "default",
+			},
 			proxy,
 		},
 	};

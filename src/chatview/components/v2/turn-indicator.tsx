@@ -7,6 +7,7 @@ import { describeTool } from "../../lib/tool-display";
 const AGENT_NAMES: Record<AgentKind, string> = {
 	claude: "Claude",
 	codex: "Codex",
+	devin: "Devin",
 };
 
 export function turnIndicatorLabel(

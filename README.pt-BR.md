@@ -4,7 +4,7 @@
 
 **Seu Mac em um só ponto.**
 
-Aleph é um app de menu bar para macOS construído com [Electrobun](https://electrobun.dev/) (runtime Bun) e React. Ele abre uma command palette global (`⌘+Shift+Space`) extensível por plugins: cada plugin é um provider que adiciona uma nova capacidade. Vem com 4 plugins integrados, incluindo uma janela de chat com o Claude Code e o Codex da OpenAI.
+Aleph é um app de menu bar para macOS construído com [Electrobun](https://electrobun.dev/) (runtime Bun) e React. Ele abre uma command palette global (`⌘+Shift+Space`) extensível por plugins: cada plugin é um provider que adiciona uma nova capacidade. Vem com 5 plugins integrados, incluindo uma janela de chat com Claude Code, Codex da OpenAI e Devin.
 
 > Ao atualizar o Aleph, encerre a versão anterior antes de abrir a nova. Suas configurações, conversas e credenciais do Keychain continuam disponíveis.
 
@@ -21,6 +21,8 @@ Requisitos: macOS 14+ em Apple Silicon (arm64).
 3. Aperte `⌘+Shift+Space`. O ícone fica na barra de menus (não há ícone no Dock).
 
 Em **Configurações → Claude Code → Preferências**, instale o Claude Code CLI (`claude`) e entre na sua conta do Claude ou configure um perfil do AWS Bedrock. O plugin do Codex (desligado por padrão, ative em **Configurações → Plugins**) precisa do Codex CLI (`codex`) instalado e autenticado com o ChatGPT ou uma API key; as configurações dele também podem instalá-lo e abrir o login.
+
+O Devin é opcional. Instale o Devin CLI, execute `devin auth login` e ative **Configurações → Plugins → Devin**. Use **Devin → Preferências → Verificar** para confirmar a conexão ACP. O CLI roda localmente e envia mensagens ao serviço do Devin, com custos conforme seu plano.
 
 ## Início rápido (desenvolvimento)
 
@@ -40,6 +42,7 @@ O primeiro `bun install` precisa de rede: ele roda `electrobun sync`, que baixa 
 | **GitHub** | Buscar repositórios, código, issues e usuários. Visualizar e clonar projetos ou abri-los no VS Code. Inclui filtros personalizados, construtor de qualificadores e repositórios de equipes. |
 | **Claude Code** | Conversar com o Claude em uma janela dedicada: respostas em streaming, sessões persistentes, seletor de modelo, aprovação de ferramentas e servidores MCP. Cada conversa roda em um workspace isolado. |
 | **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. O sandbox do Codex limita a escrita à pasta da conversa e oferece um modo somente leitura. Opcional. |
+| **Devin** | Conversar via ACP em modo `ask`, sem edição de código. A pasta e a conexão ficam visíveis. Escolha os servidores MCP antes da primeira mensagem. A seleção fica fixa ao retomar. |
 
 ### Configurações
 
@@ -65,7 +68,7 @@ Claude e Codex usam um composer AI Elements compacto com um botão **Configurar*
 
 Em **Configurações → Claude Code ou Codex**, gerencie páginas dedicadas de **Skills / Extensões / MCP**, com biblioteca e descoberta próprias. Explore os catálogos públicos Anthropic Skills, plugins Claude e plugins OpenAI, adicione fontes GitHub, examine componentes antes de instalar e habilite apenas os compatíveis. Os detalhes das Skills mostram o CLI responsável ou a origem na biblioteca compartilhada, com ações explícitas de instalação/remoção e retorno à lista. Arquivos nativos do CLI continuam gerenciados pelo harness. skills.sh abre como descoberta externa; a instalação usa GitHub público. Comandos preservam argumentos e expansão dinâmica; agentes compatíveis delegam pelo runtime nativo. Hooks exigem autorização explícita para a revisão instalada exata.
 
-O cadastro MCP é compartilhado pelos dois agentes e suporta stdio e HTTP, credenciais mascaradas no Keychain, salvar explícito e OAuth pelo navegador com refresh. Configurado significa disponível para selecionar; não significa conectado ou testado. O Codex pode executar ferramentas MCP selecionadas sem confirmação por chamada. O Claude mantém seu permission gate. Ambos mantêm o limite do workspace da conversa. Hooks executáveis e comandos dinâmicos leem um snapshot protegido do pacote no backend; escritas pertencem a `PLUGIN_DATA`, dentro da conversa.
+O cadastro MCP é compartilhado pelos três agentes e suporta stdio e HTTP, credenciais mascaradas no Keychain, salvar explícito e OAuth pelo navegador com refresh. Configurado significa disponível para selecionar; não significa conectado ou testado. O Codex pode executar ferramentas MCP selecionadas sem confirmação por chamada. O Claude mantém seu permission gate. Ambos mantêm o limite do workspace da conversa. Hooks executáveis e comandos dinâmicos leem um snapshot protegido do pacote no backend; escritas pertencem a `PLUGIN_DATA`, dentro da conversa.
 
 Em **Configurações → Geral → Aparência**, escolha **Sistema**, **Claro** ou **Escuro** para a paleta e as configurações. O chat sempre acompanha a aparência do macOS. A paleta usa Liquid Glass nativo no macOS 26+ e fallback vibrancy, respeitando redução de transparência, contraste e movimento.
 
@@ -148,9 +151,9 @@ Não viu sua ferramenta? Construa um plugin e abra um PR.
 
 | Processo / view | Caminho | Papel |
 |-----------------|---------|-------|
-| **Main (Bun)** | `src/bun/` | System tray, janelas, FFI nativo, atalho global, gerente de sessões dos agentes (Claude e Codex), fetch com proxy. |
+| **Main (Bun)** | `src/bun/` | System tray, janelas, FFI nativo, atalho global, gerente de sessões dos agentes (Claude, Codex e Devin), fetch com proxy. |
 | **Renderer da palette** | `src/mainview/` | App React da command palette em uma BrowserWindow oculta, alternada por `⌘+Shift+Space`. |
-| **Renderer do chat** | `src/chatview/` | App React separado para a janela de chat dos agentes (Claude ou Codex), criada na primeira abertura. |
+| **Renderer do chat** | `src/chatview/` | App React separado para a janela de chat dos agentes (Claude, Codex ou Devin), criada na primeira abertura. |
 
 ```
                        ┌───────────────────┐
@@ -159,7 +162,7 @@ Não viu sua ferramenta? Construa um plugin e abra um PR.
 ┌──────────────┐       └───────────────────┘
 │  Main (Bun)   │
 │  tray, FFI,   │       ┌───────────────────┐
-│  Claude/Codex │  RPC  │  Chat (React)     │
+│  Agentes      │  RPC  │  Chat (React)     │
 │  proxy, RPC   ├─────► │  AI Elements      │
 └──────────────┘       └───────────────────┘
 ```

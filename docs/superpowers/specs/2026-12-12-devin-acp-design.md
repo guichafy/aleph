@@ -1,6 +1,6 @@
 # Devin local no Aleph via ACP
 
-Revisão de 13 de dezembro de 2026 sobre a `main` em `f7cc245` (Aleph 0.21.0). Este documento descreve uma proposta. A branch contém o desenho e um [protótipo navegável](../../design/devin/index.html). O plugin ainda não faz parte do aplicativo.
+Revisão de 13 de dezembro de 2026 sobre a `main` em `f7cc245` (Aleph 0.21.0). Este documento descreve uma proposta. A branch contém o desenho e um [protótipo navegável](../../design/devin/index.html). A implementação e seus limites estão descritos no [guia de integração](../../testing/integration-tests.md#devin-local-por-acp).
 
 O usuário escolheu o Devin local, uma pasta por conversa e a opção B, com pasta e conexão sempre visíveis. MCP com seleção por conversa faz parte da primeira versão. Só oferecer login isolado se reutilizar o login do CLI exigir configurações globais. Os detalhes abaixo adaptam essas decisões ao [painel de configurações](../../../src/mainview/settings/settings-dialog.tsx) da 0.21.
 

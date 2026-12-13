@@ -122,6 +122,7 @@ export interface AgentState {
 	sessionModel: string | null;
 	/** Agent backing the open session (null until the session meta loads). */
 	sessionAgent: AgentKind | null;
+	projectId: string | null;
 	/** Concrete model behind `sessionModel` (aliases such as `default`). */
 	resolvedModel: string | null;
 	/** Context window usage after the last turn. */
@@ -145,6 +146,7 @@ export function initialAgentState(): AgentState {
 		suggestions: [],
 		sessionModel: null,
 		sessionAgent: null,
+		projectId: null,
 		resolvedModel: null,
 		contextUsage: null,
 		stats: null,
@@ -167,6 +169,7 @@ export function reduceAgentState(
 				sessionState: "running",
 				sessionModel: state.sessionModel,
 				sessionAgent: state.sessionAgent,
+				projectId: state.projectId,
 				resolvedModel: state.resolvedModel,
 				contextUsage: state.contextUsage,
 				stats: state.stats,
@@ -849,6 +852,7 @@ function finalizeMessage(
 	const base: AgentState = {
 		...state,
 		sessionState: "idle",
+		pendingPermissions: [],
 		usage,
 		totalCostUsd: totalCostUsd ?? state.totalCostUsd,
 		durationMs: durationMs ?? state.durationMs,

@@ -32,7 +32,7 @@ import {
 	ProviderContextProvider,
 	useProvider,
 } from "./providers/provider-context";
-import { rpc } from "./providers/rpc";
+import { rpc, setDevinComposerHandler } from "./providers/rpc";
 import type { SearchResult } from "./providers/types";
 import { recordUse } from "./providers/usage";
 import { SettingsProvider, useSettings } from "./settings/settings-context";
@@ -66,7 +66,12 @@ function PaletteContent() {
 		activeSubType.kind === "native" &&
 		activeSubType.type === "repos";
 	const comboboxRef = useRef<SearchTypeComboboxHandle>(null);
-	const { isOpen: isSettingsOpen, closeDialog, localSettings } = useSettings();
+	const {
+		isOpen: isSettingsOpen,
+		closeDialog,
+		openDialog,
+		localSettings,
+	} = useSettings();
 	const [isSettingsTabActive, setSettingsTabActive] = useState(false);
 	const isSettingsViewActive = isSettingsTabActive && !isSettingsOpen;
 	const [input, setInput] = useState<{ provider: string; text: string } | null>(
@@ -102,6 +107,13 @@ function PaletteContent() {
 		},
 		[providers, cancelPendingModeFocus, setIndex],
 	);
+	useEffect(() => {
+		setDevinComposerHandler(() => {
+			if (!showProvider("devin")) openDialog("plugin:devin:general");
+			else if (isSettingsOpen) closeDialog();
+		});
+		return () => setDevinComposerHandler(null);
+	}, [showProvider, openDialog, closeDialog, isSettingsOpen]);
 	function tryPalette(id: string) {
 		if (showProvider(id) && isSettingsOpen) closeDialog();
 	}
@@ -276,7 +288,7 @@ function PaletteContent() {
 		handleSearch();
 	}, [activeProvider.id, activeSubType, handleSearch, query, repositories]);
 
-	// Agent providers (Claude / Codex) show recent sessions even with empty query
+	// Agent providers show recent sessions even with empty query
 	const hasIdleResults =
 		agentForProviderId(activeProvider.id) !== null &&
 		results.length > 0 &&
@@ -558,6 +570,11 @@ function PaletteContent() {
 							value={query}
 							onChange={handleQueryChange}
 							onCreated={created}
+							onResume={
+								agent === "devin" && selected
+									? () => void selectResult(selected)
+									: undefined
+							}
 							onConfigurationOpenChange={setResourceConfigurationOpen}
 						/>
 					) : (
@@ -656,7 +673,11 @@ function PaletteContent() {
 					{!repositories && shouldShowResultsArea && (
 						<div className="flex items-center justify-between px-4 py-1.5 border-t border-border/40">
 							<span className="text-[10px] text-muted-foreground/60">
-								{agent ? "Recursos configuráveis por conversa" : "↑↓ navegar"}
+								{agent === "devin"
+									? "↑↓ navegar"
+									: agent
+										? "Recursos configuráveis por conversa"
+										: "↑↓ navegar"}
 							</span>
 							{activeProvider.id === "github" && lastSearchCached === true && (
 								<span className="text-[10px] text-amber-300/80">⚡ cache</span>
@@ -675,11 +696,13 @@ function PaletteContent() {
 									</button>
 								)}
 								<span>
-									{agent
-										? "↵ iniciar · ⇧↵ nova linha"
-										: selected
-											? `↵ ${(selected.primaryLabel ?? "Abrir").toLowerCase()}`
-											: "↵ buscar"}
+									{agent === "devin" && selected && !query.trim()
+										? "↵ retomar"
+										: agent
+											? "↵ iniciar · ⇧↵ nova linha"
+											: selected
+												? `↵ ${(selected.primaryLabel ?? "Abrir").toLowerCase()}`
+												: "↵ buscar"}
 								</span>
 							</div>
 						</div>

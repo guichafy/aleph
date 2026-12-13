@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import { PLUGIN_META, PLUGIN_REGISTRY } from "../providers/registry";
 import type { SettingsSection } from "../providers/rpc";
 import { AgentResourcePreferences } from "./agent-resources/preferences";
 import { ClaudeSection } from "./claude-section";
 import { CodexSection } from "./codex-section";
+import { DevinMcpPreferences, DevinSection } from "./devin-section";
 import { GeneralSection } from "./general-section";
 import { GitHubSection } from "./github-section";
 import { FilesSection, LocalSection, ShortcutsSection } from "./local-section";
@@ -30,7 +31,7 @@ export interface SettingsGroup {
 	pages: SettingsPage[];
 	plugin?: boolean;
 }
-function agentPages(agent: AgentKind): SettingsPage[] {
+function agentPages(agent: ExtensionAgent): SettingsPage[] {
 	const Component = agent === "claude" ? ClaudeSection : CodexSection;
 	return [
 		{
@@ -152,6 +153,36 @@ const pluginPages: Record<string, SettingsPage[]> = {
 	],
 	claude: agentPages("claude"),
 	codex: agentPages("codex"),
+	devin: [
+		{
+			id: "general",
+			label: "Preferências",
+			entries: [
+				["Conexão", "auth", "login autenticação CLI perfil isolado instalação"],
+				["Modelo padrão", "model", "conversas"],
+				["Permissões", "permission", "confirmar ação"],
+				["Pasta da conversa", "folder", "projeto"],
+			],
+			render: ({ open }) => (
+				<DevinSection onResources={() => open("plugin:devin", "mcp")} />
+			),
+		},
+		{
+			id: "mcp",
+			label: "MCP",
+			workspace: true,
+			entries: [],
+			render: () => <DevinMcpPreferences />,
+		},
+		{
+			id: "sessions",
+			label: "Sessões",
+			entries: [
+				["Histórico de conversas", "sessions", "limpar apagar sessões"],
+			],
+			render: () => <DevinSection tab="sessions" />,
+		},
+	],
 };
 function single(
 	id: string,

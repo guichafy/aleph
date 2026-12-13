@@ -8,6 +8,16 @@ import { ResourceRow } from "./controls";
 import { UninstallResource } from "./detail";
 import { toggleComponent } from "./model";
 import type { ResourceWorkspaceProps } from "./workspace";
+
+const states = {
+	connected: "Conectado",
+	disconnected: "Desconectado",
+	waiting: "Aguardando autorização",
+	connecting: "Conectando…",
+	expired: "Acesso expirado",
+	cancelled: "Cancelado",
+	error: "Erro de conexão",
+};
 export function McpResources({
 	archived,
 	agent,
@@ -62,6 +72,7 @@ export function McpResources({
 						setBusy(value);
 						onBusyChange?.(value);
 					}}
+					hideDefaults={agent === "devin"}
 					initial={editor.draft}
 					isSaved={editor.saved}
 					binding={editor.binding}
@@ -119,9 +130,15 @@ export function McpResources({
 				.map((s) => (
 					<ResourceRow
 						key={s.id}
+						hideSelection={agent === "devin"}
 						name={s.name}
-						origin={`${library.archiveOnly?.serverIds.includes(s.id) ? "Arquivado nesta conversa · " : ""}${s.transport} · ${s.connection.state}`}
+						origin={`${library.archiveOnly?.serverIds.includes(s.id) ? "Arquivado nesta conversa · " : ""}${s.transport.toUpperCase()} · ${states[s.connection.state]}`}
 						description={s.authentication?.reason}
+						unavailableReason={
+							agent === "devin" && s.authentication?.ready === false
+								? "Login necessário"
+								: undefined
+						}
 						checked={choices.mcpServerIds.includes(s.id)}
 						disabled={
 							busy ||

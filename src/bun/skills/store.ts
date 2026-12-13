@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type { SkillBundle, SkillSummary } from "@/shared/skills";
 import { writeJsonAtomic } from "../atomic-json";
 import { alephDataDir } from "../paths";
@@ -12,17 +12,17 @@ import { validateBundle, validateSkill } from "./validation";
 
 interface RegisteredSkill extends SkillBundle {
 	id: string;
-	defaultFor: AgentKind[];
+	defaultFor: ExtensionAgent[];
 }
 interface SkillIndex {
 	version: 1;
 	skills: RegisteredSkill[];
-	defaults?: Partial<Record<AgentKind, string[]>>;
+	defaults?: Partial<Record<ExtensionAgent, string[]>>;
 }
 interface StoreOptions {
 	root?: string;
 	download?: typeof downloadGithubSkill;
-	harnessRoots?: Record<AgentKind, string[]>;
+	harnessRoots?: Record<ExtensionAgent, string[]>;
 }
 
 function summary(skill: RegisteredSkill): SkillSummary {
@@ -38,7 +38,7 @@ function summary(skill: RegisteredSkill): SkillSummary {
 export class SkillsStore {
 	private readonly root: string;
 	private readonly download: typeof downloadGithubSkill;
-	private readonly harnessRoots: Record<AgentKind, string[]>;
+	private readonly harnessRoots: Record<ExtensionAgent, string[]>;
 	private queue: Promise<void> = Promise.resolve();
 	constructor(options: StoreOptions = {}) {
 		this.root = options.root ?? join(alephDataDir(), "skills");
@@ -60,7 +60,7 @@ export class SkillsStore {
 		};
 	}
 
-	async list(agent: AgentKind): Promise<SkillSummary[]> {
+	async list(agent: ExtensionAgent): Promise<SkillSummary[]> {
 		if (agent !== "claude" && agent !== "codex")
 			throw new Error("Agente inválido.");
 		const index = await this.read();
@@ -174,7 +174,7 @@ export class SkillsStore {
 		});
 	}
 
-	async setDefaults(agent: AgentKind, ids: string[]): Promise<void> {
+	async setDefaults(agent: ExtensionAgent, ids: string[]): Promise<void> {
 		if (agent !== "claude" && agent !== "codex")
 			throw new Error("Agente inválido.");
 		await this.resolveForSession(agent, ids);
@@ -194,7 +194,7 @@ export class SkillsStore {
 	}
 
 	async resolveForSession(
-		agent: AgentKind,
+		agent: ExtensionAgent,
 		ids: string[],
 	): Promise<Array<SkillBundle & { id: string }>> {
 		if (
@@ -231,7 +231,7 @@ export class SkillsStore {
 	}
 
 	/** Persisted selection only; native discovery and current availability are not defaults writes. */
-	async savedDefaults(agent: AgentKind): Promise<string[] | undefined> {
+	async savedDefaults(agent: ExtensionAgent): Promise<string[] | undefined> {
 		if (agent !== "claude" && agent !== "codex")
 			throw Error("Agente inválido.");
 		await this.queue;
@@ -245,7 +245,7 @@ export class SkillsStore {
 		return legacy.length ? legacy : undefined;
 	}
 
-	async defaults(agent: AgentKind): Promise<string[]> {
+	async defaults(agent: ExtensionAgent): Promise<string[]> {
 		return (await this.list(agent))
 			.filter(
 				(skill) => skill.defaultFor.includes(agent) && !skill.unavailableReason,
@@ -254,7 +254,7 @@ export class SkillsStore {
 	}
 
 	/** Include even unreadable/incompatible entries so disabled paths cannot rediscover them. */
-	async nativePaths(agent: AgentKind, cwd?: string): Promise<string[]> {
+	async nativePaths(agent: ExtensionAgent, cwd?: string): Promise<string[]> {
 		const roots = new Set(this.harnessRoots[agent]);
 		if (agent === "codex" && cwd) {
 			let directory = cwd;

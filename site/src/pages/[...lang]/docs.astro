@@ -14,7 +14,7 @@ const topics = {
 	github: t("Search GitHub", "Busca no GitHub"),
 	agentes: t("Claude Code and Codex", "Claude Code e Codex"),
 	recursos: t("Skills, plugins and MCP", "Skills, plugins e MCP"),
-	devin: t("Devin preview", "Prévia do Devin"),
+	devin: t("Local Devin", "Devin local"),
 	privacidade: t("Learning and privacy", "Aprendizado e privacidade"),
 	ajuda: t("Troubleshooting", "Solução de problemas"),
 };
@@ -186,9 +186,14 @@ const keys = [
 
 			<section id="devin">
 				<h2>{topics.devin}</h2>
+				<p>{pt ? (
+					<>Instale o Devin CLI no Mac e faça login com <code>devin auth login</code>. Em <strong>Configurações → Plugins</strong>, ative o Devin. Em <strong>Devin → Preferências</strong>, clique em Verificar para confirmar a conexão pelo Agent Client Protocol (ACP). Se o Aleph não puder separar o login das configurações globais do CLI, ele oferece um perfil isolado.</>
+				) : (
+					<>Install the Devin CLI on your Mac and sign in with <code>devin auth login</code>. Enable Devin in <strong>Configurações → Plugins</strong>. Open <strong>Devin → Preferências</strong> and click Verificar to check the Agent Client Protocol (ACP) connection. If Aleph cannot separate your login from the global CLI configuration, it offers an isolated profile.</>
+				)}</p>
 				<p>{t(
-					"This prototype shows how Aleph could connect to the Devin CLI on your Mac using the Agent Client Protocol (ACP). The Devin plugin is not available in the current release.",
-					"Este protótipo mostra como o Aleph poderia se conectar ao Devin CLI no seu Mac pelo Agent Client Protocol (ACP). O plugin Devin ainda não está disponível na versão atual."
+					"The CLI runs on your Mac and sends prompts to the Devin service. In ask mode, Devin answers questions without editing code. Review MCP server permissions before selecting a server. To change the selection, start another conversation. If supported by the CLI, attach up to eight PNG, JPEG or WebP images in chat (5 MB total).",
+					"O CLI roda no Mac e envia as mensagens ao serviço do Devin. No modo ask, o Devin responde sem editar código. Revise as permissões dos servidores MCP antes de selecioná-los. Para mudar a seleção, inicie outra conversa. Se o CLI aceitar imagens, anexe até oito arquivos PNG, JPEG ou WebP no chat (5 MB no total)."
 				)}</p>
 				<DevinPreview />
 			</section>

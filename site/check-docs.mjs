@@ -54,11 +54,11 @@ for (const [path, en, br] of pages) {
 				assert.ok(github.includes(step), file + " missing GitHub step " + step);
 			}
 			const devin = html.match(/<section id="devin"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-			assert.ok(devin, file + " missing Devin preview");
+			assert.ok(devin, file + " missing Devin guide");
 			expect('href="#devin"');
 			for (const text of [
-				pt ? "Prévia do Devin" : "Devin preview",
-				pt ? "ainda não está disponível" : "not available in the current release",
+				pt ? "Devin local" : "Local Devin",
+				"devin auth login", "ask", pt ? "sem editar código" : "without editing code",
 				"Agent Client Protocol", "MCP", "Permitir uma vez", "Recusar",
 				pt ? "Cada conversa tem uma pasta própria" : "Each conversation has its own folder",
 			]) {

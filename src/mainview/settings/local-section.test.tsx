@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCAL_SETTINGS } from "@/shared/local-settings";
 import { FilesSection, LocalSection, ShortcutsSection } from "./local-section";
 
+vi.mock("../providers/rpc", () => ({ rpc: { request: {} } }));
 const updateLocalSettings = vi.fn();
 const updateHotkey = vi.fn();
 vi.mock("./settings-context", () => ({

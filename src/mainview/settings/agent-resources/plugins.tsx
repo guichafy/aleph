@@ -58,6 +58,7 @@ export function PluginsResources({
 			],
 		});
 	}
+	if (agent === "devin") return null;
 	const disabled = busy || library.loading || !!library.error;
 	return (
 		<div>

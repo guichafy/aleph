@@ -16,6 +16,9 @@ export function PluginMark({ id, size = 18 }: { id: string; size?: number }) {
 				"inline-grid shrink-0 place-items-center rounded-[26%]",
 				id === "general" && "bg-[#20213b]",
 				tile && id === "github" && "bg-[#20212a] text-white",
+				tile &&
+					id === "devin" &&
+					"bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200",
 				tile && id === "claude" && "bg-[#fce7db]",
 				id === "codex" && "bg-white ring-1 ring-black/5",
 			)}

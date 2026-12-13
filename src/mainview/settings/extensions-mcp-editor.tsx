@@ -116,6 +116,7 @@ function SecretFields({
 export function McpEditor({
 	initial,
 	isSaved = false,
+	hideDefaults = false,
 	binding,
 	onSaved,
 	onCancel,
@@ -123,6 +124,7 @@ export function McpEditor({
 }: {
 	initial: McpEditableServer;
 	isSaved?: boolean;
+	hideDefaults?: boolean;
 	binding?: { packageId: string; revision: string; componentId: string };
 	onSaved: () => void;
 	onCancel: () => void;
@@ -491,7 +493,7 @@ export function McpEditor({
 						)}
 					</>
 				)}
-				{!draft.packageId && (
+				{!hideDefaults && !draft.packageId && (
 					<div className="flex flex-wrap gap-4 text-xs">
 						{(["claude", "codex"] as const).map((agent) => (
 							<label key={agent} className="flex gap-2">
@@ -514,11 +516,13 @@ export function McpEditor({
 					</div>
 				)}
 			</fieldset>
-			<p className="text-xs text-muted-foreground">
-				Codex pode executar ferramentas dos servidores selecionados sem
-				confirmação a cada chamada. Claude mantém sua autorização por
-				ferramenta.
-			</p>
+			{!hideDefaults && (
+				<p className="text-xs text-muted-foreground">
+					Codex pode executar ferramentas dos servidores selecionados sem
+					confirmação a cada chamada. Claude mantém sua autorização por
+					ferramenta.
+				</p>
+			)}
 			<ExtensionError error={error} />
 			<div className="sticky bottom-0 flex flex-wrap gap-2 bg-background py-2">
 				<Button size="sm" disabled={busy} onClick={() => void save()}>

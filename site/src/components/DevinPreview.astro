@@ -1,9 +1,9 @@
 ---
 import { getContent } from "../data/site";
-import settings from "../../../docs/superpowers/mockups/devin-configuracoes.png";
-import palette from "../../../docs/superpowers/mockups/devin-paleta.png";
-import mcp from "../../../docs/superpowers/mockups/devin-mcp.png";
-import chat from "../../../docs/superpowers/mockups/devin-chat.png";
+import settings from "../../../docs/screenshots/devin-configuracoes.png";
+import palette from "../../../docs/screenshots/devin-paleta.png";
+import mcp from "../../../docs/screenshots/devin-mcp.png";
+import chat from "../../../docs/screenshots/devin-chat.png";
 
 const { t } = getContent(Astro.params.lang);
 const screens = [
@@ -12,8 +12,8 @@ const screens = [
 		label: t("Settings", "Configurações"),
 		alt: t("Devin preferences showing CLI connection status, default model and permissions", "Preferências do Devin com estado da conexão, modelo padrão e permissões"),
 		caption: t(
-			"In the prototype, press ⌘F in Configurações and search for “Devin”. You can check the CLI connection and choose a default model before enabling the plugin.",
-			"No protótipo, use ⌘F em Configurações e busque “Devin”. Você pode conferir a conexão com o CLI e escolher o modelo padrão antes de ativar o plugin."
+			"Press ⌘F in Configurações and search for “Devin”. You can check the CLI connection and choose a default model before enabling the plugin.",
+			"Use ⌘F em Configurações e busque “Devin”. Você pode conferir a conexão com o CLI e escolher o modelo padrão antes de ativar o plugin."
 		),
 	},
 	{
@@ -37,17 +37,17 @@ const screens = [
 	{
 		image: chat,
 		label: "Chat",
-		alt: t("Devin asking to run a test command in the shipping project folder", "Devin pedindo autorização para executar testes na pasta do projeto de frete"),
+		alt: t("Devin asking to search documentation via MCP for the shipping project", "Devin pedindo autorização para pesquisar documentação via MCP no projeto de frete"),
 		caption: t(
-			"When Devin requests permission, check the command and the folder. Choose Permitir uma vez to approve just that action or Recusar to decline it.",
-			"Quando o Devin pedir autorização, confira o comando e a pasta. Escolha Permitir uma vez para aprovar só aquela ação ou Recusar para negá-la."
+			"When Devin requests permission, check the action and the folder. Choose Permitir uma vez to approve just that action or Recusar to decline it.",
+			"Quando o Devin pedir autorização, confira a ação e a pasta. Escolha Permitir uma vez para aprovar só aquela ação ou Recusar para negá-la."
 		),
 	},
 ];
 ---
 
 <fieldset>
-	<legend class="sr-only">{t("Choose a Devin prototype screen", "Escolha uma tela do protótipo do Devin")}</legend>
+	<legend class="sr-only">{t("Choose a Devin screen", "Escolha uma tela do Devin")}</legend>
 	<div class="screens">
 		{screens.map(({ label, image, alt, caption }, index) => (
 			<>

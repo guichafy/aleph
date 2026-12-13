@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type { ExtensionSelection } from "@/shared/extensions";
 import { findClaudeCli } from "../claude/claude-cli";
 import { buildCodexEnv, findCodexCli } from "../codex/codex-cli";
@@ -18,7 +18,7 @@ import {
 import { extensionsStore } from "./store";
 
 /** RPC-safe metadata only; never return PreparedSessionExtensions or native definitions. */
-export async function extensionInventory(agent: AgentKind, cwd: string) {
+export async function extensionInventory(agent: ExtensionAgent, cwd: string) {
 	await mkdir(cwd, { recursive: true, mode: 0o700 });
 	const installed = await extensionsStore.installed();
 	const nativePlugins =
@@ -59,7 +59,7 @@ export async function extensionInventory(agent: AgentKind, cwd: string) {
 	};
 }
 export async function extensionSelectionCapabilities(
-	agent: AgentKind,
+	agent: ExtensionAgent,
 	selections: ExtensionSelection[],
 	snapshot?: import("../../shared/mcp").McpSnapshot,
 ) {
@@ -144,7 +144,7 @@ export async function codexHookSetupReason(): Promise<string | undefined> {
 
 /** Resolve path from a fresh backend inventory; never accept a renderer-supplied filesystem path. */
 export async function importNativeExtension(
-	agent: AgentKind,
+	agent: ExtensionAgent,
 	id: string,
 	cwd: string,
 ) {

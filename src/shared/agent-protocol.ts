@@ -19,7 +19,8 @@ export type ClaudeAuthMode = "anthropic" | "bedrock";
  * Which coding agent backs a chat session. Sessions created before Codex
  * support carry no `agent` field and are treated as `"claude"`.
  */
-export type AgentKind = "claude" | "codex";
+export type ExtensionAgent = "claude" | "codex";
+export type AgentKind = ExtensionAgent | "devin";
 
 export const DEFAULT_AGENT: AgentKind = "claude";
 

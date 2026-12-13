@@ -40,12 +40,15 @@ const { request, settings, openDialog } = vi.hoisted(() => ({
 		claudeCreateSession: vi.fn(),
 		claudeListSupportedModels: vi.fn(),
 		codexListModels: vi.fn(),
+		devinGetAuthStatus: vi.fn(),
+		devinListModels: vi.fn(),
 	},
 	settings: {
 		plugins: { enabledOrder: ["general", "github", "claude", "codex"] },
 		local: { gh: true, sess: true },
 		claude: { model: "sonnet" },
 		codex: { model: "default" },
+		devin: { model: "default" },
 		github: { customFilters: [] },
 	},
 }));
@@ -53,6 +56,7 @@ vi.mock("./providers/rpc", () => ({
 	rpc: { request },
 	onGithubConnectionChange: () => () => {},
 	setClaudeSessionsUpdateHandler: vi.fn(),
+	setDevinComposerHandler: vi.fn(),
 }));
 vi.mock("./settings/settings-context", () => ({
 	SettingsProvider: ({ children }: { children: React.ReactNode }) => children,
@@ -140,6 +144,32 @@ afterEach(() => {
 });
 
 describe("Palette keyboard navigation", () => {
+	test("reaches Devin with all five plugins and resumes the selected local conversation", async () => {
+		settings.plugins.enabledOrder.push("devin");
+		request.devinGetAuthStatus.mockResolvedValue({
+			status: "not-authenticated",
+			isolated: true,
+		});
+		request.devinListModels.mockResolvedValue([]);
+		request.claudeListSessions.mockResolvedValue([
+			{
+				id: "d",
+				agent: "devin",
+				title: "Frete",
+				projectId: "frete",
+				updatedAt: new Date().toISOString(),
+			},
+		]);
+		render(<App />);
+		await userEvent.click(screen.getByRole("tab", { name: "Devin" }));
+		expect(await screen.findByText(/projects\/frete/)).toBeVisible();
+		await userEvent.click(
+			screen.getByRole("textbox", { name: "Mensagem para Devin" }),
+		);
+		await userEvent.keyboard("{ArrowDown}{Enter}");
+		expect(request.claudeOpenChat).toHaveBeenCalledWith({ sessionId: "d" });
+		expect(request.claudeCreateSession).not.toHaveBeenCalled();
+	});
 	test("Busca local starts with enough height to show the mode bar and search", async () => {
 		render(<App />);
 		await waitFor(() =>
@@ -549,6 +579,55 @@ describe("Local routing and agent drafts", () => {
 				expect.objectContaining({ query: "aleph" }),
 			),
 		);
+	});
+	test("an empty Devin prompt resumes the highlighted conversation on Enter", async () => {
+		settings.plugins.enabledOrder = ["devin"];
+		request.devinGetAuthStatus.mockResolvedValue({
+			status: "authenticated",
+			isolated: false,
+		});
+		request.devinListModels.mockResolvedValue([]);
+		request.claudeListSessions.mockResolvedValue([
+			{
+				id: "d",
+				agent: "devin",
+				title: "Frete",
+				projectId: "frete",
+				updatedAt: new Date().toISOString(),
+			},
+		]);
+		render(<App />);
+		await screen.findByText("Frete");
+		await userEvent.click(
+			screen.getByRole("textbox", { name: "Mensagem para Devin" }),
+		);
+		await userEvent.keyboard("{Enter}");
+		expect(request.claudeOpenChat).toHaveBeenCalledExactlyOnceWith({
+			sessionId: "d",
+		});
+		expect(request.claudeCreateSession).not.toHaveBeenCalled();
+	});
+	test("sess reaches Devin when it is the only agent", async () => {
+		settings.plugins.enabledOrder = ["general", "devin"];
+		request.claudeListSessions.mockResolvedValue([
+			{
+				id: "d",
+				agent: "devin",
+				title: "Frete local",
+				projectId: "frete",
+				updatedAt: new Date().toISOString(),
+			},
+			{
+				id: "c",
+				title: "Frete antigo",
+				projectId: "old",
+				updatedAt: new Date().toISOString(),
+			},
+		]);
+		render(<App />);
+		await userEvent.type(screen.getByRole("textbox"), "sess frete");
+		expect(await screen.findByText("Frete local")).toBeVisible();
+		expect(screen.queryByText("Frete antigo")).toBeNull();
 	});
 	test("sess searches enabled agents' titles locally and honors a push over an older read", async () => {
 		settings.plugins.enabledOrder = ["general", "claude"];

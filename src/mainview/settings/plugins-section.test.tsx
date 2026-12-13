@@ -27,7 +27,7 @@ describe("<PluginsSection />", () => {
 
 	it("renders the count badge", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("2 de 4 ativos")).toBeInTheDocument();
+		expect(screen.getByText("2 de 5 ativos")).toBeInTheDocument();
 	});
 
 	it("renders every active plugin with its label", () => {
@@ -45,11 +45,17 @@ describe("<PluginsSection />", () => {
 		expect(screen.getByText("Codex")).toBeInTheDocument();
 	});
 
-	it("caps active plugins at the registry size while Codex stays opt-in", () => {
+	it("enables Devin as a fifth plugin", async () => {
 		settingsState.enabledOrder = ["general", "github", "claude", "codex"];
 		render(<PluginsSection />);
-		expect(screen.getByText("4 de 4 ativos")).toBeInTheDocument();
-		expect(screen.queryByText("Disponíveis")).not.toBeInTheDocument();
+		expect(screen.getByText("4 de 5 ativos")).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("switch", { name: "Habilitar Devin" }),
+		);
+		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
+			...settingsState.enabledOrder,
+			"devin",
+		]);
 	});
 
 	it("clicking the switch on an available plugin adds it to enabledOrder", async () => {
@@ -86,12 +92,17 @@ describe("<PluginsSection />", () => {
 		expect(disableBtn).toBeDisabled();
 	});
 
-	it("add button is disabled when reaching the registry size", () => {
-		settingsState.enabledOrder = ["general", "github", "claude", "codex"];
+	it("shows all enabled plugins", () => {
+		settingsState.enabledOrder = [
+			"general",
+			"github",
+			"claude",
+			"codex",
+			"devin",
+		];
 		render(<PluginsSection />);
 
-		// No available plugins rendered, so just confirm counter shows cap.
-		expect(screen.getByText("4 de 4 ativos")).toBeInTheDocument();
+		expect(screen.getByText("5 de 5 ativos")).toBeInTheDocument();
 	});
 
 	it("calls onNavigateToPlugin when settings icon is clicked on a configurable plugin", async () => {

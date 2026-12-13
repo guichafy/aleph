@@ -28,6 +28,7 @@ export type DecisionSource =
 	| "auto-cancelled";
 
 export interface PermissionRequestInput {
+	onceOnly?: boolean;
 	sessionId: string;
 	toolCallId: string;
 	toolName: string;
@@ -138,6 +139,7 @@ export class PermissionGate {
 		// Whitelist fast-path. Dangerous tools bypass the whitelist even if the
 		// user previously granted always-allow — they always prompt.
 		if (
+			!input.onceOnly &&
 			!risk.bypassWhitelist &&
 			this.whitelist
 				.get(input.sessionId)
@@ -189,6 +191,11 @@ export class PermissionGate {
 		behavior: ApproveBehavior,
 		modifiedArgs?: Record<string, unknown>,
 	): boolean {
+		if (
+			this.pending.get(permissionId)?.request.onceOnly &&
+			(behavior !== "allow" || modifiedArgs !== undefined)
+		)
+			return false;
 		const entry = this.take(permissionId);
 		if (!entry) return false;
 

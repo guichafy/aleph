@@ -154,6 +154,7 @@ describe("rpc.requestHandlers", () => {
 				model: "sonnet",
 				permissionMode: "acceptEdits" as const,
 			},
+			devin: { model: "default" },
 			codex: {
 				model: "default",
 				sandboxMode: "read-only" as const,

@@ -1,11 +1,18 @@
+import { DEVIN_IMAGE_LIMIT } from "@/shared/devin";
 /**
  * Chat pane composed from AI Elements primitives, backed by `useAgentChat`
  * and the typed `agentEvent` stream. Default (and only) chat experience.
  */
 
-import { Bot, Paperclip, Sparkles, SquareTerminal } from "lucide-react";
+import { Bot, Orbit, Paperclip, Sparkles, SquareTerminal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConversationConfiguration } from "@/components/agents/conversation-configuration";
+import {
+	DevinStrip,
+	devinModels,
+	useDevinConnection,
+} from "@/components/agents/devin-connection";
+import { DevinMcp } from "@/components/agents/devin-mcp";
 import { configureResourceRpc } from "@/components/agents/resource-rpc";
 import {
 	type Attachment,
@@ -49,7 +56,7 @@ import { ConfirmationQueue } from "./confirmation-queue";
 import { TurnIndicator } from "./turn-indicator";
 
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = DEVIN_IMAGE_LIMIT;
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
 function toLegacySessionState(
@@ -88,9 +95,37 @@ async function fileToAttachment(file: File): Promise<Attachment | null> {
 export function ChatPaneV2() {
 	configureResourceRpc(rpc);
 	const [sessionId, setSessionId] = useState<string | null>(null);
+	useEffect(() => {
+		onOpenSession(({ sessionId }) => setSessionId(sessionId));
+	}, []);
+	return sessionId ? (
+		<SessionPane key={sessionId} sessionId={sessionId} />
+	) : null;
+}
+
+// A new session must not inherit pending permissions, connection status, or drafts.
+function SessionPane({ sessionId }: { sessionId: string }) {
 	const { state, sendMessage, cancel, approveTool, rejectTool } =
 		useAgentChat(sessionId);
 	const [draft, setDraft] = useState("");
+	const [resume, setResume] = useState<"pending" | "ready" | "failed">(
+		"pending",
+	);
+	const resuming = useRef<Promise<boolean> | null>(null);
+	const resumeSession = useCallback(() => {
+		setResume("pending");
+		resuming.current ??= rpc.request.claudeResumeSession({ sessionId });
+		resuming.current
+			.then(
+				(ok) => setResume(ok ? "ready" : "failed"),
+				() => setResume("failed"),
+			)
+			.finally(() => {
+				resuming.current = null;
+			});
+	}, [sessionId]);
+	// Subscribe before asking the backend to start a deferred first turn.
+	useEffect(resumeSession, [resumeSession]);
 	const [commands, setCommands] = useState<ExtensionCommandSummary[]>([]);
 	const [commandError, setCommandError] = useState<string | null>(null);
 	const [commandAttempt, setCommandAttempt] = useState(0);
@@ -107,7 +142,7 @@ export function ChatPaneV2() {
 		setCommands([]);
 		setCommandError(null);
 		setSelectionLabel("");
-		if (!sessionId) return;
+		if (!state.sessionAgent || state.sessionAgent === "devin") return;
 		Promise.all([
 			rpc.request.agentSessionCommands({ sessionId }),
 			rpc.request.agentSessionResources({ sessionId }),
@@ -134,7 +169,8 @@ export function ChatPaneV2() {
 		return () => {
 			cancelled = true;
 		};
-	}, [sessionId, commandAttempt]);
+	}, [sessionId, commandAttempt, state.sessionAgent]);
+	const [attachmentError, setAttachmentError] = useState(false);
 	const [attachments, setAttachments] = useState<Attachment[]>([]);
 	const [models, setModels] = useState<ProtocolModelInfo[]>([]);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -148,10 +184,31 @@ export function ChatPaneV2() {
 			: undefined;
 	// Configuration and transcript load independently; the session's resource
 	// snapshot is authoritative about its harness as soon as it arrives.
-	const agent =
-		currentResourceConfiguration?.agent ?? state.sessionAgent ?? "claude";
+	const agent = currentResourceConfiguration?.agent ?? state.sessionAgent;
+	const devin = agent === "devin";
+	const connection = useDevinConnection(devin, rpc.request);
+	const lost = devin && state.lastError?.code === "devin-session-lost";
+	const blocked =
+		resume !== "ready" ||
+		!agent ||
+		(devin &&
+			(!connection.connected ||
+				lost ||
+				!state.projectId ||
+				!currentResourceConfiguration));
+	const verify = connection.check;
+	useEffect(() => {
+		if (!devin || lost || !state.lastError) return;
+		verify();
+	}, [devin, lost, state.lastError, verify]);
+	useEffect(() => {
+		if (!devin || connection.connected || lost) return;
+		const refresh = () => verify();
+		window.addEventListener("focus", refresh);
+		return () => window.removeEventListener("focus", refresh);
+	}, [devin, connection.connected, lost, verify]);
 	const { library: resourceLibrary, refresh: refreshResources } =
-		useResourceLibrary(agent);
+		useResourceLibrary(devin ? null : agent);
 	const [resourceError, setResourceError] = useState<string | null>(null);
 	const [resourceAttempt, setResourceAttempt] = useState(0);
 	const [resourceDialogSessionId, setResourceDialogSessionId] = useState<
@@ -194,18 +251,25 @@ export function ChatPaneV2() {
 	useEffect(() => {
 		let cancelled = false;
 		setModels([]);
+		if (!agent) return;
 		const refresh = async () => {
 			try {
 				const res =
-					agent === "codex"
-						? await rpc.request.codexListModels()
-						: await rpc.request.claudeListSupportedModels();
+					agent === "devin"
+						? devinModels(await rpc.request.devinListModels())
+						: agent === "codex"
+							? await rpc.request.codexListModels()
+							: await rpc.request.claudeListSupportedModels();
 				if (!cancelled) setModels(res.models);
 			} catch (err) {
 				console.warn(`[chat-pane] list models (${agent}) failed:`, err);
 			}
 		};
-		refresh();
+		void refresh();
+		if (agent !== "claude")
+			return () => {
+				cancelled = true;
+			};
 		const unsubscribe = onAgentEvent((args) => {
 			if (args.event.type === "models-cache-invalidated") refresh();
 		});
@@ -215,25 +279,38 @@ export function ChatPaneV2() {
 		};
 	}, [agent]);
 
-	useEffect(() => {
-		onOpenSession(({ sessionId: sid }) => {
-			setSessionId(sid);
-			rpc.request.claudeResumeSession({ sessionId: sid }).catch((err) => {
-				console.error("[chat-v2] resumeSession failed:", err);
-			});
-		});
-	}, []);
-
 	const handleSubmit = async () => {
 		const text = draft.trim();
 		if (resourceDialogOpen) return;
-		if (state.sessionState === "running") {
+		if (
+			state.sessionState === "running" ||
+			(devin && state.sessionState === "requires_action")
+		) {
 			await cancel();
 			return;
 		}
-		if (!text && attachments.length === 0) return;
+		if (
+			blocked ||
+			state.sessionState === "requires_action" ||
+			(!text && attachments.length === 0)
+		)
+			return;
 
-		// Image attachments are staged client-side today; wiring them into the
+		if (devin) {
+			setDraft("");
+			setAttachments([]);
+			setAttachmentError(false);
+			const devinImages = attachments.map(({ mimeType, dataUrl }) => ({
+				mimeType,
+				data: dataUrl.slice(dataUrl.indexOf(",") + 1),
+			}));
+			if (!(await sendMessage(text, { devinImages }))) {
+				setDraft((current) => current || draft);
+				setAttachments((current) => (current.length ? current : attachments));
+			}
+			return;
+		}
+		// Claude and Codex attachments are staged client-side today. Wiring them into the
 		// SDK's MessageParam[] content is a follow-up (session-manager needs a
 		// sendMessageParts path). For now, prefix the text with a reminder.
 		const prefix =
@@ -242,7 +319,8 @@ export function ChatPaneV2() {
 				: "";
 		setDraft("");
 		setAttachments([]);
-		await sendMessage(`${prefix}${text}`);
+		if (!(await sendMessage(`${prefix}${text}`)))
+			setDraft((current) => current || draft);
 	};
 
 	// The composer's picker is the only model selector: it changes the
@@ -258,8 +336,25 @@ export function ChatPaneV2() {
 
 	const handleFilesSelected = async (files: FileList | null) => {
 		if (!files) return;
+		const selected = Array.from(files);
+		if (devin) {
+			const total =
+				attachments.reduce((sum, item) => sum + (item.sizeBytes ?? 0), 0) +
+				selected.reduce((sum, file) => sum + file.size, 0);
+			if (
+				selected.length + attachments.length > 8 ||
+				total > DEVIN_IMAGE_LIMIT ||
+				selected.some(
+					(file) => !file.size || !ACCEPTED_IMAGE_TYPES.includes(file.type),
+				)
+			) {
+				setAttachmentError(true);
+				return;
+			}
+			setAttachmentError(false);
+		}
 		const next: Attachment[] = [];
-		for (const file of Array.from(files)) {
+		for (const file of selected) {
 			const attachment = await fileToAttachment(file);
 			if (attachment) next.push(attachment);
 		}
@@ -271,11 +366,12 @@ export function ChatPaneV2() {
 
 	const turnStatus = computeTurnStatus(state);
 	const isRunning = state.sessionState === "running";
-	const status = isRunning
-		? turnStatus.status === "waiting"
-			? "submitted"
-			: "streaming"
-		: "ready";
+	const status =
+		isRunning || (devin && state.sessionState === "requires_action")
+			? turnStatus.status === "waiting"
+				? "submitted"
+				: "streaming"
+			: "ready";
 	const hasSubmittableContent = Boolean(draft.trim()) || attachments.length > 0;
 	const awaitingToolIds = useMemo<ReadonlySet<string>>(
 		() =>
@@ -284,7 +380,7 @@ export function ChatPaneV2() {
 				: EMPTY_SET,
 		[state.pendingPermissions],
 	);
-	const agentName = agent === "codex" ? "Codex" : "Claude";
+	const agentName = devin ? "Devin" : agent === "codex" ? "Codex" : "Claude";
 	const sessionModelInfo = describeModel(
 		state.sessionModel,
 		state.resolvedModel,
@@ -295,6 +391,8 @@ export function ChatPaneV2() {
 		: null;
 	const isEmpty = state.messages.length === 0 && !state.currentMessage;
 
+	if (!agent)
+		return <p role="status">{resourceError ?? "Carregando conversa…"}</p>;
 	return (
 		<div className="flex h-screen flex-col bg-background text-foreground">
 			<ChatHeader
@@ -308,13 +406,36 @@ export function ChatPaneV2() {
 				models={models}
 			/>
 			{agent === "claude" && <PlanModeBanner />}
+			{devin && (
+				<DevinStrip
+					connection={connection}
+					folder={
+						state.projectId
+							? `projects/${state.projectId}`
+							: "Carregando pasta…"
+					}
+					onPreferences={() =>
+						void rpc.request.devinOpenPalette({ section: "general" })
+					}
+				/>
+			)}
+			{resume === "failed" && (
+				<p role="alert" className="px-4 py-2 text-xs text-destructive">
+					Falha ao retomar a conversa.{" "}
+					<button type="button" className="underline" onClick={resumeSession}>
+						Tentar novamente
+					</button>
+				</p>
+			)}
 			<Conversation>
 				<ConversationContent className="mx-auto w-full max-w-3xl gap-6 px-5 py-6">
 					{isEmpty && (
 						<ConversationEmptyState
 							className="min-h-[50vh]"
 							icon={
-								agent === "codex" ? (
+								devin ? (
+									<Orbit className="size-8" />
+								) : agent === "codex" ? (
 									<SquareTerminal className="size-8" />
 								) : (
 									<Bot className="size-8" />
@@ -357,9 +478,22 @@ export function ChatPaneV2() {
 							className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive text-xs"
 						>
 							{state.lastError.message}
+							{lost && (
+								<button
+									type="button"
+									className="ml-2 underline"
+									onClick={() =>
+										void rpc.request.devinOpenPalette({ section: "composer" })
+									}
+								>
+									Nova conversa
+								</button>
+							)}
 						</p>
 					)}
 					<ConfirmationQueue
+						agent={agent}
+						projectId={state.projectId}
 						pending={state.pendingPermissions}
 						onApprove={approveTool}
 						onReject={rejectTool}
@@ -374,6 +508,11 @@ export function ChatPaneV2() {
 								/>
 							))}
 						</Suggestions>
+					)}
+					{attachmentError && (
+						<p role="alert" className="text-xs text-destructive">
+							Escolha até 8 imagens PNG, JPEG ou WebP, com até 5 MB no total.
+						</p>
 					)}
 					<Attachments items={attachments} onRemove={removeAttachment} />
 					<PromptInput onSubmit={handleSubmit}>
@@ -408,6 +547,16 @@ export function ChatPaneV2() {
 									setCommandDismissed(false);
 								}}
 								onKeyDown={(e) => {
+									if (
+										devin &&
+										e.key === "Enter" &&
+										(e.repeat ||
+											state.sessionState === "requires_action" ||
+											isRunning)
+									) {
+										e.preventDefault();
+										return;
+									}
 									commandKeyDown(
 										e,
 										commandMatches,
@@ -418,7 +567,7 @@ export function ChatPaneV2() {
 									);
 								}}
 								placeholder={`Pergunte algo ao ${agentName}...`}
-								disabled={state.sessionState === "error"}
+								disabled={!devin && state.sessionState === "error"}
 								autoFocus
 							/>
 						</PromptInputBody>
@@ -450,53 +599,73 @@ export function ChatPaneV2() {
 									placeholder="Selecionar modelo"
 									resolvedLabel={sessionModelLabel}
 								/>
-								<ConversationConfiguration
-									key={sessionId ?? "loading"}
-									scopeKey={sessionId ?? "loading"}
-									configurationReady={!!currentResourceConfiguration}
-									agent={agent}
-									library={{
-										...resourceLibrary,
-										error: resourceError ?? resourceLibrary.error,
-										loading:
-											resourceLibrary.loading || !currentResourceConfiguration,
-									}}
-									choices={
-										currentResourceConfiguration?.choices ?? emptyChoices()
-									}
-									archived={currentResourceConfiguration}
-									disabled={!sessionId}
-									blocked={
-										state.sessionState !== "idle"
-											? "Aguarde a resposta terminar para aplicar a configuração."
-											: null
-									}
-									onOpenChange={setResourceDialogOpen}
-									onRefresh={() => {
-										refreshResources();
-										setResourceAttempt((a) => a + 1);
-									}}
-									onApply={async (choices) => {
-										if (!sessionId || !currentResourceConfiguration)
-											throw Error("Configuração ainda não carregada.");
-										const value =
-											await rpc.request.agentSessionSetConfiguration({
-												sessionId,
-												expectedRevision: currentResourceConfiguration.revision,
-												choices,
-											});
-										setResourceConfiguration((current) =>
-											current?.sessionId === sessionId
-												? { sessionId, value }
-												: current,
-										);
-										setCommandAttempt((a) => a + 1);
-									}}
-								/>
+								{devin ? (
+									<DevinMcp
+										ids={
+											currentResourceConfiguration?.choices.mcpServerIds ?? []
+										}
+										servers={currentResourceConfiguration?.servers ?? []}
+										loading={!currentResourceConfiguration && !resourceError}
+										error={resourceError}
+										onOpenChange={setResourceDialogOpen}
+										onRetry={() => setResourceAttempt((a) => a + 1)}
+									/>
+								) : (
+									<ConversationConfiguration
+										key={sessionId ?? "loading"}
+										scopeKey={sessionId ?? "loading"}
+										configurationReady={!!currentResourceConfiguration}
+										agent={agent}
+										library={{
+											...resourceLibrary,
+											error: resourceError ?? resourceLibrary.error,
+											loading:
+												resourceLibrary.loading ||
+												!currentResourceConfiguration,
+										}}
+										choices={
+											currentResourceConfiguration?.choices ?? emptyChoices()
+										}
+										archived={currentResourceConfiguration}
+										disabled={!sessionId}
+										blocked={
+											state.sessionState !== "idle"
+												? "Aguarde a resposta terminar para aplicar a configuração."
+												: null
+										}
+										onOpenChange={setResourceDialogOpen}
+										onRefresh={() => {
+											refreshResources();
+											setResourceAttempt((a) => a + 1);
+										}}
+										onApply={async (choices) => {
+											if (!sessionId || !currentResourceConfiguration)
+												throw Error("Configuração ainda não carregada.");
+											const value =
+												await rpc.request.agentSessionSetConfiguration({
+													sessionId,
+													expectedRevision:
+														currentResourceConfiguration.revision,
+													choices,
+												});
+											setResourceConfiguration((current) =>
+												current?.sessionId === sessionId
+													? { sessionId, value }
+													: current,
+											);
+											setCommandAttempt((a) => a + 1);
+										}}
+									/>
+								)}
 							</PromptInputTools>
 							<PromptInputSubmit
 								status={status}
-								disabled={!hasSubmittableContent && status === "ready"}
+								disabled={
+									(!hasSubmittableContent ||
+										blocked ||
+										state.sessionState === "requires_action") &&
+									status === "ready"
+								}
 							/>
 						</PromptInputFooter>
 					</PromptInput>

@@ -5,6 +5,7 @@ import type {
 	ContextUsageInfo,
 	SessionStats,
 } from "@/shared/agent-protocol";
+import type { DevinRequests } from "@/shared/devin";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
 import type { GitHubRequests } from "@/shared/github-rpc";
@@ -110,6 +111,7 @@ export interface Settings {
 	github: GitHubSettings;
 	analytics: AnalyticsSettings;
 	claude: ClaudeSettings;
+	devin: { model: string };
 	codex: CodexSettings;
 	proxy: ProxySettings;
 }
@@ -244,7 +246,10 @@ export interface StoredMessage {
 	model?: string;
 }
 
-type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
+type SharedRequests = DevinRequests &
+	ExtensionRequests &
+	PaletteRequests &
+	GitHubRequests;
 
 interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -399,6 +404,7 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 		requests: {};
 		messages: {
 			openPreferences: { section?: SettingsSection };
+			devinOpenComposer: Record<string, never>;
 			claudeStreamChunk: { sessionId: string; chunk: unknown };
 			claudeStreamEnd: {
 				sessionId: string;
@@ -420,6 +426,10 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 	};
 }
 
+let devinComposerHandler: (() => void) | null = null;
+export function setDevinComposerHandler(handler: (() => void) | null) {
+	devinComposerHandler = handler;
+}
 let openPreferencesHandler:
 	| ((args: { section?: SettingsSection }) => void)
 	| null = null;
@@ -490,6 +500,7 @@ const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 	maxRequestTime: 90_000,
 	handlers: {
 		messages: {
+			devinOpenComposer: () => devinComposerHandler?.(),
 			openPreferences: (args) => {
 				openPreferencesHandler?.(args ?? {});
 			},
