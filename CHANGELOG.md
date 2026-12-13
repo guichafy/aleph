@@ -1,3 +1,10 @@
+# [0.20.0](https://github.com/guichafy/aleph/compare/v0.19.0...v0.20.0) (2026-12-13)
+
+
+### Features
+
+* **palette:** add adaptive local search, contextual actions and a Pages guide ([91ec470](https://github.com/guichafy/aleph/commit/91ec4705de8bc7c4da7ca10ac475cb81429eeeea))
+
 # [0.19.0](https://github.com/guichafy/aleph/compare/v0.18.1...v0.19.0) (2026-12-13)
 
 
