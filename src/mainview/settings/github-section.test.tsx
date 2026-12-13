@@ -131,7 +131,46 @@ it("doesn't display choices from an old account after disconnecting", async () =
 	expect(screen.queryByText("Confidencial")).not.toBeInTheDocument();
 	expect(mocks.update).not.toHaveBeenCalled();
 });
-it("applies a GitHub org, editor and native clone folder without discarding other preferences", async () => {
+it("discards a pending organization edit when the connected account changes", async () => {
+	const user = userEvent.setup();
+	render(<GitHubSection tab="repositories" />);
+	const scope = screen.getByLabelText("Origem inicial");
+	await waitFor(() => expect(scope).toBeEnabled());
+	await user.selectOptions(scope, "org");
+	await user.type(screen.getByLabelText("Organização"), "private-team");
+	mocks.request.githubConnection.mockResolvedValueOnce({
+		...account,
+		generation: 2,
+		login: "rafa",
+	});
+	await act(async () => {
+		mocks.listen.mock.calls[0][0](2);
+	});
+	expect(screen.getByLabelText("Origem inicial")).toHaveValue("all");
+	await user.selectOptions(screen.getByLabelText("Origem inicial"), "org");
+	expect(screen.getByLabelText("Organização")).toHaveValue("");
+	expect(mocks.update).not.toHaveBeenCalled();
+});
+
+it("associates a selected Stars list with the active login", async () => {
+	const user = userEvent.setup();
+	mocks.request.githubChoices.mockResolvedValue({
+		items: [{ value: "id1", label: "Favoritos" }],
+	});
+	render(<GitHubSection tab="repositories" />);
+	const scope = screen.getByLabelText("Origem inicial");
+	await waitFor(() => expect(scope).toBeEnabled());
+	await user.selectOptions(scope, "list");
+	await screen.findByRole("option", { name: "Favoritos" });
+	await user.selectOptions(screen.getByLabelText("Lista de Stars"), "id1");
+	expect(mocks.update).toHaveBeenCalledWith({
+		scope: "list",
+		list: "id1",
+		scopeLogin: "maria",
+	});
+});
+
+it("updates just the edited preference and ignores a cancelled directory picker", async () => {
 	const user = userEvent.setup();
 	render(<GitHubSection tab="repositories" />);
 	const scope = screen.getByLabelText("Origem inicial");
@@ -143,8 +182,7 @@ it("applies a GitHub org, editor and native clone folder without discarding othe
 	expect(mocks.update).toHaveBeenCalledWith({
 		scope: "org",
 		organization: "meu-time",
-		editor: "finder",
-		directory: "/Users/dev/Projects",
+		scopeLogin: "maria",
 	});
 	await user.selectOptions(
 		screen.getByLabelText("Abrir projetos com"),
@@ -152,7 +190,6 @@ it("applies a GitHub org, editor and native clone folder without discarding othe
 	);
 	expect(mocks.update).toHaveBeenLastCalledWith({
 		editor: "vscode",
-		directory: "/Users/dev/Projects",
 	});
 	mocks.request.githubChooseDirectory
 		.mockResolvedValueOnce(null)
@@ -162,7 +199,6 @@ it("applies a GitHub org, editor and native clone folder without discarding othe
 	expect(mocks.update).toHaveBeenCalledTimes(2);
 	await user.click(choose);
 	expect(mocks.update).toHaveBeenLastCalledWith({
-		editor: "finder",
 		directory: "/Projects",
 	});
 });

@@ -111,6 +111,60 @@ describe("SettingsProvider", () => {
 			}),
 		);
 	});
+	it("merges GitHub edits into the latest preferences when a directory picker returns", async () => {
+		const base = defaultRemoteSettings();
+		const filters = [
+			{
+				id: "team",
+				name: "Equipe",
+				kind: "team-repos",
+				org: "org",
+				team: "devs",
+			},
+		];
+		loadSettings.mockResolvedValue({
+			...base,
+			github: {
+				...base.github,
+				customFilters: filters,
+				repositories: {
+					directory: "/old",
+					scope: "org",
+					organization: "example",
+				},
+			},
+		});
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() => expect(result.current.settings).not.toBeNull());
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		const choose = result.current.updateRepositorySettings;
+		act(() => {
+			result.current.updateRepositorySettings({ editor: "finder" });
+			choose({ directory: "/new" });
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(160);
+		});
+		const preferences = {
+			scope: "org",
+			organization: "example",
+			editor: "finder",
+			directory: "/new",
+		};
+		expect(result.current.repositorySettings).toEqual(preferences);
+		expect(saveSettings.mock.calls[0][0].github).toEqual({
+			...base.github,
+			customFilters: filters,
+			repositories: preferences,
+		});
+		act(() =>
+			result.current.updateRepositorySettings({ directory: undefined }),
+		);
+		expect(result.current.repositorySettings).toEqual({
+			...preferences,
+			directory: undefined,
+		});
+	});
 	it("does not let a delayed shortcut read overwrite a confirmed replacement", async () => {
 		const pending = Promise.withResolvers<unknown>();
 		getPaletteHotkey.mockReturnValueOnce(pending.promise);

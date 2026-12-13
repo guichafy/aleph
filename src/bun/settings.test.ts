@@ -298,6 +298,17 @@ describe("preferências da busca local e dos repositórios", () => {
 			gh: false,
 		});
 	});
+	it("preserva a conta associada à lista padrão e mantém configurações antigas", () => {
+		for (const repositories of [
+			{ scope: "list", list: "id", scopeLogin: "maria_dev" },
+			{ scope: "org", organization: "example" },
+		]) {
+			const github = { ...DEFAULT_GITHUB_SETTINGS, repositories };
+			expect(
+				validateSettings({ ...base, github }).value?.github.repositories,
+			).toEqual(repositories);
+		}
+	});
 	it("mantém escolhas válidas de repositórios e ignora valores inesperados", () => {
 		const github = {
 			customFilters: [],

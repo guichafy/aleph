@@ -135,9 +135,17 @@ const pluginPages: Record<string, SettingsPage[]> = {
 			id: "repositories",
 			label: "Repositórios",
 			entries: [
-				["Origem inicial", "scope", "organização listas stars"],
-				["Pasta para clonar", "folder", "destino projeto"],
-				["Editor", "editor", "VS Code Finder"],
+				[
+					"Origem inicial",
+					"scope",
+					"organização listas stars estrelas favoritos locais",
+				],
+				["Pasta para clonar", "folder", "destino projeto clone git"],
+				[
+					"Abrir projetos com",
+					"editor",
+					"editor VS Code Visual Studio Code Finder",
+				],
 			],
 			render: () => <GitHubSection tab="repositories" />,
 		},

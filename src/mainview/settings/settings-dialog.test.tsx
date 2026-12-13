@@ -172,11 +172,15 @@ describe("<SettingsDialog />", () => {
 		expect(screen.getByTestId("plugins-section")).toBeInTheDocument();
 	});
 
-	it("opens the GitHub filters directly from the palette", () => {
-		settingsState.initialSection = "plugin:github:filters";
+	it.each([
+		["account", "Conta"],
+		["filters", "Filtros"],
+		["repositories", "Repositórios"],
+	])("opens the GitHub %s tab directly from the palette", (tab, label) => {
+		settingsState.initialSection = `plugin:github:${tab}`;
 		render(<SettingsDialog />);
 		expect(
-			screen.getByRole("button", { name: "Filtros do GitHub" }),
+			screen.getByRole("button", { name: `${label} do GitHub` }),
 		).toHaveAttribute("aria-pressed", "true");
 	});
 	it("searches disabled plugins, focuses the setting and remembers the last tab", async () => {
@@ -196,6 +200,19 @@ describe("<SettingsDialog />", () => {
 		expect(screen.getByTestId("agent-resource-page")).toHaveTextContent(
 			"codex:mcp",
 		);
+	});
+	it.each([
+		["github visual studio code", "Abrir projetos com"],
+		["github clone", "Pasta para clonar"],
+		["github favoritos", "Origem inicial"],
+	])("finds %s in repository settings", async (query, setting) => {
+		const user = userEvent.setup();
+		render(<SettingsDialog />);
+		await user.type(screen.getByRole("combobox"), query);
+		await user.click(screen.getByRole("option", { name: new RegExp(setting) }));
+		expect(
+			screen.getByRole("button", { name: "Repositórios do GitHub" }),
+		).toHaveAttribute("aria-pressed", "true");
 	});
 	it("moves between matches and dismisses the results before the dialog", async () => {
 		const user = userEvent.setup();
