@@ -24,7 +24,7 @@ test.if(process.env.ALEPH_IT_DEVIN_ACP === "1")(
 		const home = await realpath(
 			await mkdtemp(join(tmpdir(), "aleph-devin-acp-")),
 		);
-		const cwd = join(home, ".ptolomeu/projects/test-abcdef");
+		const cwd = join(home, ".aleph/projects/test-abcdef");
 		const config = join(home, "config");
 		const env: Record<string, string> = {
 			HOME: home,

@@ -191,7 +191,7 @@ export async function openClaudeLogin(): Promise<{
 }
 
 /**
- * Reads the Bedrock configuration from `~/.ptolomeu/auth/bedrock.json`.
+ * Reads the Bedrock configuration from `~/.aleph/auth/bedrock.json`.
  * Returns `null` if the file doesn't exist or contains invalid data.
  */
 export async function getBedrockConfig(): Promise<BedrockConfig | null> {
@@ -206,7 +206,7 @@ export async function getBedrockConfig(): Promise<BedrockConfig | null> {
 }
 
 /**
- * Saves the Bedrock configuration to `~/.ptolomeu/auth/bedrock.json`.
+ * Saves the Bedrock configuration to `~/.aleph/auth/bedrock.json`.
  */
 export async function setBedrockConfig(
 	config: BedrockConfig,

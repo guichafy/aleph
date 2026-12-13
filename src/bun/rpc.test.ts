@@ -93,7 +93,7 @@ vi.mock("./net/proxy", () => ({
 	reloadFromSystem: reloadProxyFromSystemModuleMock,
 	initProxy: initProxyMock,
 	manualAccountId: manualAccountIdMock,
-	PROXY_KEYCHAIN_SERVICE: "com.ptolomeu.app.proxy",
+	PROXY_KEYCHAIN_SERVICE: "com.aleph.app.proxy",
 }));
 vi.mock("./keychain", () => ({
 	setPassword: setPasswordMock,
@@ -376,7 +376,7 @@ describe("rpc.requestHandlers", () => {
 
 			expect(r).toEqual({ ok: true });
 			expect(setPasswordMock).toHaveBeenCalledWith(
-				expect.objectContaining({ service: "com.ptolomeu.app.proxy" }),
+				expect.objectContaining({ service: "com.aleph.app.proxy" }),
 				"s3cret",
 			);
 			// numeric noProxy entry was filtered out

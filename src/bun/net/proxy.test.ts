@@ -14,6 +14,9 @@ import {
 	shouldBypassProxy,
 } from "./proxy";
 
+vi.mock("../native/credential-migration", () => ({
+	migrateCredential: vi.fn(),
+}));
 const originalFetch = globalThis.fetch;
 const originalSpawn = (Bun as unknown as { spawn: typeof Bun.spawn }).spawn;
 const savedEnv: Record<string, string | undefined> = {};
@@ -690,7 +693,7 @@ describe("initProxy → mode=manual", () => {
 
 describe("PROXY_KEYCHAIN_SERVICE", () => {
 	it("é a constante única compartilhada com o RPC", () => {
-		expect(PROXY_KEYCHAIN_SERVICE).toBe("com.ptolomeu.app.proxy");
+		expect(PROXY_KEYCHAIN_SERVICE).toBe("com.aleph.app.proxy");
 	});
 });
 

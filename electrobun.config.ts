@@ -7,7 +7,7 @@ const plainDevWatchIgnore =
 export default {
 	app: {
 		name: "Aleph",
-		identifier: "com.ptolomeu.app",
+		identifier: "com.aleph.app",
 		version: process.env.ALEPH_RELEASE_VERSION ?? pkg.version,
 	},
 	runtime: {

@@ -329,7 +329,7 @@ try {
 			),
 		);
 		const persisted = JSON.parse(
-			await readFile(join(root, ".ptolomeu/sessions/index.json"), "utf8"),
+			await readFile(join(root, ".aleph/sessions/index.json"), "utf8"),
 		).sessions.find((s: { id: string }) => s.id === id);
 		assert.equal(persisted.mcpSelection.servers[0].name, "package_echo");
 		const configuration = await sm.getSessionConfiguration(id);

@@ -541,7 +541,7 @@ for (const agent of ["codex", "claude"] as const) {
 			expect((await metaOf(id)).mcpServerIds).toEqual([]);
 			expect((await metaOf(id)) as object).not.toHaveProperty("mcpSelection");
 			const persisted = JSON.parse(
-				await readFile(join(TMP, ".ptolomeu/sessions/index.json"), "utf8"),
+				await readFile(join(TMP, ".aleph/sessions/index.json"), "utf8"),
 			);
 			expect(
 				persisted.sessions.find((s: { id: string }) => s.id === id)

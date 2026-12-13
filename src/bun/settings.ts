@@ -90,7 +90,7 @@ export interface ManualProxySettings {
 	/**
 	 * Flag indicando que há uma senha salva no Keychain. A senha em si nunca
 	 * aparece em settings.json — é armazenada via `security` CLI (service
-	 * `com.ptolomeu.app.proxy`, account `${protocol}://${host}:${port}`).
+	 * `com.aleph.app.proxy`, account `${protocol}://${host}:${port}`).
 	 */
 	hasPassword: boolean;
 	noProxy: string[];
@@ -447,13 +447,10 @@ export function validateSettings(value: unknown): ValidateResult {
 }
 
 export function getSettingsPath(): string {
-	return join(
-		alephHome(),
-		"Library",
-		"Application Support",
-		"com.ptolomeu.app",
-		"settings.json",
-	);
+	const support = join(alephHome(), "Library", "Application Support");
+	const current = join(support, "com.aleph.app", "settings.json");
+	const legacy = join(support, "com.ptolomeu.app", "settings.json");
+	return !existsSync(current) && existsSync(legacy) ? legacy : current;
 }
 
 async function writeDefaults(

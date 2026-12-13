@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
 	terminal: vi.fn(),
 }));
 
+vi.mock("../native/credential-migration", () => ({
+	migrateCredential: vi.fn(),
+}));
 vi.mock("../net/proxy", () => ({ fetchWithProxy: mocks.fetch }));
 vi.mock("../codex/codex-cli", () => ({
 	getLoginShellPath: async () => "/login/bin:/usr/bin",
@@ -31,7 +34,7 @@ beforeEach(async () => {
 	vi.clearAllMocks();
 	home = await mkdtemp(join(tmpdir(), "aleph-connection-"));
 	vi.stubEnv("ALEPH_HOME", home);
-	file = join(home, ".ptolomeu", "github-connection.json");
+	file = join(home, ".aleph", "github-connection.json");
 	vi.stubGlobal("Bun", {
 		spawn,
 		which,

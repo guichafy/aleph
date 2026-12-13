@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import type { DevinAuthStatus, DevinModel } from "@/shared/devin";
 import { localMcpEnv } from "../mcp/runtime";
-import { alephHome } from "../paths";
+import { alephHome, dataDirectoryName } from "../paths";
 import { AcpClient } from "./acp";
 import { authChannel, loginProfile } from "./profile-auth";
 
@@ -67,7 +67,10 @@ async function directory(parent: string, name: string) {
 
 async function profiles() {
 	const home = await realpath(alephHome());
-	const root = await directory(await directory(home, ".ptolomeu"), "devin");
+	const root = await directory(
+		await directory(home, dataDirectoryName()),
+		"devin",
+	);
 	if ((await lstat(root)).mode & 0o077) throw unsafe();
 	return root;
 }

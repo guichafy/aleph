@@ -19,7 +19,7 @@ export const APP_PATH = path.join(
 export const APPIUM_HOST = "127.0.0.1";
 export const APPIUM_PORT = 4723;
 
-export const BUNDLE_ID = "com.ptolomeu.app";
+export const BUNDLE_ID = "com.aleph.app";
 
 export const ModifierFlag = {
 	// macos: keys forwards XCUIKeyModifierFlags, not NSEventModifierFlags.
