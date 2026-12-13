@@ -23,7 +23,7 @@ import { Providers, Screenshots, Timing } from "./helpers/constants";
  * End-to-end smoke tests that double as screenshot generators for docs.
  *
  * Each test is independent: before every case we clear the input and cycle
- * the provider selector back to "Geral" so no state leaks between runs.
+ * the provider selector back to "Busca local" so no state leaks between runs.
  * Previously tests chained state through `pressTab` without clearing, which
  * accumulated typed text and left every screenshot on the wrong provider.
  */
@@ -68,7 +68,7 @@ describe("Aleph Screenshots", () => {
 	});
 
 	beforeEach(async () => {
-		// Ensure every test starts with an empty input on the Geral provider.
+		// Ensure every test starts with an empty input on the local search provider.
 		await selectProvider(driver, "general");
 		await clearInput(driver);
 		currentProviderIndex = 0;
@@ -77,7 +77,7 @@ describe("Aleph Screenshots", () => {
 
 	it("Screenshot 1: Estado inicial — command palette vazia", async () => {
 		// Sanity: prove the palette actually rendered (not a blank window or
-		// stuck splash). The Geral provider is active after beforeEach, so its
+		// stuck splash). The local search provider is active after beforeEach, so its
 		// placeholder must be present in the accessibility tree.
 		const report = await waitForResults(
 			driver,
@@ -163,7 +163,7 @@ describe("Aleph Screenshots", () => {
 	});
 
 	it("Screenshot 4: Busca de apps — apps locais encontrados", async () => {
-		// beforeEach already left us on the Geral provider, no Tab needed.
+		// beforeEach already left us on the local search provider, no Tab needed.
 		await typeText(driver, "Safari");
 
 		// Apps auto-runs on every keystroke (App.tsx debounce = 0). Safari.app

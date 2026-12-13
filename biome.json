@@ -3,6 +3,7 @@
 	"files": {
 		"includes": [
 			"src/**",
+			"!!.claude/worktrees",
 			"test/**",
 			"!test/e2e-chat/.dist",
 			"scripts/**",

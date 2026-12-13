@@ -1,19 +1,9 @@
 ---
 import { getContent } from "../data/site";
-type Asset = { name: string; size: number; url: string };
-type Release = {
-	version: string;
-	tagName: string;
-	publishedAt: string | null;
-	htmlUrl: string;
-	mirrorUrl: string | null;
-	notesUrl: string;
-	assets: Asset[];
-	prerelease: boolean;
-};
+import type { ReleaseEntry } from "../lib/releases";
 
 const { SITE, t, locale } = getContent(Astro.params.lang);
-type Props = { releases: Release[]; latestVersion: string | null };
+type Props = { releases: ReleaseEntry[]; latestVersion: string | null };
 const { releases, latestVersion } = Astro.props;
 
 const fmtDate = new Intl.DateTimeFormat(locale, {
@@ -57,7 +47,7 @@ function fmtSize(bytes: number): string {
 				<tbody>
 					{releases.map((rel) => {
 						const isLatest = latestVersion === rel.version;
-						const primary = rel.assets.find((a) => a.name.endsWith(".zip")) ?? rel.assets[0];
+						const { download } = rel;
 						return (
 							<tr class="border-b border-[var(--color-border)]/40 last:border-0 hover:bg-[var(--color-bg-elevated)]/40 transition-colors">
 								<td class="px-2 sm:px-5 py-4 align-top">
@@ -81,9 +71,9 @@ function fmtSize(bytes: number): string {
 									{rel.publishedAt ? fmtDate.format(new Date(rel.publishedAt)) : "—"}
 								</td>
 								<td class="px-2 sm:px-5 py-4 align-top">
-									{primary ? (
+									{download ? (
 										<a
-											href={rel.mirrorUrl ?? primary.url}
+											href={download.url}
 											class="inline-flex items-center gap-2 text-[var(--color-accent)] hover:text-[var(--color-accent-hover)] font-medium"
 										>
 											<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-3.5">
@@ -91,8 +81,8 @@ function fmtSize(bytes: number): string {
 												<polyline points="7 10 12 15 17 10" />
 												<line x1="12" y1="15" x2="12" y2="3" />
 											</svg>
-											<span class="hidden md:inline font-mono text-xs">{primary.name}</span><span class="md:hidden">ZIP</span>
-											<span class="hidden md:inline text-[var(--color-fg-subtle)] text-xs">({fmtSize(primary.size)})</span>
+											<span class="hidden md:inline">Aleph v{rel.version}</span><span class="md:hidden">ZIP</span>
+											<span class="hidden md:inline text-[var(--color-fg-subtle)] text-xs">({fmtSize(download.size)})</span>
 										</a>
 									) : (
 										<span class="text-[var(--color-fg-subtle)]">—</span>

@@ -6,11 +6,11 @@
 
 Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 4 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
 
-> Earlier releases were called **Ptolemy** and, through v0.10.x, **Ptolomeu**. Quit the previous app before opening Aleph. Your settings, conversations and Keychain credentials carry over.
+> When updating Aleph, quit the previous version before opening the new one. Your settings, conversations and Keychain credentials carry over.
 
 🇧🇷 [Leia em Português](README.pt-BR.md)
 
-[User guide](https://guichafy.github.io/aleph/docs/) · Search by initials in Local Search, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
+[User guide](https://guichafy.github.io/aleph/docs/) · Search by initials in Local Search, use `⌘K` on a result for more actions, and manage local ranking in Configurações → Geral.
 
 ## Install
 
@@ -20,7 +20,7 @@ Requirements: macOS 14+ on Apple Silicon (arm64).
 2. Unzip it and drag the app into `/Applications`. On first launch, allow it in System Settings → Privacy & Security.
 3. Press `⌘+Shift+Space`. The icon lives in the menu bar (there is no Dock icon).
 
-The Claude plugin also needs the Claude Code CLI (`claude`) installed and signed in (the plugin settings can install it and open the login), or an AWS Bedrock profile configured there. The Codex plugin (off by default, enable it in **Settings → Plugins**) needs the Codex CLI (`codex`) installed and signed in with ChatGPT or an API key; its settings can install it and open the login as well.
+In **Configurações → Claude Code → Preferências**, install the Claude Code CLI (`claude`) and sign in to Claude or configure an AWS Bedrock profile. The Codex plugin (off by default, enable it in **Configurações → Plugins**) needs the Codex CLI (`codex`) installed and signed in with ChatGPT or an API key; its settings can install it and open the login as well.
 
 ## Quick start (development)
 
@@ -39,7 +39,7 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 | **Local Search (Busca local)** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
 | **GitHub** | Search repositories, code, issues and users. Preview and clone projects or open them in VS Code. Includes custom filters, a qualifier builder and team repositories. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
-| **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |
+| **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. The Codex sandbox limits writes to the conversation workspace and offers a read-only mode. Opt-in. |
 
 ### Settings
 
@@ -61,70 +61,49 @@ Disconnecting in Aleph leaves the CLI signed in and keeps local links. See the [
 
 ## Agent Skills and extensions
 
-Claude and Codex use a compact AI Elements composer with one **Configure** button: a resource summary opens the shared Skills, Plugins and MCP configuration modal. Choose resources before the first message or change an existing conversation between turns, preserving its history and workspace. Apply and Cancel control the conversation draft; saving defaults is a separate action for each agent. Explicit empty selections disable managed resources. Frozen revisions remain available after removing an installation; older sessions keep legacy behavior until explicitly configured.
+Claude and Codex use a compact AI Elements composer with one **Configurar** button: a resource summary opens the shared Skills, Plugins and MCP configuration modal. Choose resources before the first message or change an existing conversation between turns, preserving its history and workspace. Apply and Cancel control the conversation draft; saving defaults is a separate action for each agent. Explicit empty selections disable managed resources. Frozen revisions remain available after removing an installation; older sessions keep legacy behavior until explicitly configured.
 
-In **Settings → Claude Code or Codex**, manage dedicated **Skills / Extensions / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
+In **Configurações → Claude Code or Codex**, manage dedicated **Skills / Extensões / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
 
 MCP registration is shared by both agents and supports stdio and HTTP, masked Keychain credentials, explicit save and browser OAuth with refresh. Configured means available to select; it does not mean connected or tested. Codex may execute selected MCP tools without per-call confirmation. Claude retains its tool approval gate. Both retain the conversation workspace boundary. Executable hooks and dynamic commands read a protected backend package snapshot; writes belong in `PLUGIN_DATA`, inside the conversation.
 
-Both windows follow the macOS light/dark appearance. The palette uses native Liquid Glass on macOS 26+ and vibrancy fallback, respecting reduced transparency, contrast and motion preferences.
+Under **Configurações → Geral → Aparência**, choose **Sistema**, **Claro** or **Escuro** for the palette and settings. Chat always follows the macOS appearance. The palette uses native Liquid Glass on macOS 26+ and vibrancy fallback, respecting reduced transparency, contrast and motion preferences.
 
 Runtime limits are reported per component: partial Claude builtin disabling blocks execution but may leave descriptions visible; Codex terminal-only commands are unavailable through `exec`; proprietary app/LSP/output-style features and unsupported hook semantics remain explicit incompatibilities. Enter starts a conversation, Shift+Enter inserts a line, and `/` discovers selected commands. Tab switches plugins from search; Shift+Tab and Tab from other controls keep the normal focus navigation. Left/Right changes the focused plugin tab, Up/Down navigates results and options, and Ctrl+Tab/Ctrl+Shift+Tab can switch plugins from any palette control. See the [Skills and extensions guide](docs/skills.md) for selection, OAuth, limits and persistence, and the [architecture decisions](docs/architecture/agent-extension-decisions.md) for implementation tradeoffs.
 
 ## Plugin system
 
-Every plugin implements the `SearchProvider` interface:
-
-```typescript
-interface SearchProvider {
-  id: string;
-  label: string;
-  icon: IconComponent;
-  placeholder: string;
-  search(query: string, signal?: AbortSignal, context?: unknown): Promise<SearchResult[]>;
-  useSearchContext?: () => unknown;   // optional reactive context
-  configComponent?: ComponentType;    // optional settings UI
-}
-```
-
-Results returned by `search()`:
-
-```typescript
-interface SearchResult {
-  id: string;
-  title: string;
-  subtitle?: string;
-  icon?: ReactNode;
-  badge?: string;
-  onSelect: () => void;
-}
-```
+See [SearchProvider and SearchResult](src/mainview/providers/types.ts) for the full interfaces, including partial results, cancellation and additional actions. The example below uses Aleph’s RPC to open the package page.
 
 ### Creating a plugin
 
 ```typescript
 // src/mainview/providers/npm-provider.ts
 import { Package } from "lucide-react";
+import { rpc } from "./rpc";
 import type { SearchProvider } from "./types";
 
 export const npmProvider: SearchProvider = {
   id: "npm",
   label: "npm",
   icon: Package,
-  placeholder: "Search npm packages...",
+  placeholder: "Buscar pacotes npm...",
 
-  async search(query) {
+  async search(query, signal) {
     if (!query) return [];
     const res = await fetch(
-      `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=10`
+      `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=10`,
+      { signal },
     );
-    const data = await res.json();
-    return data.objects.map((obj: any) => ({
+    if (!res.ok) throw new Error("Não foi possível buscar pacotes npm.");
+    type PackageInfo = { name: string; description?: string; version: string };
+    const data: { objects: { package: PackageInfo }[] } = await res.json();
+    return data.objects.map((obj) => ({
       id: obj.package.name,
       title: obj.package.name,
       subtitle: obj.package.description,
       badge: obj.package.version,
-      onSelect: () => window.open(`https://npmjs.com/package/${obj.package.name}`),
+      onSelect: () => rpc.request.openUrl({ url: `https://www.npmjs.com/package/${obj.package.name}` }),
     }));
   },
 };
@@ -142,7 +121,7 @@ export const PLUGIN_REGISTRY: Record<string, SearchProvider> = {
 
 export const PLUGIN_META: PluginMeta[] = [
   // ... existing entries
-  { id: "npm", label: "npm", description: "Buscar pacotes npm", icon: Package },
+  { id: "npm", label: "npm", description: "Buscar pacotes npm", icon: npmProvider.icon },
 ];
 ```
 

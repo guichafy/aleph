@@ -46,7 +46,7 @@ Custo assumido: perde-se a retomada transparente após um erro de transporte rel
 
 ## 8. Snapshot protegido para código autorizado por revisão
 
-Um único espelho gravável no projeto permitia alterar scripts depois de autorizar o digest. `extensions/activation.ts` agora regenera o snapshot executável dos bytes arquivados validados em `~/.ptolomeu/extensions/execution/<sessão>/…`, fora da raiz gravável do agente; Skills/espelho continuam no projeto. Hooks e expansões dinâmicas usam essa raiz em ROOT; processos MCP também resolvem seus tokens ROOT para ela. Cwd e DATA continuam na conversa. Launcher/policy são recursos do app, não arquivos do projeto.
+Um único espelho gravável no projeto permitia alterar scripts depois de autorizar o digest. `extensions/activation.ts` agora regenera o snapshot executável dos bytes arquivados validados em `extensions/execution/<sessão>/…` no [diretório de dados do Aleph](../../src/bun/paths.ts), fora da raiz gravável do agente. Skills/espelho continuam no projeto. Hooks e expansões dinâmicas usam essa raiz em ROOT; processos MCP também resolvem seus tokens ROOT para ela. Cwd e DATA continuam na conversa. Launcher/policy são recursos do app, não arquivos do projeto.
 
 O executor de hooks/comandos usa sandbox-exec, escrita limitada ao workspace (ou nenhuma no modo read-only), ambiente filtrado com PATH de login/proxy vivo, limite de saída e cancelamento do grupo de processos no exit/close. Hash, matchers, ordem, prazo e resultado não viram um bypass de autorização. Uma substituição por symlink no espelho não altera o código autorizado. O sandbox Codex não recebe grants automáticos de `/tmp` que tornariam um backend temporário gravável.
 
