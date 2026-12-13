@@ -36,32 +36,44 @@ const prompts = [
 	["Revisar a importação de clientes", "clientes", "Quais casos faltam nos testes de importação?"],
 	["Documentar a API de pedidos", "pedidos", "Resuma os parâmetros da listagem de pedidos."],
 ];
-const example = prompts[0][2],
-	defaults = () => ({
-		page: 2,
-		choice: 0,
-		order: ["general", "github", "claude", "codex", "devin"],
-		get enabled() {
-			return this.order.includes("devin");
-		},
-		history: ["general"],
-		position: 0,
-		tab: "general",
-		sidebar: innerWidth > 760,
-		defaultModel: 0,
-		cleared: false,
-		linked: false,
-		auth: "ok",
-		draft: "",
-		text: example,
-		turn: 0,
+function conversation(title, folder, text, sample = -1) {
+	return {
+		title,
+		folder,
+		text,
+		sample,
+		age: ["8 min", "2 h", "1 dia"][sample] ?? "agora",
+		turn: sample > 0 ? 2 : 0,
 		model: 0,
-		server: [],
-		chatServer: [],
+		servers: [],
 		follow: [],
 		reply: "",
-		recent: 0,
-	});
+	};
+}
+const defaults = () => ({
+	page: 2,
+	choice: 0,
+	order: ["general", "github", "claude", "codex", "devin"],
+	get enabled() {
+		return this.order.includes("devin");
+	},
+	history: ["general"],
+	position: 0,
+	tab: "general",
+	sidebar: innerWidth > 760,
+	defaultModel: 0,
+	conversations: prompts.map((args, index) => conversation(...args, index)),
+	nextId: 1,
+	get active() {
+		return this.conversations[this.selected];
+	},
+	selected: 0,
+	linked: false,
+	auth: "ok",
+	draft: "",
+	model: 0,
+	server: [],
+});
 let s = defaults(),
 	timer;
 const btn = (action, label, cls = "", attr = "") =>
@@ -76,7 +88,8 @@ const connectionStatus = () =>
 			: s.auth === "isolated"
 				? "Perfil isolado necessário"
 				: "CLI ausente";
-const folder = () => (s.recent === 3 ? "nova-conversa" : prompts[s.recent][1]);
+const countLabel = () =>
+	s.conversations.length === 1 ? "1 conversa" : s.conversations.length + " conversas";
 const model = (settings = false) =>
 	`<select aria-label="Modelo${settings ? " padrão" : ""}" id="model" ${s.auth !== "ok" ? "disabled" : ""}>${["Padrão do Devin", "Sonnet", "Opus"].map((m, i) => `<option value="${i}" ${(settings ? s.defaultModel : s.model) === i ? "selected" : ""}>${m}</option>`).join("")}</select>`;
 const plugins = {
@@ -169,9 +182,9 @@ function sessions() {
 	return group(
 		"Histórico",
 		entry(
-			s.cleared ? "0 conversas" : "3 conversas",
+			countLabel(),
 			"Somente conversas do Devin neste Mac.",
-			btn("clear", "Limpar histórico", "alt danger", s.cleared ? "disabled" : ""),
+			btn("clear", "Limpar histórico", "alt danger", !s.conversations.length ? "disabled" : ""),
 			"sessions",
 		),
 	);
@@ -397,7 +410,7 @@ function handleSettings(action) {
 	if (op === "clear") {
 		modal(
 			"Limpar histórico do Devin?",
-			"<p>Você vai excluir 3 conversas e os arquivos dos projetos que ficarem sem conversas. Essa ação não pode ser desfeita.</p>" +
+			`<p>Você vai excluir ${countLabel()} e os arquivos dos projetos que ficarem sem conversas. Essa ação não pode ser desfeita.</p>` +
 				btn("close", "Cancelar", "alt"),
 			"confirmClear",
 			"Excluir conversas",
@@ -405,11 +418,8 @@ function handleSettings(action) {
 		return true;
 	}
 	if (op === "confirmClear") {
-		s.cleared = true;
-		s.follow = [];
-		s.text = "";
-		s.recent = 0;
-		s.chatServer = [];
+		s.conversations = [];
+		s.choice = s.selected = 0;
 		clearTimeout(timer);
 		el("modal").close();
 	}
@@ -445,47 +455,59 @@ function handleSettings(action) {
 }
 
 function compose(chat = false) {
-	const busy = chat && [0, 1].includes(s.turn),
-		value = chat ? s.reply : s.draft;
+	const busy = chat && [0, 1].includes(s.active.turn),
+		value = chat ? s.active.reply : s.draft;
 	return `<div class="compose"><textarea aria-label="Mensagem para Devin" id="msg" placeholder="${chat ? "Pergunte algo ao Devin…" : "O que vamos fazer com Devin?"}" rows="2">${escapeText(value)}</textarea><div class="tools">
  ${chat ? btn("attach", svg("Paperclip"), "", 'aria-label="Anexar imagem"') : ""}
- ${chat ? '<span style="padding:4px">' + ["Padrão do Devin", "Sonnet", "Opus"][s.chatModel ?? 0] + "</span>" : model()}
- ${btn("resources", svg("Settings2") + (chat ? "MCP (" + s.chatServer.length + ")" : "Configurar" + (s.server.length ? " (" + s.server.length + ")" : "")), "", "")}
+ ${chat ? '<span style="padding:4px">' + ["Padrão do Devin", "Sonnet", "Opus"][s.active.model ?? 0] + "</span>" : model()}
+ ${btn("resources", svg("Settings2") + (chat ? "MCP (" + s.active.servers.length + ")" : "Configurar" + (s.server.length ? " (" + s.server.length + ")" : "")), "", "")}
  <span class="right extra">${busy ? "" : "⇧↵ nova linha"}</span>${busy ? btn("stop", svg("Square"), "primary send", 'aria-label="Parar" title="Parar"') : btn("send", svg("ArrowUp"), "primary send", 'aria-label="Enviar" id="send" ' + (value.trim() ? "" : "disabled"))}</div></div>`;
+}
+function sessionRow(item, index) {
+	const selected = s.choice === index;
+	const readOnly = item.sample === 2 || !s.enabled || s.auth !== "ok";
+	const label = readOnly ? "Consultar" : "Retomar";
+	return btn(
+		"open" + index,
+		svg("MessageSquare") +
+			`<span>${escapeText(item.title)}<small>projects/${item.folder} · ${item.sample === 2 ? "Só histórico · " : ""}${item.age}</small></span>` +
+			`<span class="right">${selected ? label + " ↵" : ""}</span>`,
+		"session " + (selected ? "chosen" : ""),
+	);
 }
 function palette() {
 	let ready = s.enabled && s.auth === "ok";
 	return `<div class="window">${strip()}${ready ? `<div class="source">${svg("Laptop")} Devin local <span class="extra">· Uma pasta por conversa</span><span class="right">${connectionStatus()}</span></div>` : ""}
  ${ready ? compose() : `<section><h2>${!s.enabled ? "Ative o plugin Devin" : s.auth === "isolated" ? "Configure o perfil isolado" : s.auth === "login" ? "Entre no Devin para continuar" : "Instale o Devin CLI"}</h2><p>Seu histórico continua disponível para consulta.</p>${btn("p2", "Abrir configurações", "primary")}</section>`}
- <div class="recent"><small>Sessões recentes</small>${s.cleared ? '<p class="muted" style="text-align:center">Sua próxima conversa começa acima.</p>' : prompts.map(([title, id], i) => btn("open" + i, svg("MessageSquare") + `<span>${title}<small>projects/${id} · ${i === 2 ? "Só histórico · " : ""}${["8 min", "2 h", "1 dia"][i]}</small></span><span class="right">${s.choice === i ? (ready && i !== 2 ? "Retomar" : "Consultar") + " ↵" : ""}</span>`, "session " + (s.choice === i ? "chosen" : ""))).join("")}</div>
+ <div class="recent"><small>Sessões recentes</small>${s.conversations.length ? s.conversations.map(sessionRow).join("") : '<p class="muted" style="text-align:center">Sua próxima conversa começa acima.</p>'}</div>
  <footer><span>↑↓ navegar</span><span>${ready ? "↵ iniciar ou retomar" : "↵ consultar histórico"}</span></footer></div>`;
 }
 const tool = (icon, name, cmd, output) =>
 	`<details><summary>${svg(icon)}<b>${name}</b><code>${cmd}</code><span class="right"><span class="green">${svg("CircleCheck")}</span> Concluído</span>${svg("ChevronDown")}</summary><pre>${output}</pre></details>`;
 function chat() {
-	if (s.cleared && s.recent !== 3)
+	if (!s.active)
 		return (
 			'<div class="window"><section><h2>Histórico vazio</h2>' +
 			btn("p0", "Nova conversa", "primary") +
 			"</section></div>"
 		);
-	const read = s.recent === 2 || !s.enabled || s.auth !== "ok",
-		main = s.recent === 0 || s.recent === 3;
-	const fixed = s.text === example;
+	const read = s.active.sample === 2 || !s.enabled || s.auth !== "ok",
+		main = s.active.sample <= 0;
+	const fixed = s.active.sample === 0;
 	const content = !main
 		? [
 				"",
 				"Faltam testes para linhas duplicadas, campos vazios e arquivos com acentuação.",
 				"A listagem aceita página, limite e filtro por status.",
-			][s.recent]
+			][s.active.sample]
 		: `${fixed ? "Encontrei a causa. O cálculo exclui pedidos de exatamente R$ 150." : "Vou verificar a tarefa na pasta desta conversa."}
  ${fixed ? tool("FilePenLine", "Aplicar alterações", "src/frete.ts", "− subtotal &gt; 150\n+ subtotal &gt;= 150") : ""}
- ${s.turn === 0 && !read ? `<div class="approval"><div class="row"><span class="warn">${svg("ShieldCheck")}</span><b>Permitir que o Devin execute este comando?</b></div><p><code>bun test${fixed ? " frete" : ""}</code> <span class="muted">em</span> <code>${folder()}/</code></p><div class="row">${btn("deny", "Recusar", "alt")}${btn("allow", "Permitir uma vez", "primary")}</div></div>` : s.turn === 1 ? '<p class="muted">Executando testes…</p>' : s.turn === 2 ? tool("Terminal", "Terminal", "bun test" + (fixed ? " frete" : ""), "8 testes passaram · 0 falhas") + (fixed ? "Corrigi a condição para incluir R$ 150. Os 8 testes passaram." : "Os 8 testes passaram.") : s.turn === 3 ? "<p>Você recusou o comando. Os testes não foram executados.</p>" : s.turn === 4 ? "<p>Execução interrompida.</p>" : ""}`;
-	return `<div class="window chat"><div class="row bar">${btn("p0", svg("ArrowLeft"), "", 'aria-label="Voltar à paleta"')}${svg("Orbit")}<b>Devin</b>${read ? "" : '<i class="dot"></i>'}<small class="right">${read ? "Somente leitura" : s.turn === 0 ? "Aguardando permissão" : s.turn === 1 ? "Em execução" : "a4c82bf1"}</small>${btn("p2", svg("Settings2"), "", 'aria-label="Configurações"')}</div>
- <div class="source">${svg("Folder")} projects/${folder()}<span class="right">Devin local</span>${connectionStatus()}</div>
- <div class="transcript" id="log"><div class="bubble">${escapeText(s.text)}</div>${content}
- ${s.follow.map((t) => `<div class="bubble" style="margin-top:16px">${escapeText(t)}</div><p class="muted">Mensagem recebida na simulação. Nenhum dado foi enviado ao Devin.</p>`).join("")}</div>
- ${s.recent === 2 && s.enabled && s.auth === "ok" ? `<section><div class="part"><b>O Devin não encontrou esta sessão.</b><p>O histórico está salvo no Aleph. Uma nova conversa terá outra pasta e começará sem estas mensagens.</p>${btn("fresh", "Nova conversa", "primary")}</div></section>` : read ? `<section class="spread">Histórico local · Somente leitura ${btn("p2", "Configurar Devin", "alt")}</section>` : compose(true)}</div>`;
+ ${s.active.turn === 0 && !read ? `<div class="approval"><div class="row"><span class="warn">${svg("ShieldCheck")}</span><b>Permitir que o Devin execute este comando?</b></div><p><code>bun test${fixed ? " frete" : ""}</code> <span class="muted">em</span> <code>${s.active.folder}/</code></p><div class="row">${btn("deny", "Recusar", "alt")}${btn("allow", "Permitir uma vez", "primary")}</div></div>` : s.active.turn === 1 ? '<p class="muted">Executando testes…</p>' : s.active.turn === 2 ? tool("Terminal", "Terminal", "bun test" + (fixed ? " frete" : ""), "8 testes passaram · 0 falhas") + (fixed ? "Corrigi a condição para incluir R$ 150. Os 8 testes passaram." : "Os 8 testes passaram.") : s.active.turn === 3 ? "<p>Você recusou o comando. Os testes não foram executados.</p>" : s.active.turn === 4 ? "<p>Execução interrompida.</p>" : ""}`;
+	return `<div class="window chat"><div class="row bar">${btn("p0", svg("ArrowLeft"), "", 'aria-label="Voltar à paleta"')}${svg("Orbit")}<b>Devin</b>${read ? "" : '<i class="dot"></i>'}<small class="right">${read ? "Somente leitura" : s.active.turn === 0 ? "Aguardando permissão" : s.active.turn === 1 ? "Em execução" : "a4c82bf1"}</small>${btn("p2", svg("Settings2"), "", 'aria-label="Configurações"')}</div>
+ <div class="source">${svg("Folder")} projects/${s.active.folder}<span class="right">Devin local</span>${connectionStatus()}</div>
+ <div class="transcript" id="log"><div class="bubble">${escapeText(s.active.text)}</div>${content}
+ ${s.active.follow.map((t) => `<div class="bubble" style="margin-top:16px">${escapeText(t)}</div><p class="muted">Mensagem recebida na simulação. Nenhum dado foi enviado ao Devin.</p>`).join("")}</div>
+ ${s.active.sample === 2 && s.enabled && s.auth === "ok" ? `<section><div class="part"><b>O Devin não encontrou esta sessão.</b><p>O histórico está salvo no Aleph. Uma nova conversa terá outra pasta e começará sem estas mensagens.</p>${btn("fresh", "Nova conversa", "primary")}</div></section>` : read ? `<section class="spread">Histórico local · Somente leitura ${btn("p2", "Configurar Devin", "alt")}</section>` : compose(true)}</div>`;
 }
 window.matchMedia("(max-width:760px)").addEventListener("change", (event) => {
 	if (s.sidebar === !event.matches || document.activeElement?.id === "find") return;
@@ -499,17 +521,25 @@ function render() {
 	el("scenario").innerHTML = s.page === 2 ? scenario() : "";
 	el("stage").innerHTML = [palette, chat, settings][s.page]();
 	el("hint").textContent = [
-		"Retome a primeira sessão ou consulte o histórico da terceira.",
+		"Escolha uma sessão ou escreva uma mensagem para iniciar outra conversa.",
 		"Revise o comando e escolha se deseja permitir a execução.",
 		"Use ⌘F para buscar um ajuste do Devin. Testar paleta abre uma simulação sem acessar sua conta.",
 	][s.page];
 	if (el("msg") && s.page === 0) el("msg").focus({ preventScroll: true });
-	if (el("log") && s.follow.length) el("log").scrollTop = el("log").scrollHeight;
+	if (el("log") && s.active.follow.length) el("log").scrollTop = el("log").scrollHeight;
 }
 function modal(title, body, action = "close", label = "Entendi") {
 	el("modal").innerHTML =
 		`<div class="spread"><h2>${title}</h2>${btn("close", svg("X"), "", 'aria-label="Fechar"')}</div>${body}<div class="row" style="justify-content:end">${btn(action, label, "primary")}</div>`;
 	el("modal").showModal();
+}
+function selectConversation(index) {
+	if (s.selected !== index && s.active?.turn === 1) {
+		clearTimeout(timer);
+		s.active.turn = 4;
+	}
+	s.choice = s.selected = index;
+	s.page = 1;
 }
 function act(a) {
 	if (a === "close") return el("modal").close();
@@ -527,13 +557,8 @@ function act(a) {
 	if (a === "fresh") {
 		s.page = 0;
 		s.choice = 0;
-		s.recent = 0;
 		s.server = [];
 		s.model = s.defaultModel;
-		s.turn = 0;
-		s.text = example;
-		s.reply = "";
-		s.follow = [];
 	}
 
 	if (a === "attach")
@@ -546,7 +571,7 @@ function act(a) {
 		return modal(
 			"MCP desta conversa",
 			"<p>" +
-				(s.chatServer.length ? s.chatServer.join(", ") : "Nenhum servidor selecionado.") +
+				(s.active.servers.length ? s.active.servers.join(", ") : "Nenhum servidor selecionado.") +
 				"</p><p>Para usar outros servidores, inicie uma nova conversa.</p>",
 		);
 	if (a === "resources") return selectResources();
@@ -582,47 +607,39 @@ function act(a) {
 		s.auth = s.auth === "missing" ? "login" : "ok";
 	}
 	if (a.startsWith("open")) {
-		clearTimeout(timer);
-		s.recent = s.choice = +a[4];
-		s.text = prompts[s.recent][2];
-		s.page = 1;
-		s.turn = s.recent ? 2 : 0;
-		s.reply = "";
-		s.follow = [];
-		s.chatServer = [];
-		s.chatModel = 0;
+		selectConversation(Number(a.slice(4)));
 	}
 	if (a === "send") {
 		if (!s.enabled || s.auth !== "ok") return;
 		if (s.page === 0 && s.draft.trim()) {
-			clearTimeout(timer);
-			s.text = s.draft.trim();
-			s.recent = 3;
+			const text = s.draft.trim();
+			const item = conversation(text.slice(0, 60), "conversa-" + s.nextId++, text);
+			item.servers = s.server;
+			item.model = s.model;
+			s.conversations.unshift(item);
+			s.selected++;
+			selectConversation(0);
 			s.draft = "";
-			s.turn = 0;
-			s.page = 1;
-			s.reply = "";
-			s.follow = [];
-			s.chatServer = s.server;
 			s.server = [];
-			s.chatModel = s.model;
 			s.model = s.defaultModel;
-		} else if (s.page === 1 && s.turn >= 2 && s.reply.trim()) {
-			s.follow.push(s.reply.trim());
-			s.reply = "";
+		} else if (s.page === 1 && s.active.turn >= 2 && s.active.reply.trim()) {
+			s.active.follow.push(s.active.reply.trim());
+			s.active.reply = "";
 		}
 	}
 	if (a === "allow") {
-		s.turn = 1;
+		s.active.turn = 1;
+		const pending = s.active;
 		timer = setTimeout(() => {
-			s.turn = 2;
+			if (s.active !== pending) return;
+			pending.turn = 2;
 			if (s.page === 1) render();
 		}, 2400);
 	}
-	if (a === "deny") s.turn = 3;
+	if (a === "deny") s.active.turn = 3;
 	if (a === "stop") {
 		clearTimeout(timer);
-		s.turn = 4;
+		s.active.turn = 4;
 	}
 	render();
 }
@@ -632,7 +649,8 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("input", (e) => {
 	if (e.target.id === "msg") {
-		s[s.page === 0 ? "draft" : "reply"] = e.target.value;
+		if (s.page === 0) s.draft = e.target.value;
+		else s.active.reply = e.target.value;
 		if (el("send")) el("send").disabled = !e.target.value.trim();
 	}
 });
@@ -657,12 +675,14 @@ document.addEventListener("keydown", (e) => {
 	if (e.target.id !== "msg" || e.shiftKey) return;
 	if (e.key === "Enter") {
 		e.preventDefault();
-		act(!s.page && !s.cleared && !s.draft.trim() ? "open" + s.choice : "send");
+		act(!s.page && s.conversations.length && !s.draft.trim() ? "open" + s.choice : "send");
 	}
-	if (!s.page && !s.cleared && !s.draft && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+	if (!s.page && s.conversations.length && !s.draft && ["ArrowUp", "ArrowDown"].includes(e.key)) {
 		e.preventDefault();
-		s.choice = (s.choice + (e.key === "ArrowUp" ? 2 : 1)) % 3;
+		const count = s.conversations.length;
+		s.choice = (s.choice + (e.key === "ArrowUp" ? -1 : 1) + count) % count;
 		render();
+		document.querySelector(".session.chosen")?.scrollIntoView({ block: "nearest" });
 	}
 });
 render();

@@ -326,6 +326,8 @@ button.primary:hover:not(:disabled) {
 }
 .recent {
 	min-height: 263px;
+	max-height: 263px;
+	overflow-y: auto;
 	border-top: 1px solid var(--line);
 	padding: 10px 9px 14px;
 }
@@ -335,6 +337,7 @@ button.primary:hover:not(:disabled) {
 }
 .session {
 	width: 100%;
+	overflow-wrap: anywhere;
 	justify-content: start;
 	text-align: left;
 	gap: 12px;
