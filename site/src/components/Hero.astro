@@ -20,7 +20,7 @@ const downloadLabel = latestVersion
 		<div class="relative z-10">
 			<h1>{SITE.tagline}.</h1>
 			<p class="mt-6 text-lg md:text-xl text-[var(--color-fg-muted)] leading-relaxed max-w-md text-balance">{SITE.description}</p>
-			<ul aria-label={t("Available plugins", "Plugins disponíveis")} class="mt-6 grid grid-cols-2 gap-x-5 gap-y-3 text-sm font-medium min-[465px]:flex md:grid lg:flex lg:gap-x-6">
+			<ul aria-label={t("Available plugins", "Plugins disponíveis")} class="mt-6 grid grid-cols-2 gap-x-5 gap-y-3 text-sm font-medium min-[465px]:flex flex-wrap md:grid lg:flex lg:gap-x-5">
 				{PLUGINS.map((plugin) => (
 					<li>
 						<a href={`#plugin-${plugin.id}`} class="inline-flex items-center gap-2 py-1 hover:text-[var(--color-accent)]">

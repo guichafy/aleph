@@ -220,3 +220,21 @@ ALEPH_UI_BROWSER=webkit bun test --timeout 90000 test/e2e-extensions
 ```
 
 A automação da janela nativa, o atalho global e o acesso ao índice do macOS exigem validação adicional no Mac.
+
+## Devin local por ACP
+
+O plugin é opcional em **Configurações → Plugins → Devin**. O Aleph procura `devin` pelo shell de login e pelos caminhos usuais. Para testar outro executável, defina `ALEPH_DEVIN_PATH` com o caminho absoluto. A versão verificada no macOS foi a 3000.17.16.
+
+O modo `ask` responde sem editar código. A seleção de modelo vem das opções de uma sessão ACP descartável, pois o catálogo geral inclui variantes indisponíveis na sessão. O painel MCP cadastra servidores no registro compartilhado. A paleta sempre começa com uma seleção vazia e a conversa mantém a seleção inicial. O histórico do Aleph registra a quantidade de imagens, sem duplicar o conteúdo em base64. O serviço e o CLI recebem o conteúdo enviado.
+
+Cada turno abre um processo local com `--sandbox acp --process-model in-process`, uma pasta de projeto e um perfil privado por conversa. O perfil do macOS restringe as leituras e escritas do processo e de seus filhos. O login chega por um canal temporário que é removido após abrir ou carregar a sessão e antes de enviar a mensagem. Se o login existente não puder ser separado com segurança, o painel oferece um perfil isolado. O gateway do Aleph cria rotas temporárias para a seleção MCP e descarta as rotas ao encerrar o turno.
+
+### Verificações locais sem créditos
+
+- `bun run test src/bun/devin` testa o transporte, os eventos, a autenticação, o perfil de arquivos e os erros de negociação.
+- `bun test test/integration/devin.test.ts` usa um subprocesso ACP simulado com o gerenciador real. Exercita ativação adiada, streaming, permissões temporárias, interrupção, retomada, perda de sessão, imagem, remoção de servidores e alternância com Claude e Codex ligados a serviços simulados.
+- `ALEPH_IT_DEVIN_ACP=1 bun test test/integration/devin-acp.test.ts` requer o CLI instalado. Executa sem login, restringe a rede ao loopback e comprova a conexão do servidor selecionado, a exclusão do herdado e a rejeição de credenciais inválidas. Não envia mensagens ao modelo.
+
+### Verificação opcional com a conta real
+
+Com autorização para consumir créditos, execute `ALEPH_IT_DEVIN_LIVE=1 bun test/integration/helpers/devin-live.ts`. O teste usa o login do CLI, uma pasta vazia e nenhum servidor MCP. Envia um marcador aleatório, recusa pedidos de ferramenta, confere a resposta persistida e reabre a sessão em outro processo. O diretório de teste é removido no fim. Para verificar também a memória da conversa com uma segunda mensagem faturável, acrescente `ALEPH_IT_DEVIN_MEMORY=1`. A suíte padrão não executa esses prompts.

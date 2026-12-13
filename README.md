@@ -4,7 +4,7 @@
 
 **One point of access to your Mac.**
 
-Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 4 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
+Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 5 built-in plugins, including an embedded chat window for Claude Code, OpenAI Codex and Devin.
 
 > When updating Aleph, quit the previous version before opening the new one. Your settings, conversations and Keychain credentials carry over.
 
@@ -21,6 +21,8 @@ Requirements: macOS 14+ on Apple Silicon (arm64).
 3. Press `⌘+Shift+Space`. The icon lives in the menu bar (there is no Dock icon).
 
 In **Configurações → Claude Code → Preferências**, install the Claude Code CLI (`claude`) and sign in to Claude or configure an AWS Bedrock profile. The Codex plugin (off by default, enable it in **Configurações → Plugins**) needs the Codex CLI (`codex`) installed and signed in with ChatGPT or an API key; its settings can install it and open the login as well.
+
+Devin is optional. Install the Devin CLI, run `devin auth login` and enable **Configurações → Plugins → Devin**. Use **Devin → Preferências → Verificar** to check the ACP connection. The local CLI sends messages to the Devin service. Your plan may incur usage charges.
 
 ## Quick start (development)
 
@@ -40,6 +42,7 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 | **GitHub** | Search repositories, code, issues and users. Preview and clone projects or open them in VS Code. Includes custom filters, a qualifier builder and team repositories. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. The Codex sandbox limits writes to the conversation workspace and offers a read-only mode. Opt-in. |
+| **Devin** | Chat over ACP in `ask` mode without editing code. The folder and connection stay visible. Choose MCP servers before the first message. The selection stays fixed on resume. |
 
 ### Settings
 
@@ -65,7 +68,7 @@ Claude and Codex use a compact AI Elements composer with one **Configurar** butt
 
 In **Configurações → Claude Code or Codex**, manage dedicated **Skills / Extensões / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
 
-MCP registration is shared by both agents and supports stdio and HTTP, masked Keychain credentials, explicit save and browser OAuth with refresh. Configured means available to select; it does not mean connected or tested. Codex may execute selected MCP tools without per-call confirmation. Claude retains its tool approval gate. Both retain the conversation workspace boundary. Executable hooks and dynamic commands read a protected backend package snapshot; writes belong in `PLUGIN_DATA`, inside the conversation.
+MCP registration is shared by all three agents and supports stdio and HTTP, masked Keychain credentials, explicit save and browser OAuth with refresh. Configured means available to select; it does not mean connected or tested. Codex may execute selected MCP tools without per-call confirmation. Claude retains its tool approval gate. Both retain the conversation workspace boundary. Executable hooks and dynamic commands read a protected backend package snapshot; writes belong in `PLUGIN_DATA`, inside the conversation.
 
 Under **Configurações → Geral → Aparência**, choose **Sistema**, **Claro** or **Escuro** for the palette and settings. Chat always follows the macOS appearance. The palette uses native Liquid Glass on macOS 26+ and vibrancy fallback, respecting reduced transparency, contrast and motion preferences.
 
@@ -148,9 +151,9 @@ Don't see your tool? Build a plugin and open a PR.
 
 | Process / view | Path | Role |
 |----------------|------|------|
-| **Main (Bun)** | `src/bun/` | System tray, windows, native FFI, global hotkey, agent session manager (Claude and Codex), proxy-aware fetch. |
+| **Main (Bun)** | `src/bun/` | System tray, windows, native FFI, global hotkey, agent session manager (Claude, Codex and Devin), proxy-aware fetch. |
 | **Palette renderer** | `src/mainview/` | React command palette in a hidden BrowserWindow toggled by `⌘+Shift+Space`. |
-| **Chat renderer** | `src/chatview/` | Separate React app for the agent chat window (Claude or Codex), created on first open. |
+| **Chat renderer** | `src/chatview/` | Separate React app for the agent chat window (Claude, Codex or Devin), created on first open. |
 
 ```
                        ┌───────────────────┐
@@ -159,7 +162,7 @@ Don't see your tool? Build a plugin and open a PR.
 ┌──────────────┐       └───────────────────┘
 │  Main (Bun)   │
 │  tray, FFI,   │       ┌───────────────────┐
-│  Claude/Codex │  RPC  │  Chat (React)     │
+│  Agents       │  RPC  │  Chat (React)     │
 │  proxy, RPC   ├─────► │  AI Elements      │
 └──────────────┘       └───────────────────┘
 ```

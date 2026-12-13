@@ -94,6 +94,14 @@ function createContent(pt: boolean) {
 				"Ative o Codex em Configurações → Plugins para usar o agente da OpenAI no chat.",
 			),
 		},
+		{
+			id: "devin",
+			name: "Devin",
+			description: t(
+				"Ask questions using the local Devin CLI and choose MCP servers for each conversation.",
+				"Faça perguntas pelo Devin CLI local e escolha servidores MCP por conversa.",
+			),
+		},
 	] as const;
 
 	const USE_CASES: readonly UseCase[] = [
@@ -136,14 +144,14 @@ function createContent(pt: boolean) {
 		{
 			title: t("For developers", "Para quem programa"),
 			body: t(
-				"Search GitHub with saved filters and chat with Claude Code or Codex in isolated workspaces. Connect MCP servers, use Bedrock and inspect context usage.",
-				"Além do básico, um plugin de busca no GitHub com filtros salvos e uma janela de agentes (Claude Code ou Codex) com sessões isoladas, MCP servers, suporte a Bedrock e o detalhamento da janela de contexto.",
+				"Search GitHub with saved filters and chat with Claude Code, Codex or Devin in isolated workspaces. Connect MCP servers, use Bedrock and inspect context usage.",
+				"Além do básico, um plugin de busca no GitHub com filtros salvos e uma janela de agentes (Claude Code, Codex ou Devin) com sessões isoladas, MCP servers, suporte a Bedrock e o detalhamento da janela de contexto.",
 			),
 			examples: [
 				t("Search repositories", "Buscar repositórios"),
 				t(
-					"Resume Claude Code and Codex sessions",
-					"Sessões do Claude Code e do Codex",
+					"Resume Claude Code, Codex and Devin sessions",
+					"Sessões do Claude Code, Codex e Devin",
 				),
 			],
 		},
@@ -208,8 +216,8 @@ function createContent(pt: boolean) {
 		{
 			q: t("How much does it cost?", "Quanto custa?"),
 			a: t(
-				"Aleph is free. Claude and Codex usage may cost extra depending on your plan.",
-				"O Aleph é gratuito. Claude e Codex podem ter custos de uso conforme o plano da sua conta.",
+				"Aleph is free. Claude, Codex and Devin usage may cost extra depending on your plan.",
+				"O Aleph é gratuito. Claude, Codex e Devin podem ter custos de uso conforme o plano da sua conta.",
 			),
 		},
 		{
