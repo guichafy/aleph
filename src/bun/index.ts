@@ -295,8 +295,7 @@ mainWindow.on("focus", () => {
 initAnalytics(bootSettings.analytics);
 trackEvent("app_launched", { version: "1.2.0" });
 
-// Native template tint follows the menu bar appearance. The source artwork
-// has balanced transparent margins: a 22 pt canvas gives an ~18 pt glyph.
+// Keep the template at 22 pt so the menu bar arc renders with a 2 pt stroke.
 const trayIconPath = join(import.meta.dir, "..", "native", "tray-icon.png");
 const tray = new Tray({
 	title: "",
