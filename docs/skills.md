@@ -2,7 +2,7 @@
 
 Selecione **Claude** ou **Codex** na paleta. O composer prepara modelo e recursos antes de criar a conversa. **Enter** inicia; **Shift+Enter** insere uma linha. O modelo vale para a sessão, sem mudar o padrão do agente. As sessões recentes continuam abaixo do composer.
 
-Na busca, **Tab** e **Shift+Tab** percorrem os modos na ordem normal e inversa, incluindo Claude, Codex e Settings. Uma vez iniciado por Tab, o ciclo continua entre esses modos; ao acessar o composer diretamente, Tab segue pelos seus controles. **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de modo a partir de qualquer controle da paleta. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
+Na busca, **Tab** e **Shift+Tab** percorrem os modos na ordem normal e inversa, incluindo Claude, Codex e Configurações. Uma vez iniciado por Tab, o ciclo continua entre esses modos; ao acessar o composer diretamente, Tab segue pelos seus controles. **←/→** troca a aba de plugin focada; **Home/End** alcança os extremos da barra. **Ctrl+Tab/Ctrl+Shift+Tab** troca de modo a partir de qualquer controle da paleta. **↑/↓** navega resultados/opções; no texto do composer continua editando a mensagem. Seletores abertos mantêm foco e teclas nas opções. Digite `/` para descobrir comandos selecionados; setas, Enter ou Tab inserem o comando, Escape fecha a lista.
 
 ## Seleção da conversa
 
@@ -18,7 +18,7 @@ Uma conversa nova congela IDs, revisões e configurações MCP selecionadas. Mud
 
 ## Biblioteca e marketplace
 
-Abra **Configurações → Plugins do aplicativo → Claude Code ou Codex**. Cada agente oferece **Geral**, **Skills**, **Plugins** e **MCP**. Skills e Plugins têm biblioteca e marketplace próprios; MCP tem servidores configurados e descoberta de componentes MCP nos catálogos GitHub existentes.
+Abra **Configurações → Claude Code ou Codex**. Cada agente oferece **Preferências**, **Skills**, **Extensões**, **MCP** e **Sessões**. Skills e Extensões têm biblioteca e marketplace próprios; MCP tem servidores configurados e descoberta de componentes MCP nos catálogos GitHub existentes.
 
 - **Skills**: locais/integradas/importadas, Skills de pacotes, busca, padrões e importação do GitHub. O marketplace prioriza `anthropics/skills`.
 - **Plugins**: instalação, componentes, compatibilidade, padrões e autorização dos hooks da revisão exata. Plugins nativos exportáveis podem ser importados como snapshots, sem instalação global.
