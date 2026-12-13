@@ -1,19 +1,15 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
-  # Release dispatches CI on its generated branch with GITHUB_TOKEN.
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   lint:
@@ -43,14 +39,12 @@ jobs:
           node-version-file: .node-version
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun run build:native
       - name: Verify native material contract
         run: |
           clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/aleph-material-smoke"
           "$RUNNER_TEMP/aleph-material-smoke"
           clang -DALEPH_FORCE_VIBRANCY=1 -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/aleph-vibrancy-smoke"
           "$RUNNER_TEMP/aleph-vibrancy-smoke"
-      - run: bun run build:vite
       - run: bun run test:coverage
       # Agent integration tests (local mode): real SDKs and CLIs for Claude
       # and Codex against local mocks of their APIs. No network, no sign-in.
@@ -88,6 +82,7 @@ jobs:
           swiftc --version
           swift --version
 
+      # This compiles the native overlay and both Vite views once per PR run.
       - name: Build dev .app bundle
         run: bun run build:dev-bundle
 

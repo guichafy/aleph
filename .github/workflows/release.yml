@@ -9,7 +9,6 @@ on:
 # this one finishes (workflow_run), so gh-pages has a single publisher.
 
 permissions:
-  actions: write # dispatch CI for the version PR
   contents: write
   issues: write
   pull-requests: write
@@ -39,65 +38,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Configure git identity
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
       - name: Run semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bunx semantic-release
-
-      - name: Detect new release
-        id: release
-        run: |
-          if compgen -G "aleph-*-macos-arm64.zip" > /dev/null; then
-            VERSION=$(jq -r .version package.json)
-            {
-              echo "version=$VERSION"
-              echo "published=true"
-            } >> "$GITHUB_OUTPUT"
-            echo "Detected release: v${VERSION}"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "No release produced this run."
-          fi
-
-      # The mirror goes live when the Site workflow (triggered by the end of
-      # this run) publishes it, a few minutes from now.
-      - name: Annotate release with Pages mirror link
-        if: steps.release.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${{ steps.release.outputs.version }}"
-          OWNER=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
-          URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}/v${VERSION}/${{ steps.release.outputs.zip }}"
-          gh release view "v${VERSION}" --json body -q .body > /tmp/body.md
-          {
-            printf '**Download direto (mirror GitHub Pages):** %s\n\n---\n\n' "$URL"
-            cat /tmp/body.md
-          } > /tmp/new-body.md
-          gh release edit "v${VERSION}" --notes-file /tmp/new-body.md
-
-      # Keep the tag on the source commit. Only the maintainer merges the
-      # generated files into main, through the same required checks as any PR.
-      - name: Open version and changelog pull request
-        if: steps.release.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          set -euo pipefail
-          BRANCH="release/v$VERSION"
-          TITLE="chore(release): $VERSION"
-          git add -- package.json electrobun.config.ts CHANGELOG.md
-          git commit -m "$TITLE" -- package.json electrobun.config.ts CHANGELOG.md
-          git push origin "HEAD:refs/heads/$BRANCH"
-          gh pr create --base main --head "$BRANCH" --title "$TITLE" \
-            --body "Sync the version and changelog for [v$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION). Merge manually after CI passes."
-
-          # A pull_request run opened by GITHUB_TOKEN can wait for approval.
-          # Dispatch the same checks explicitly on the generated commit.
-          gh workflow run ci.yml --ref "$BRANCH"
