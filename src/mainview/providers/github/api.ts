@@ -1,9 +1,10 @@
 import { rpc } from "../rpc";
-import type { SearchResult } from "../types";
+import type { ResultAction, SearchResult } from "../types";
 import { toSearchResult } from "./renderers";
 import type { GitHubSubType } from "./types";
 
 export interface GitHubSearchOptions {
+	reviewActions?: (title: string, url: string) => ResultAction[];
 	onCacheStatus?: (cached: boolean) => void;
 }
 
@@ -28,7 +29,16 @@ export async function githubSearch(
 					: `(${Math.round(performance.now() - started)}ms)`
 			}`,
 		);
-		return response.items.map(toSearchResult);
+		return response.items.map((item) => {
+			const result = toSearchResult(item);
+			if (item.kind === "issue" && item.isPR && options?.reviewActions) {
+				result.actions = [
+					...(result.actions ?? []),
+					...options.reviewActions(result.title, item.url),
+				];
+			}
+			return result;
+		});
 	} catch (err) {
 		if (err instanceof DOMException && err.name === "AbortError") throw err;
 		console.error(

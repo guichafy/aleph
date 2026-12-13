@@ -243,4 +243,30 @@ describe("Aleph Screenshots", () => {
 		);
 		expect(apps.missing).toEqual([]);
 	});
+
+	it("Configurações: abre a visão de plugins e o painel de busca local", async () => {
+		const tab = await driver.$(
+			'//*[@label="Configurações" or @title="Configurações"]',
+		);
+		await clickPaletteElement(tab);
+		const overview = await waitForResults(
+			driver,
+			["Ordem na paleta", "Testar paleta"],
+			Timing.RESULTS_WAIT,
+			Timing.RESULTS_POLL,
+		);
+		expect(overview.missing, overview.source.slice(0, 1800)).toEqual([]);
+		await saveScreenshot(driver, "settings-plugins.png");
+		const local = await driver.$(
+			'//*[@label="Configurar Busca local" or @title="Configurar Busca local"]',
+		);
+		await clickPaletteElement(local);
+		const sources = await waitForResults(
+			driver,
+			["Favoritos do Chrome", "Calculadora"],
+			Timing.RESULTS_WAIT,
+			Timing.RESULTS_POLL,
+		);
+		expect(sources.missing, sources.source.slice(0, 1800)).toEqual([]);
+	});
 });

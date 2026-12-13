@@ -25,3 +25,54 @@
 	outline: 2px solid var(--ring);
 	outline-offset: 3px;
 }
+
+.settings-resources .resource-scroll {
+	border-radius: 0.8rem;
+	border: 1px solid var(--border);
+	padding: 0.75rem 1rem;
+	background-color: color-mix(in srgb, var(--card) 75%, transparent);
+}
+.settings-resources .resource-tabs [aria-selected="true"] {
+	background: var(--card);
+	box-shadow: 0 1px 4px rgba(16, 16, 40, 0.1);
+}
+.settings-resources .resource-row > label {
+	align-items: center;
+	flex-direction: row-reverse;
+}
+.settings-resources .resource-row > label > input {
+	appearance: none;
+	cursor: pointer;
+	height: 1.3rem;
+	width: 2.15rem;
+	border-radius: 100px;
+	background-color: color-mix(
+		in srgb,
+		var(--muted-foreground) 50%,
+		transparent
+	);
+	margin: 0;
+	padding: 2px;
+}
+.settings-resources .resource-row > label > input::before {
+	content: "";
+	display: block;
+	background: white;
+	width: 1.05rem;
+	height: 1.05rem;
+	border-radius: 50%;
+	box-shadow: 0 1px 3px #0002;
+}
+.settings-resources .resource-row > label > input:checked {
+	background-color: var(--primary);
+}
+.settings-resources .resource-row > label > input:checked::before {
+	margin-left: auto;
+}
+.settings-resources .resource-row > label > input:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.settings-resources .resource-row > .pl-7 {
+	padding-left: 0;
+}

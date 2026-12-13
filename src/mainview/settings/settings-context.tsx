@@ -7,6 +7,16 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { RepositorySettings } from "@/shared/github-rpc";
+import {
+	DEFAULT_HOTKEY,
+	DEFAULT_LOCAL_SETTINGS,
+	HOTKEYS,
+	type HotkeyStatus,
+	isHotkey,
+	type LocalSettings,
+	type PaletteHotkey,
+} from "@/shared/local-settings";
 import { DEFAULT_ENABLED_ORDER, KNOWN_PLUGIN_IDS } from "../providers/registry";
 import {
 	type AnalyticsSettings,
@@ -40,6 +50,16 @@ export interface TestProxyResult {
 }
 
 interface SettingsContextValue {
+	settingsSaveError: string | null;
+	retrySaveSettings: () => void;
+	localSettings: LocalSettings;
+	updateLocalSettings: (patch: Partial<LocalSettings>) => void;
+	repositorySettings: RepositorySettings;
+	updateRepositorySettings: (next: RepositorySettings) => void;
+	updateClaudeSettings: (patch: Partial<ClaudeSettings>) => void;
+	hotkey: string;
+	hotkeyStatus: HotkeyStatus;
+	updateHotkey: (key: PaletteHotkey) => Promise<void>;
 	settings: Settings | null;
 	enabledOrder: string[];
 	updateEnabledOrder: (next: string[]) => void;
@@ -68,6 +88,7 @@ const SAVE_DEBOUNCE_MS = 150;
 const MIN_ACTIVE = 1;
 const MAX_ACTIVE = 4;
 
+const DEFAULT_REPOSITORIES: RepositorySettings = {};
 const DEFAULT_GITHUB = {
 	customFilters: [] as CustomFilter[],
 	hasToken: false,
@@ -147,7 +168,53 @@ function fallbackSettings(
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
 	const [settings, setSettings] = useState<Settings | null>(null);
+	const [settingsSaveError, setSettingsSaveError] = useState<string | null>(
+		null,
+	);
+	// Event handlers can run back-to-back before the next React render. Keep
+	// a single current snapshot for patches, retries and proxy completions.
+	const snapshot = useRef<Settings | null>(null);
+	const publish = useCallback((next: Settings) => {
+		snapshot.current = next;
+		setSettings(next);
+	}, []);
+	const saveRevision = useRef(0);
+	const proxyRevision = useRef(0);
+	const queue = useRef(Promise.resolve());
+	const enqueue = useCallback(<T,>(task: () => Promise<T>) => {
+		const result = queue.current.then(task);
+		queue.current = result.then(
+			() => {},
+			() => {},
+		);
+		return result;
+	}, []);
 	const [isOpen, setIsOpen] = useState(false);
+	const [hotkeyStatus, setHotkeyStatus] = useState<HotkeyStatus>({
+		key: DEFAULT_HOTKEY,
+		available: true,
+	});
+	const hotkeyRequest = useRef(0);
+	useEffect(() => {
+		const rev = ++hotkeyRequest.current;
+		rpc.request
+			.getPaletteHotkey?.()
+			.then((status) => {
+				if (rev === hotkeyRequest.current && isHotkey(status?.key))
+					setHotkeyStatus(status);
+			})
+			.catch(() => {});
+		return () => {
+			hotkeyRequest.current++;
+		};
+	}, []);
+	const updateHotkey = useCallback(async (key: PaletteHotkey) => {
+		const rev = ++hotkeyRequest.current;
+		const status = await rpc.request.setPaletteHotkey({ key });
+		if (rev === hotkeyRequest.current && isHotkey(status?.key))
+			setHotkeyStatus(status);
+		if (status.error) throw new Error(status.error);
+	}, []);
 	const [initialSection, setInitialSection] = useState<SettingsSection | null>(
 		null,
 	);
@@ -158,17 +225,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 		rpc.request
 			.loadSettings()
 			.then((loaded) => {
-				if (!cancelled) setSettings(normalizeSettings(loaded));
+				if (!cancelled && !snapshot.current) publish(normalizeSettings(loaded));
 			})
 			.catch(() => {
-				if (!cancelled) {
-					setSettings(fallbackSettings());
+				if (!cancelled && !snapshot.current) {
+					publish(fallbackSettings());
 				}
 			});
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [publish]);
 
 	useEffect(() => {
 		setOpenPreferencesHandler((args) => {
@@ -178,127 +245,143 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 		return () => setOpenPreferencesHandler(null);
 	}, []);
 
-	const scheduleSave = useCallback((next: Settings) => {
+	const retrySaveSettings = useCallback(() => {
 		if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-		saveTimerRef.current = setTimeout(() => {
-			rpc.request.saveSettings(next).catch(() => {});
-		}, SAVE_DEBOUNCE_MS);
-	}, []);
-
-	const updateEnabledOrder = useCallback(
-		(next: string[]) => {
-			const clean = sanitizeOrder(next);
-			setSettings((prev) => {
-				const base = prev ?? fallbackSettings(clean);
-				const updated: Settings = {
-					...base,
-					plugins: { ...base.plugins, enabledOrder: clean },
-				};
-				scheduleSave(updated);
-				return updated;
-			});
+		const revision = ++saveRevision.current;
+		void enqueue(async () => {
+			if (revision !== saveRevision.current || !snapshot.current) return;
+			const saved = await rpc.request
+				.saveSettings(snapshot.current)
+				.catch(() => false);
+			if (revision === saveRevision.current)
+				setSettingsSaveError(
+					saved ? null : "Não foi possível salvar os ajustes neste Mac.",
+				);
+		});
+	}, [enqueue]);
+	const updateSection = useCallback(
+		(change: (base: Settings) => Partial<Settings>) => {
+			const base = snapshot.current ?? fallbackSettings();
+			publish({ ...base, ...change(base) });
+			saveRevision.current++;
+			if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+			saveTimerRef.current = setTimeout(retrySaveSettings, SAVE_DEBOUNCE_MS);
 		},
-		[scheduleSave],
+		[publish, retrySaveSettings],
+	);
+	const updateEnabledOrder = useCallback(
+		(order: string[]) =>
+			updateSection((base) => ({
+				plugins: { ...base.plugins, enabledOrder: sanitizeOrder(order) },
+			})),
+		[updateSection],
+	);
+	const updateLocalSettings = useCallback(
+		(patch: Partial<LocalSettings>) =>
+			updateSection((base) => ({
+				local: { ...(base.local ?? DEFAULT_LOCAL_SETTINGS), ...patch },
+			})),
+		[updateSection],
+	);
+	const updateRepositorySettings = useCallback(
+		(repositories: RepositorySettings) =>
+			updateSection((base) => ({ github: { ...base.github, repositories } })),
+		[updateSection],
+	);
+	const updateClaudeSettings = useCallback(
+		(patch: Partial<ClaudeSettings>) =>
+			updateSection((base) => ({
+				claude: { ...(base.claude ?? DEFAULT_CLAUDE), ...patch },
+			})),
+		[updateSection],
 	);
 
 	const updateCustomFilters = useCallback(
-		(next: CustomFilter[]) => {
-			setSettings((prev) => {
-				const base = prev ?? fallbackSettings();
-				const updated: Settings = {
-					...base,
-					github: { ...base.github, customFilters: next },
-				};
-				scheduleSave(updated);
-				return updated;
-			});
-		},
-		[scheduleSave],
+		(customFilters: CustomFilter[]) =>
+			updateSection((base) => ({ github: { ...base.github, customFilters } })),
+		[updateSection],
 	);
-
 	const updateAnalyticsConsent = useCallback(
 		(consentGiven: boolean) => {
-			setSettings((prev) => {
-				const base = prev ?? fallbackSettings();
-				const updated: Settings = {
-					...base,
-					analytics: { ...base.analytics, consentGiven },
-				};
-				scheduleSave(updated);
-				rpc.request.setAnalyticsConsent({ consentGiven }).catch(() => {});
-				return updated;
-			});
+			updateSection((base) => ({
+				analytics: { ...base.analytics, consentGiven },
+			}));
+			rpc.request.setAnalyticsConsent({ consentGiven }).catch(() => {});
 		},
-		[scheduleSave],
+		[updateSection],
 	);
-
 	const updateCodexSettings = useCallback(
-		(patch: Partial<CodexSettings>) => {
-			setSettings((prev) => {
-				const base = prev ?? fallbackSettings();
-				const updated: Settings = {
-					...base,
-					codex: { ...(base.codex ?? DEFAULT_CODEX), ...patch },
-				};
-				scheduleSave(updated);
-				return updated;
-			});
-		},
-		[scheduleSave],
+		(patch: Partial<CodexSettings>) =>
+			updateSection((base) => ({
+				codex: { ...(base.codex ?? DEFAULT_CODEX), ...patch },
+			})),
+		[updateSection],
 	);
-
 	const updateProxyMode = useCallback(
 		(mode: ProxyMode) => {
-			setSettings((prev) => {
-				const base = prev ?? fallbackSettings();
-				const updated: Settings = {
-					...base,
-					proxy: { ...base.proxy, mode },
-				};
-				scheduleSave(updated);
-				return updated;
+			proxyRevision.current++;
+			updateSection((base) => ({ proxy: { ...base.proxy, mode } }));
+		},
+		[updateSection],
+	);
+
+	// Merge only the proxy after a Keychain operation. Other changes made
+	// while it was pending (including a newer mode choice) must survive.
+	const mergeProxy = useCallback(
+		(proxy: ProxySettings, revision: number) => {
+			const base = snapshot.current ?? fallbackSettings();
+			publish({
+				...base,
+				proxy:
+					proxyRevision.current === revision
+						? proxy
+						: { ...proxy, mode: base.proxy.mode },
 			});
 		},
-		[scheduleSave],
+		[publish],
 	);
 
 	const saveManualProxy = useCallback(
-		async (draft: ManualProxyDraft & { changePassword: boolean }) => {
-			const noProxy = draft.noProxy
-				.split(/\r?\n|,/)
-				.map((s) => s.trim())
-				.filter((s) => s.length > 0);
-			const result = await rpc.request.saveManualProxy({
-				protocol: draft.protocol,
-				host: draft.host.trim(),
-				port: draft.port,
-				username: draft.username.trim() || undefined,
-				// Apenas envia password quando o usuário explicitamente quer alterar.
-				password: draft.changePassword ? draft.password : undefined,
-				noProxy,
-			});
-			if (result.ok) {
-				try {
-					const loaded = await rpc.request.loadSettings();
-					setSettings(loaded);
-				} catch {
-					/* mantém estado atual — UI reflete tentativa */
+		(draft: ManualProxyDraft & { changePassword: boolean }) => {
+			const revision = ++proxyRevision.current;
+			return enqueue(async () => {
+				const noProxy = draft.noProxy
+					.split(/\r?\n|,/)
+					.map((s) => s.trim())
+					.filter((s) => s.length > 0);
+				const result = await rpc.request.saveManualProxy({
+					protocol: draft.protocol,
+					host: draft.host.trim(),
+					port: draft.port,
+					username: draft.username.trim() || undefined,
+					// Apenas envia password quando o usuário explicitamente quer alterar.
+					password: draft.changePassword ? draft.password : undefined,
+					noProxy,
+				});
+				if (result.ok) {
+					const loaded = await rpc.request.loadSettings().catch(() => null);
+					mergeProxy(
+						loaded?.proxy ?? { ...snapshot.current?.proxy, mode: "manual" },
+						revision,
+					);
 				}
-			}
-			return result;
+				return result;
+			}).catch(() => ({
+				ok: false,
+				error: "Não foi possível salvar o proxy.",
+			}));
 		},
-		[],
+		[enqueue, mergeProxy],
 	);
 
-	const clearManualProxy = useCallback(async () => {
-		await rpc.request.clearManualProxy();
-		try {
-			const loaded = await rpc.request.loadSettings();
-			setSettings(loaded);
-		} catch {
-			/* noop */
-		}
-	}, []);
+	const clearManualProxy = useCallback(() => {
+		const revision = ++proxyRevision.current;
+		return enqueue(async () => {
+			if (!(await rpc.request.clearManualProxy()))
+				throw new Error("Não foi possível remover o proxy.");
+			mergeProxy({ mode: "auto" }, revision);
+		});
+	}, [enqueue, mergeProxy]);
 
 	const testProxyConnection =
 		useCallback(async (): Promise<TestProxyResult> => {
@@ -332,6 +415,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 		<SettingsContext.Provider
 			value={{
 				settings,
+				settingsSaveError,
+				retrySaveSettings,
+				updateClaudeSettings,
+				localSettings: settings?.local ?? DEFAULT_LOCAL_SETTINGS,
+				updateLocalSettings,
+				repositorySettings:
+					settings?.github.repositories ?? DEFAULT_REPOSITORIES,
+				updateRepositorySettings,
+				hotkey: HOTKEYS[hotkeyStatus.key].label,
+				hotkeyStatus,
+				updateHotkey,
 				enabledOrder,
 				updateEnabledOrder,
 				customFilters,

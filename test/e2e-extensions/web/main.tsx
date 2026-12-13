@@ -13,7 +13,10 @@ function Harness() {
 	const [value, setValue] = useState("");
 	const composer = location.search.includes("composer");
 	useEffect(() => {
-		if (!composer) openDialog("extensions");
+		if (!composer)
+			openDialog(
+				location.search.includes("settings") ? "plugins" : "extensions",
+			);
 	}, [openDialog, composer]);
 	return composer ? (
 		<div className="mx-auto mt-12 max-w-[760px]">
@@ -25,7 +28,7 @@ function Harness() {
 			/>
 		</div>
 	) : (
-		<SettingsDialog />
+		<SettingsDialog onTryPalette={() => {}} />
 	);
 }
 createRoot(document.getElementById("root")!).render(

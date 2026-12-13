@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { configureResourceRpc } from "@/components/agents/resource-rpc";
 import { Button } from "@/components/ui/button";
 import type { AgentKind } from "@/shared/agent-protocol";
@@ -29,32 +29,33 @@ function ScopedAgentResourcePreferences({
 	configureResourceRpc(rpc);
 	const { library, refresh } = useResourceLibrary(agent);
 	const [choices, setChoices] = useState<ExtensionChoices>(emptyChoices);
-	const initialized = useRef<string | null>(null);
+	const [initialized, setInitialized] = useState(false);
+	const [saving, setSaving] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
-		if (library.loading || library.error || initialized.current === agent)
-			return;
-		initialized.current = agent;
+		if (library.loading || library.error || initialized) return;
+		setInitialized(true);
 		setChoices(defaultChoices(agent, library));
-	}, [agent, library]);
+	}, [agent, library, initialized]);
 	async function save() {
-		setBusy(true);
+		setSaving(true);
 		setMessage(null);
 		setError(null);
 		try {
-			await rpc.request.agentExtensionSetDefaults({ agent, ...choices });
+			if (!(await rpc.request.agentExtensionSetDefaults({ agent, ...choices })))
+				throw new Error("Não foi possível salvar o padrão. Tente novamente.");
 			setMessage("Padrão salvo para novas conversas.");
 		} catch (e) {
 			setError(errorText(e));
 		} finally {
-			setBusy(false);
+			setSaving(false);
 		}
 	}
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
-			<header className="mb-4 shrink-0">
+		<div className="settings-resources flex min-h-0 flex-1 flex-col">
+			<header className="sr-only">
 				<h2 className="text-lg font-semibold">
 					{resourceLabels[page]} do {agent === "claude" ? "Claude" : "Codex"}
 				</h2>
@@ -62,36 +63,50 @@ function ScopedAgentResourcePreferences({
 					Configure os recursos disponíveis e o padrão de novas conversas.
 				</p>
 			</header>
-			<ResourceWorkspace
-				key={page}
-				agent={agent}
-				page={page}
-				library={library}
-				choices={choices}
-				onChange={(c) => {
-					setChoices(c);
-					setMessage(null);
-				}}
-				onRefresh={refresh}
-				onBusyChange={setBusy}
-			/>
-			<footer className="mt-3 shrink-0 border-t pt-3">
-				{error && (
-					<p role="alert" className="mb-2 text-sm text-destructive">
-						{error}
-					</p>
-				)}
-				{message && (
-					<p role="status" className="mb-2 text-sm text-muted-foreground">
-						{message}
-					</p>
-				)}
+			<div className="flex min-h-0 flex-1 flex-col" inert={saving}>
+				<ResourceWorkspace
+					preferences
+					key={page}
+					agent={agent}
+					page={page}
+					library={library}
+					choices={choices}
+					onChange={(c) => {
+						setChoices(c);
+						setError(null);
+						setMessage(null);
+					}}
+					onRefresh={refresh}
+					onBusyChange={setBusy}
+				/>
+			</div>
+			<footer className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t pt-3">
+				<div className="min-w-0 flex-[1_1_14rem]">
+					{!error && !message && (
+						<p className="text-xs leading-relaxed text-muted-foreground">
+							Biblioteca compartilhada. Salvar altera apenas o padrão de novas
+							conversas do {agent === "claude" ? "Claude Code" : "Codex"}.
+						</p>
+					)}
+					{error && (
+						<p role="alert" className="mb-2 text-sm text-destructive">
+							{error}
+						</p>
+					)}
+					{message && (
+						<p role="status" className="mb-2 text-sm text-muted-foreground">
+							{message}
+						</p>
+					)}
+				</div>
 				<Button
 					size="sm"
-					disabled={busy || library.loading || !!library.error}
+					disabled={
+						!initialized || saving || busy || library.loading || !!library.error
+					}
 					onClick={() => void save()}
 				>
-					Usar seleção como padrão
+					{saving ? "Salvando…" : "Usar seleção como padrão"}
 				</Button>
 			</footer>
 		</div>

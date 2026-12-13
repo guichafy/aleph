@@ -4,7 +4,7 @@ import "./index.css";
 import { subscribeSystemAppearance } from "@/lib/system-appearance";
 import App from "./App";
 
-const cleanupAppearance = subscribeSystemAppearance();
+const cleanupAppearance = subscribeSystemAppearance(true);
 if (import.meta.hot) import.meta.hot.dispose(cleanupAppearance);
 
 createRoot(document.getElementById("root")!).render(

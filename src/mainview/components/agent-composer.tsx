@@ -26,7 +26,17 @@ import { rpc } from "../providers/rpc";
 import { usePackageReview } from "../settings/agent-resources/use-resource-library";
 import { useSettings } from "../settings/settings-context";
 
+export interface AgentDraftOptions {
+	modelOverride: string | null;
+	defaults: string;
+	choices: ExtensionChoices;
+}
+
 interface AgentComposerProps {
+	pending?: boolean;
+	onPendingChange?: (pending: boolean) => void;
+	initialOptions?: AgentDraftOptions;
+	onOptionsChange?: (options: AgentDraftOptions) => void;
 	agent: AgentKind;
 	value: string;
 	onChange: (value: string) => void;
@@ -40,12 +50,18 @@ export function AgentComposer({
 	onChange,
 	onCreated,
 	onConfigurationOpenChange,
+	initialOptions,
+	pending,
+	onPendingChange,
+	onOptionsChange,
 }: AgentComposerProps) {
 	configureResourceRpc(rpc);
 	const { settings, codexSettings, isOpen } = useSettings();
 	const wasSettingsOpen = useRef(isOpen);
-	const defaultSignature = useRef("");
-	const [modelOverride, setModelOverride] = useState<string | null>(null);
+	const defaultSignature = useRef(initialOptions?.defaults ?? "");
+	const [modelOverride, setModelOverride] = useState<string | null>(
+		initialOptions?.modelOverride ?? null,
+	);
 	const model =
 		modelOverride ??
 		(agent === "codex" ? codexSettings.model : settings?.claude.model);
@@ -53,13 +69,15 @@ export function AgentComposer({
 	const [modelError, setModelError] = useState<string | null>(null);
 	const [modelAttempt, setModelAttempt] = useState(0);
 	const [skills, setSkills] = useState<SkillSummary[]>([]);
-	const [selected, setSelected] = useState<string[]>([]);
+	const [selected, setSelected] = useState<string[]>(
+		initialOptions?.choices.skillIds ?? [],
+	);
 	const [inventory, setInventory] = useState<ExtensionInventory | null>(null);
 	const [servers, setServers] = useState<McpServerSummary[]>([]);
 	const [extra, setExtra] = useState<Omit<ExtensionChoices, "skillIds">>({
-		extensionSelections: [],
-		builtinCommandNames: [],
-		mcpServerIds: [],
+		extensionSelections: initialOptions?.choices.extensionSelections ?? [],
+		builtinCommandNames: initialOptions?.choices.builtinCommandNames ?? [],
+		mcpServerIds: initialOptions?.choices.mcpServerIds ?? [],
 	});
 	const [selectionError, setSelectionError] = useState<string | null>(null);
 
@@ -78,7 +96,8 @@ export function AgentComposer({
 	);
 
 	const [loading, setLoading] = useState(true);
-	const [submitting, setSubmitting] = useState(false);
+	const [sending, setSubmitting] = useState(false);
+	const submitting = sending || !!pending;
 	const [configuring, setConfiguring] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -86,7 +105,9 @@ export function AgentComposer({
 	const inFlight = useRef(false);
 	const mounted = useRef(true);
 	const catalogRequest = useRef(0);
-	const selectionInitialized = useRef<AgentKind | null>(null);
+	const selectionInitialized = useRef<AgentKind | null>(
+		initialOptions ? agent : null,
+	);
 	const label = agent === "claude" ? "Claude" : "Codex";
 	const resolvedId = models.find((item) => item.value === model)?.resolvesTo;
 	const resolvedLabel =
@@ -181,11 +202,30 @@ export function AgentComposer({
 	);
 	useEffect(() => {
 		mounted.current = true;
-		void loadCatalog();
+		void loadCatalog(selectionInitialized.current === agent);
 		return () => {
 			mounted.current = false;
 		};
-	}, [loadCatalog]);
+	}, [loadCatalog, agent]);
+
+	// Keep drafts in memory per agent. Revalidate restored selections against the
+	// current inventory and apply new defaults if preferences changed while away.
+	useEffect(() => {
+		if (loading || catalogError || !inventory) return;
+		onOptionsChange?.({
+			modelOverride,
+			defaults: defaultSignature.current,
+			choices: { skillIds: selected, ...extra },
+		});
+	}, [
+		loading,
+		catalogError,
+		inventory,
+		modelOverride,
+		selected,
+		extra,
+		onOptionsChange,
+	]);
 	useEffect(() => {
 		if (wasSettingsOpen.current && !isOpen) void loadCatalog(true);
 		wasSettingsOpen.current = isOpen;
@@ -209,6 +249,16 @@ export function AgentComposer({
 						s.id === id && !s.packageId && s.authentication?.ready !== false,
 				),
 		);
+		if (
+			selected.some(
+				(id) =>
+					!skills.some((skill) => skill.id === id && !skill.unavailableReason),
+			)
+		) {
+			setSelectionError("Skill indisponível. Revise em Configurar → Skills.");
+			setChecking(false);
+			return;
+		}
 		if (unavailableMcp) {
 			setSelectionError(
 				servers.find((s) => s.id === unavailableMcp)?.authentication?.reason ??
@@ -261,7 +311,16 @@ export function AgentComposer({
 		return () => {
 			cancelled = true;
 		};
-	}, [agent, extra, inventory, loading, catalogError, servers]);
+	}, [
+		agent,
+		extra,
+		inventory,
+		loading,
+		catalogError,
+		servers,
+		selected,
+		skills,
+	]);
 
 	useWindowShown(() => {
 		textarea.current?.focus();
@@ -269,6 +328,7 @@ export function AgentComposer({
 	async function submit() {
 		if (
 			inFlight.current ||
+			submitting ||
 			loading ||
 			configuring ||
 			checking ||
@@ -278,6 +338,7 @@ export function AgentComposer({
 		)
 			return;
 		inFlight.current = true;
+		onPendingChange?.(true);
 		setSubmitting(true);
 		setError(null);
 		try {
@@ -288,7 +349,7 @@ export function AgentComposer({
 				...extra,
 				...(model && { model }),
 			});
-			if (mounted.current) onCreated();
+			onCreated();
 		} catch (err) {
 			if (mounted.current)
 				setError(
@@ -298,6 +359,7 @@ export function AgentComposer({
 				);
 		} finally {
 			inFlight.current = false;
+			onPendingChange?.(false);
 			if (mounted.current) setSubmitting(false);
 		}
 	}
@@ -334,6 +396,11 @@ export function AgentComposer({
 						setCommandIndex(0);
 					}}
 					onKeyDown={(event) => {
+						// Holding Enter while choosing a review action must not send it.
+						if (event.key === "Enter" && event.repeat) {
+							event.preventDefault();
+							return;
+						}
 						if (
 							commandKeyDown(
 								event,

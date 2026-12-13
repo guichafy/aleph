@@ -213,14 +213,14 @@ void makeWindowOverlay(void *nsWindowPtr) {
 }
 
 
-int registerHotkey(void *nsWindowPtr) {
+int registerHotkey(void *nsWindowPtr, UInt32 mask) {
     if (!nsWindowPtr) return paramErr;
     registeredWindow = (__bridge NSWindow *)nsWindowPtr;
 
-    if (hotKeyRef) {
-        UnregisterEventHotKey(hotKeyRef);
-        hotKeyRef = NULL;
-    }
+    static UInt32 activeMask = 0;
+    static UInt32 registration = 0;
+    if (hotKeyRef && activeMask == mask) return noErr;
+    if (mask > 15 || __builtin_popcount(mask) != 2) return paramErr;
 
     if (!hotKeyHandlerRef) {
         EventTypeSpec eventType = { kEventClassKeyboard, kEventHotKeyPressed };
@@ -231,17 +231,26 @@ int registerHotkey(void *nsWindowPtr) {
         }
     }
 
-    // Command+Shift+Space: kVK_Space=49, cmdKey+shiftKey
-    EventHotKeyID hotKeyID = { 'Alph', 1 };
-    UInt32 modifiers = cmdKey | shiftKey;
-    OSStatus status = RegisterEventHotKey(49, modifiers, hotKeyID,
-                                          GetApplicationEventTarget(), 0, &hotKeyRef);
-    if (status == noErr) {
-        NSLog(@"[Hotkey] Command+Shift+Space registered successfully");
-    } else {
-        NSLog(@"[Hotkey] Failed to register hotkey: %d", (int)status);
+    // Acquire the replacement before releasing the working shortcut.
+    EventHotKeyID hotKeyID = { 'Alph', ++registration };
+    UInt32 modifiers = ((mask & 1) ? cmdKey : 0) |
+                       ((mask & 2) ? shiftKey : 0) |
+                       ((mask & 4) ? optionKey : 0) |
+                       ((mask & 8) ? controlKey : 0);
+    EventHotKeyRef replacement = NULL;
+    OSStatus status = RegisterEventHotKey(kVK_Space, modifiers, hotKeyID,
+                                          GetApplicationEventTarget(), 0, &replacement);
+    if (status != noErr) return (int)status;
+    if (hotKeyRef) {
+        status = UnregisterEventHotKey(hotKeyRef);
+        if (status != noErr) {
+            UnregisterEventHotKey(replacement);
+            return (int)status;
+        }
     }
-    return (int)status;
+    hotKeyRef = replacement;
+    activeMask = mask;
+    return noErr;
 }
 
 int isMainWindowVisible(void) {

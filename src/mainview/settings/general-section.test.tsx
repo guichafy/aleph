@@ -27,6 +27,10 @@ test("learning settings clear choices and disable separately from analytics", as
 		name: "Limpar histórico de escolhas",
 	});
 	await userEvent.click(clear);
+	expect(configure).not.toHaveBeenCalled();
+	await userEvent.click(
+		screen.getByRole("button", { name: "Limpar histórico" }),
+	);
 	expect(configure).toHaveBeenCalledWith({ clear: true });
 	expect(await screen.findByRole("status")).toHaveTextContent(
 		"Histórico apagado",

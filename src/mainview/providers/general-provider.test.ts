@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const paletteUsage = vi.fn();
+const searchLocalFiles = vi.fn();
+const openLocalFile = vi.fn();
+const cancelLocalFiles = vi.fn();
 const listApps = vi.fn();
 const openApp = vi.fn();
 const getAppIcon = vi.fn();
@@ -11,6 +14,9 @@ vi.mock("./rpc", () => ({
 	rpc: {
 		request: {
 			listApps,
+			searchLocalFiles,
+			openLocalFile,
+			cancelLocalFiles,
 			paletteUsage,
 			openApp,
 			getAppIcon,
@@ -30,6 +36,9 @@ describe("generalProvider", () => {
 	beforeEach(() => {
 		paletteUsage.mockReset().mockResolvedValue({ enabled: true, scores: {} });
 		listApps.mockReset().mockResolvedValue([]);
+		searchLocalFiles.mockReset().mockResolvedValue([]);
+		openLocalFile.mockReset().mockResolvedValue(true);
+		cancelLocalFiles.mockReset().mockResolvedValue(true);
 		openApp.mockReset();
 		getAppIcon.mockReset();
 		openUrl.mockReset();
@@ -47,7 +56,7 @@ describe("generalProvider", () => {
 	it("identifies itself as 'general'", async () => {
 		const provider = await loadProvider();
 		expect(provider.id).toBe("general");
-		expect(provider.label).toBe("Geral");
+		expect(provider.label).toBe("Busca local");
 	});
 
 	it("calculates numeric expressions without showing an error for text", async () => {
@@ -180,5 +189,69 @@ describe("generalProvider", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("fontes configuráveis", () => {
+	it("ignora até itens já em cache quando a fonte é desligada", async () => {
+		listApps.mockResolvedValue([{ name: "Aleph", path: "/Aleph" }]);
+		listChromeBookmarks.mockResolvedValue({
+			bookmarks: [{ name: "Aleph", url: "https://aleph.test" }],
+		});
+		paletteUsage.mockResolvedValue({ enabled: true, scores: {} });
+		const p = await loadProvider();
+		expect(await p.search("aleph")).toHaveLength(2);
+		expect(await p.search("aleph", undefined, { apps: false })).toMatchObject([
+			{ subtitle: "https://aleph.test" },
+		]);
+		expect(
+			await p.search("aleph", undefined, { bookmarks: false }),
+		).toHaveLength(1);
+		expect(
+			await p.search("2+3", undefined, {
+				apps: false,
+				calc: false,
+				bookmarks: false,
+			}),
+		).toEqual([]);
+	});
+	it("só inicia Spotlight com opt-in e prefixo completo, e usa o identificador nas ações", async () => {
+		const p = await loadProvider();
+		searchLocalFiles.mockReset().mockResolvedValue([
+			{
+				name: "Livro",
+				directory: false,
+				path: "/Documents/Livro",
+				id: "ticket",
+			},
+		]);
+		await p.search("arq livro");
+		await p.search("arquiteto", undefined, { files: true });
+		await p.search("arq ", undefined, { files: true });
+		expect(searchLocalFiles).not.toHaveBeenCalled();
+		const [item] = await p.search("arq livro", undefined, { files: true });
+		expect(searchLocalFiles).toHaveBeenCalledWith({
+			term: "livro",
+			requestId: expect.any(String),
+		});
+		await item.onSelect();
+		expect(openLocalFile).toHaveBeenCalledWith({ id: "ticket", reveal: false });
+		await item.actions?.[0].run();
+		expect(openLocalFile).toHaveBeenCalledWith({ id: "ticket", reveal: true });
+	});
+	it("cancela consultas pendentes e descarta respostas atrasadas", async () => {
+		const p = await loadProvider();
+		const deferred = Promise.withResolvers<[]>();
+		searchLocalFiles.mockReset().mockReturnValueOnce(deferred.promise);
+		cancelLocalFiles.mockResolvedValue(true);
+		const controller = new AbortController();
+		const search = p.search("arq arquivo", controller.signal, { files: true });
+		await vi.waitFor(() => expect(searchLocalFiles).toHaveBeenCalled());
+		controller.abort();
+		deferred.resolve([]);
+		await expect(search).rejects.toMatchObject({ name: "AbortError" });
+		expect(cancelLocalFiles).toHaveBeenCalledWith({
+			requestId: searchLocalFiles.mock.calls[0][0].requestId,
+		});
 	});
 });

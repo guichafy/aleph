@@ -42,6 +42,7 @@ export type CustomFilter =
 	  };
 
 export interface GitHubSettings {
+	repositories?: import("@/shared/github-rpc").RepositorySettings;
 	customFilters: CustomFilter[];
 	hasToken: boolean;
 }
@@ -70,6 +71,7 @@ export interface StoredMcpServer {
 }
 
 export interface Settings {
+	local?: import("@/shared/local-settings").LocalSettings;
 	version: 1;
 	plugins: {
 		enabledOrder: string[];

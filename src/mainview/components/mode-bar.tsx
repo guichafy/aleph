@@ -49,7 +49,7 @@ export function ModeBar({
 	return (
 		<div
 			role="tablist"
-			aria-label="Plugins e Settings"
+			aria-label="Plugins e Configurações"
 			className="flex items-center gap-1 px-3 py-2 border-b border-border/50 bg-muted/10"
 		>
 			{providers.map((provider, i) => (
@@ -97,9 +97,9 @@ export function ModeBar({
 				)}
 			>
 				<Settings2 className="h-3.5 w-3.5" />
-				Settings
+				Configurações
 			</button>
-			<span className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70">
+			<span className="ml-auto hidden sm:block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70">
 				<kbd className="mx-0.5 inline-block rounded border border-border/60 bg-muted/40 px-1 py-0.5 text-[10px] font-medium text-foreground/80">
 					Tab
 				</kbd>

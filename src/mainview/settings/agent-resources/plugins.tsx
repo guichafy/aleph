@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import type { ExtensionSummary } from "@/shared/extensions";
 import { componentKindLabel, errorText } from "../extensions-common";
 import { ResourceRow } from "./controls";
+import { UninstallResource } from "./detail";
 import { toggleComponent } from "./model";
 import type { ResourceWorkspaceProps } from "./workspace";
 export function PluginsResources({
+	archived,
 	agent,
 	library,
 	choices,
@@ -146,24 +148,38 @@ export function PluginsResources({
 									);
 								})}
 								{!archiveOnly && (
-									<>
-										<Button
-											size="sm"
-											variant="ghost"
-											disabled={busy}
-											onClick={() =>
-												void run(() =>
-													rpc.request.agentExtensionRemove({ id: pkg.id }),
+									<UninstallResource
+										name={pkg.name}
+										busy={busy}
+										onConfirm={() =>
+											void run(async () => {
+												if (
+													!(await rpc.request.agentExtensionRemove({
+														id: pkg.id,
+													}))
 												)
-											}
-										>
-											Remover da biblioteca compartilhada
-										</Button>
-										<p className="text-xs text-muted-foreground">
-											A remoção afeta a biblioteca dos dois agentes. Conversas
-											existentes mantêm seus snapshots.
-										</p>
-									</>
+													throw new Error(
+														"Não foi possível remover a extensão.",
+													);
+												if (
+													!archived?.choices.extensionSelections.some(
+														(s) =>
+															s.packageId === pkg.id &&
+															s.revision === pkg.revision,
+													)
+												)
+													onChange({
+														...choices,
+														extensionSelections:
+															choices.extensionSelections.filter(
+																(s) =>
+																	s.packageId !== pkg.id ||
+																	s.revision !== pkg.revision,
+															),
+													});
+											})
+										}
+									/>
 								)}
 							</div>
 						</details>

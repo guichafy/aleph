@@ -73,6 +73,8 @@ import {
 	type TokenStatus,
 } from "./github-token";
 import { deletePassword, setPassword } from "./keychain";
+import { KeyedPromiseQueue } from "./keyed-promise-queue";
+import { LocalFiles } from "./local-files";
 import {
 	fetchWithProxy,
 	getProxyStatus as getProxyStatusFromModule,
@@ -82,6 +84,7 @@ import {
 	type ProxyStatus,
 	reloadFromSystem as reloadProxyFromSystemModule,
 } from "./net/proxy";
+import { paletteHotkey } from "./palette-hotkey";
 import { paletteHistory, usageId } from "./palette-usage";
 import {
 	loadSettings as loadSettingsFromDisk,
@@ -548,11 +551,34 @@ async function invalidateModelsCache(authMode: ClaudeAuthMode): Promise<void> {
 	modelsInvalidatedPusher?.(authMode);
 }
 
+const localFiles = new LocalFiles();
+// Atomic rename prevents partial JSON but not lost updates between a token,
+// proxy and renderer read-modify-write. Keep the whole mutation serialized.
+const settingsWrites = new KeyedPromiseQueue();
+function setTokenFlag(hasToken: boolean) {
+	return settingsWrites.run("settings", async () => {
+		const current = await loadSettingsFromDisk();
+		return saveSettingsToDisk({
+			...current,
+			github: { ...current.github, hasToken },
+		});
+	});
+}
+
 // Request handlers extracted as a top-level const so tests can exercise each
 // one directly with mocked module deps, without having to spin up the
 // Electrobun RPC transport. The object shape is validated against
 // `AlephRPCSchema` when it's passed to `defineElectrobunRPC` below.
 export const requestHandlers: BunRequestHandlers = {
+	getPaletteHotkey: async () => (await paletteHotkey).get(),
+	setPaletteHotkey: async ({ key }) => (await paletteHotkey).set(key),
+	searchLocalFiles: ({ requestId, term }) => localFiles.search(requestId, term),
+	cancelLocalFiles: async ({ requestId }) => localFiles.cancel(requestId),
+	openLocalFile: async ({ id, reveal }) => {
+		const path = await localFiles.resolve(id);
+		if (!path) return false;
+		return reveal ? runOpen("-R", path) : runOpen(path);
+	},
 	listApps: async () => {
 		return (await scanApps()).map((app) => ({
 			...app,
@@ -609,93 +635,102 @@ export const requestHandlers: BunRequestHandlers = {
 	loadSettings: async () => {
 		return loadSettingsFromDisk();
 	},
-	saveSettings: async (next) => {
-		const current = await loadSettingsFromDisk();
-		const ok = await saveSettingsToDisk(next);
-		if (ok && current.claude.authMode !== next.claude.authMode) {
-			await invalidateModelsCache(next.claude.authMode);
-		}
-		return ok;
-	},
+	saveSettings: (next) =>
+		settingsWrites.run("settings", async () => {
+			const current = await loadSettingsFromDisk();
+			// The renderer may have loaded before the latest Keychain edit.
+			const ok = await saveSettingsToDisk({
+				...next,
+				github: { ...next.github, hasToken: current.github.hasToken },
+				proxy: { ...current.proxy, mode: next.proxy.mode },
+			});
+			if (ok && current.claude.authMode !== next.claude.authMode) {
+				await invalidateModelsCache(next.claude.authMode);
+			}
+			return ok;
+		}),
 	getProxyStatus: async () => {
 		return getProxyStatusFromModule();
 	},
 	reloadProxyFromSystem: async () => {
 		return reloadProxyFromSystemModule();
 	},
-	saveManualProxy: async (args) => {
-		const host = args.host.trim();
-		if (!host || /\s|\//.test(host)) {
-			return { ok: false, error: "Host inválido" };
-		}
-		if (!Number.isInteger(args.port) || args.port < 1 || args.port > 65535) {
-			return { ok: false, error: "Porta deve estar entre 1 e 65535" };
-		}
-		if (args.protocol !== "http" && args.protocol !== "https") {
-			return { ok: false, error: "Protocolo inválido" };
-		}
-		const username = args.username?.trim() || undefined;
-		const ref = {
-			service: PROXY_KEYCHAIN_SERVICE,
-			account: manualAccountId({
+	saveManualProxy: (args) =>
+		settingsWrites.run("settings", async () => {
+			const host = args.host.trim();
+			if (!host || /\s|\//.test(host)) {
+				return { ok: false, error: "Host inválido" };
+			}
+			if (!Number.isInteger(args.port) || args.port < 1 || args.port > 65535) {
+				return { ok: false, error: "Porta deve estar entre 1 e 65535" };
+			}
+			if (args.protocol !== "http" && args.protocol !== "https") {
+				return { ok: false, error: "Protocolo inválido" };
+			}
+			const username = args.username?.trim() || undefined;
+			const ref = {
+				service: PROXY_KEYCHAIN_SERVICE,
+				account: manualAccountId({
+					protocol: args.protocol,
+					host,
+					port: args.port,
+				} as ManualProxySettings),
+			};
+			// Se senha foi fornecida, grava. Omitir mantém senha anterior.
+			let hasPassword: boolean;
+			if (args.password !== undefined) {
+				if (args.password.length === 0) {
+					// Senha explicitamente vazia → apagar entrada anterior.
+					await deletePassword(ref);
+					hasPassword = false;
+				} else {
+					const r = await setPassword(ref, args.password);
+					if (!r.ok) {
+						return { ok: false, error: r.error ?? "Falha no Keychain" };
+					}
+					hasPassword = true;
+				}
+			} else {
+				const current = await loadSettingsFromDisk();
+				hasPassword = current.proxy.manual?.hasPassword ?? false;
+			}
+			const manual: ManualProxySettings = {
 				protocol: args.protocol,
 				host,
 				port: args.port,
-			} as ManualProxySettings),
-		};
-		// Se senha foi fornecida, grava. Omitir mantém senha anterior.
-		let hasPassword: boolean;
-		if (args.password !== undefined) {
-			if (args.password.length === 0) {
-				// Senha explicitamente vazia → apagar entrada anterior.
-				await deletePassword(ref);
-				hasPassword = false;
-			} else {
-				const r = await setPassword(ref, args.password);
-				if (!r.ok) {
-					return { ok: false, error: r.error ?? "Falha no Keychain" };
-				}
-				hasPassword = true;
-			}
-		} else {
+				username,
+				hasPassword,
+				noProxy: args.noProxy.filter((x) => typeof x === "string"),
+			};
 			const current = await loadSettingsFromDisk();
-			hasPassword = current.proxy.manual?.hasPassword ?? false;
-		}
-		const manual: ManualProxySettings = {
-			protocol: args.protocol,
-			host,
-			port: args.port,
-			username,
-			hasPassword,
-			noProxy: args.noProxy.filter((x) => typeof x === "string"),
-		};
-		const current = await loadSettingsFromDisk();
-		const saved = await saveSettingsToDisk({
-			...current,
-			proxy: { mode: "manual", manual },
-		});
-		if (!saved) {
-			return { ok: false, error: "Falha ao gravar configurações" };
-		}
-		await initProxy("manual", manual);
-		return { ok: true };
-	},
-	clearManualProxy: async () => {
-		const current = await loadSettingsFromDisk();
-		const m = current.proxy.manual;
-		if (m) {
-			await deletePassword({
-				service: PROXY_KEYCHAIN_SERVICE,
-				account: manualAccountId(m),
+			const saved = await saveSettingsToDisk({
+				...current,
+				proxy: { mode: "manual", manual },
 			});
-		}
-		await saveSettingsToDisk({
-			...current,
-			proxy: { mode: "auto" },
-		});
-		await initProxy("auto");
-		return true;
-	},
+			if (!saved) {
+				return { ok: false, error: "Falha ao gravar configurações" };
+			}
+			await initProxy("manual", manual);
+			return { ok: true };
+		}),
+	clearManualProxy: () =>
+		settingsWrites.run("settings", async () => {
+			const current = await loadSettingsFromDisk();
+			const m = current.proxy.manual;
+			if (m) {
+				await deletePassword({
+					service: PROXY_KEYCHAIN_SERVICE,
+					account: manualAccountId(m),
+				});
+			}
+			const saved = await saveSettingsToDisk({
+				...current,
+				proxy: { mode: "auto" },
+			});
+			if (!saved) return false;
+			await initProxy("auto");
+			return true;
+		}),
 	testProxyConnection: async ({ testUrl } = {}) => {
 		const url = testUrl ?? "https://api.github.com";
 		const started = Date.now();
@@ -723,23 +758,13 @@ export const requestHandlers: BunRequestHandlers = {
 	},
 	githubSetToken: async ({ token }) => {
 		const result = await setGithubToken(token, tokenChanged);
-		if (result.ok) {
-			const current = await loadSettingsFromDisk();
-			await saveSettingsToDisk({
-				...current,
-				github: { ...current.github, hasToken: true },
-			});
-		}
+		if (result.ok) await setTokenFlag(true);
 		return result;
 	},
 	githubDeleteToken: async () => {
 		await deleteGithubToken();
 		await tokenChanged(false);
-		const current = await loadSettingsFromDisk();
-		await saveSettingsToDisk({
-			...current,
-			github: { ...current.github, hasToken: false },
-		});
+		await setTokenFlag(false);
 		return true;
 	},
 	githubFetchSearch: async ({ subType, query }) => {

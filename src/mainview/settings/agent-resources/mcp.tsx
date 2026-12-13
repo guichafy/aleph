@@ -5,9 +5,11 @@ import type { McpEditableServer } from "@/shared/mcp";
 import { errorText } from "../extensions-common";
 import { McpEditor } from "../extensions-mcp-editor";
 import { ResourceRow } from "./controls";
+import { UninstallResource } from "./detail";
 import { toggleComponent } from "./model";
 import type { ResourceWorkspaceProps } from "./workspace";
 export function McpResources({
+	archived,
 	agent,
 	library,
 	choices,
@@ -137,7 +139,7 @@ export function McpResources({
 						}
 					>
 						{!library.archiveOnly?.serverIds.includes(s.id) && (
-							<div className="mt-2 flex gap-2 pl-7">
+							<div className="mt-2 flex flex-wrap gap-2 pl-7">
 								<Button
 									size="sm"
 									variant="ghost"
@@ -155,19 +157,24 @@ export function McpResources({
 								>
 									Configurar {s.name}
 								</Button>
-								<Button
-									size="sm"
-									variant="ghost"
-									disabled={busy}
-									onClick={() =>
+								<UninstallResource
+									name={s.name}
+									busy={busy}
+									onConfirm={() =>
 										void run(async () => {
-											await rpc.request.agentMcpRemove({ id: s.id });
+											if (!(await rpc.request.agentMcpRemove({ id: s.id })))
+												throw new Error("Não foi possível remover o servidor.");
+											if (!archived?.choices.mcpServerIds.includes(s.id))
+												onChange({
+													...choices,
+													mcpServerIds: choices.mcpServerIds.filter(
+														(id) => id !== s.id,
+													),
+												});
 											onRefresh();
 										})
 									}
-								>
-									Remover da biblioteca
-								</Button>
+								/>
 							</div>
 						)}
 					</ResourceRow>

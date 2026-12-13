@@ -1,6 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { homedir } from "node:os";
 import { basename } from "node:path";
 import type { GitHubRequests, RepoRow } from "../../shared/github-rpc";
+import { loadSettings } from "../settings";
 import {
 	cachedInfo,
 	catalogChoices,
@@ -28,13 +30,16 @@ let picker: ProjectDependencies["choose"] | undefined;
 export function setProjectPicker(choose: ProjectDependencies["choose"]) {
 	picker = choose;
 }
+async function chooseDirectory(start: string) {
+	if (!picker) throw new Error("Seletor de pastas indisponível.");
+	const { github } = await loadSettings();
+	// The preference only seeds the native picker. The user still chooses and confirms every clone.
+	return picker(github.repositories?.directory ?? start);
+}
 const projects = new Projects({
 	connection: verifyConnection,
 	verifyRemote,
-	choose: async (start) => {
-		if (!picker) throw new Error("Seletor de pastas indisponível.");
-		return picker(start);
-	},
+	choose: chooseDirectory,
 });
 export function shutdownProjects() {
 	return projects.shutdown();
@@ -86,6 +91,7 @@ type Handlers = {
 	) => Promise<GitHubRequests[K]["response"]>;
 };
 export const githubHandlers: Handlers = {
+	githubChooseDirectory: () => chooseDirectory(homedir()),
 	async githubConnection({ action }) {
 		if (action === undefined) return connectionStatus();
 		ensure(["public", "gh", "token", "login", "install"].includes(action));

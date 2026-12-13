@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { GitHubSection } from "../settings/github-section";
-import { githubSearch } from "./github/api";
+import { type GitHubSearchOptions, githubSearch } from "./github/api";
 import type { GitHubSubType } from "./github/types";
 import { useGitHub } from "./github-context";
 import type { SearchProvider } from "./types";
@@ -17,7 +17,7 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
 
 const DEFAULT_SUBTYPE: GitHubSubType = { kind: "native", type: "repos" };
 
-interface GithubProviderContext {
+interface GithubProviderContext extends GitHubSearchOptions {
 	subType: GitHubSubType;
 	onCacheStatus: (cached: boolean) => void;
 }
@@ -41,6 +41,7 @@ export const githubProvider: SearchProvider = {
 		const subType = ctx?.subType ?? DEFAULT_SUBTYPE;
 		return githubSearch(query, subType, signal, {
 			onCacheStatus: ctx?.onCacheStatus,
+			reviewActions: ctx?.reviewActions,
 		});
 	},
 };

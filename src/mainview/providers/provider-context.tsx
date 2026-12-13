@@ -5,7 +5,6 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
-	useRef,
 	useState,
 } from "react";
 import { useSettings } from "../settings/settings-context";
@@ -32,57 +31,48 @@ export function ProviderContextProvider({ children }: { children: ReactNode }) {
 			.filter((p): p is SearchProvider => Boolean(p));
 	}, [enabledOrder]);
 
-	const [activeIndex, setActiveIndex] = useState(0);
-	const prevProviderIdRef = useRef<string | null>(null);
-
-	useEffect(() => {
-		if (providers.length === 0) {
-			prevProviderIdRef.current = null;
-			if (activeIndex !== 0) setActiveIndex(0);
-			return;
-		}
-		const prevId = prevProviderIdRef.current;
-		if (prevId) {
-			const next = providers.findIndex((p) => p.id === prevId);
-			if (next >= 0) {
-				if (next !== activeIndex) setActiveIndex(next);
-				prevProviderIdRef.current = providers[next].id;
-				return;
-			}
-		}
-		const clamped = Math.min(activeIndex, providers.length - 1);
-		if (clamped !== activeIndex) setActiveIndex(clamped);
-		prevProviderIdRef.current = providers[clamped]?.id ?? null;
-	}, [providers, activeIndex]);
-
-	const cycleNext = useCallback(() => {
-		if (providers.length === 0) return;
-		setActiveIndex((i) => {
-			const next = (i + 1) % providers.length;
-			prevProviderIdRef.current = providers[next].id;
-			return next;
-		});
-	}, [providers]);
-
-	const cyclePrev = useCallback(() => {
-		if (providers.length === 0) return;
-		setActiveIndex((i) => {
-			const next = (i - 1 + providers.length) % providers.length;
-			prevProviderIdRef.current = providers[next].id;
-			return next;
-		});
-	}, [providers]);
-
+	// Until a tab is explicitly selected, follow the first persisted provider.
+	// Resolve synchronously so removing the last tab never unmounts Settings.
+	const [selection, setSelection] = useState<{
+		id: string;
+		index: number;
+	} | null>(null);
+	const position = providers.findIndex(
+		(provider) => provider.id === selection?.id,
+	);
+	const activeIndex =
+		position >= 0
+			? position
+			: Math.max(0, Math.min(selection?.index ?? 0, providers.length - 1));
+	const activeProvider = providers[activeIndex];
 	const setIndex = useCallback(
-		(i: number) => {
-			if (i < 0 || i >= providers.length) return;
-			prevProviderIdRef.current = providers[i].id;
-			setActiveIndex(i);
+		(index: number) => {
+			if (providers[index]) setSelection({ id: providers[index].id, index });
 		},
 		[providers],
 	);
-
-	const activeProvider = providers[activeIndex];
+	useEffect(() => {
+		if (!selection) return;
+		if (!activeProvider) setSelection(null);
+		else if (
+			selection.id !== activeProvider.id ||
+			selection.index !== activeIndex
+		)
+			setIndex(activeIndex);
+	}, [selection, activeProvider, activeIndex, setIndex]);
+	const cycle = useCallback(
+		(step: number) => {
+			if (!providers.length) return;
+			setSelection((previous) => {
+				const index =
+					((previous?.index ?? 0) + step + providers.length) % providers.length;
+				return { id: providers[index].id, index };
+			});
+		},
+		[providers],
+	);
+	const cycleNext = useCallback(() => cycle(1), [cycle]);
+	const cyclePrev = useCallback(() => cycle(-1), [cycle]);
 	if (!activeProvider) return null;
 
 	return (

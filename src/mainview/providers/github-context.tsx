@@ -34,13 +34,15 @@ export function GitHubProvider({ children }: { children: ReactNode }) {
 		null,
 	);
 
-	// Se o filtro ativo foi deletado, volta ao default
+	// Edits keep the filter ID. Use the latest qualifiers on the next search.
 	useEffect(() => {
 		if (activeSubType.kind !== "custom") return;
-		const stillExists = customFilters.some(
-			(f) => f.id === activeSubType.filter.id,
+		const current = customFilters.find((f) => f.id === activeSubType.filter.id);
+		if (current === activeSubType.filter) return;
+		setActiveSubType(
+			current ? { kind: "custom", filter: current } : DEFAULT_SUBTYPE,
 		);
-		if (!stillExists) setActiveSubType(DEFAULT_SUBTYPE);
+		setLastSearchCached(null);
 	}, [activeSubType, customFilters]);
 
 	const setSubType = useCallback((s: GitHubSubType) => {

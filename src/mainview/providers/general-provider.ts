@@ -1,10 +1,12 @@
 import { Bookmark } from "lucide-react";
 import { createElement } from "react";
 import { AlephIcon } from "@/components/aleph-icon";
+import { type LocalSettings, localPreferences } from "@/shared/local-settings";
 import type { BookmarkEntry, PaletteUsage } from "@/shared/palette-rpc";
 import { copyAction } from "./actions";
 import { appsCatalog, appToResult } from "./apps-provider";
 import { calculatorProvider } from "./calculator-provider";
+import { fileSearch } from "./file-search";
 import {
 	indexTitle,
 	localCatalog,
@@ -43,7 +45,12 @@ interface Candidate {
 	frequency: number;
 	result: () => SearchResult;
 }
-function ranked(q: string, calc?: SearchResult, usage?: PaletteUsage) {
+function ranked(
+	q: string,
+	sources: LocalSettings,
+	calc?: SearchResult,
+	usage?: PaletteUsage,
+) {
 	const candidates: Candidate[] = [];
 	function add(
 		rank: number,
@@ -59,9 +66,9 @@ function ranked(q: string, calc?: SearchResult, usage?: PaletteUsage) {
 			result,
 		});
 	}
-	for (const app of appsCatalog.peek() ?? [])
+	for (const app of sources.apps ? (appsCatalog.peek() ?? []) : [])
 		add(matchTitle(app, q), app.usageId, () => appToResult(app));
-	for (const b of bookmarksCatalog.peek() ?? []) {
+	for (const b of sources.bookmarks ? (bookmarksCatalog.peek() ?? []) : []) {
 		if (!q && !(b.usageId && usage?.scores[b.usageId])) continue;
 		const rank = matchTitle(b, q);
 		add(
@@ -91,21 +98,34 @@ function ranked(q: string, calc?: SearchResult, usage?: PaletteUsage) {
 
 export const generalProvider: SearchProvider = {
 	id: "general",
-	label: "Geral",
+	label: "Busca local",
 	icon: AlephIcon,
 	placeholder: "Buscar apps, calcular ou abrir favoritos...",
-	search: async (query, signal, _context, onPartial) => {
+	search: async (query, signal, context, onPartial) => {
 		signal?.throwIfAborted();
+		const sources = localPreferences(context);
+		if (sources.files && /^arq /i.test(query)) {
+			if (!sources.documents && !sources.downloads)
+				throw new Error(
+					"Escolha uma pasta em Configurações → Arquivos e pastas.",
+				);
+			return fileSearch(query.slice(4).trim(), signal);
+		}
 		const trimmed = query.trim();
 		const q = normalizeSearch(trimmed);
 		let calc: SearchResult | undefined;
-		if (/\d/.test(trimmed) && /^[\d\s+\-*/%().]+$/.test(trimmed)) {
+		if (
+			sources.calc &&
+			/\d/.test(trimmed) &&
+			/^[\d\s+\-*/%().]+$/.test(trimmed)
+		) {
 			calc = (await calculatorProvider.search(trimmed)).find(
 				(r) => r.id === "calc-result",
 			);
 			signal?.throwIfAborted();
 			if (calc) onPartial?.([calc]);
 		}
+		if (!sources.apps && !sources.bookmarks) return calc ? [calc] : [];
 		let usage: PaletteUsage | undefined;
 		// Batch sources settling in the same turn. Reuse the last list when
 		// only the loading state changes, avoiding repeated scans on warm searches.
@@ -113,7 +133,7 @@ export const generalProvider: SearchProvider = {
 		let dirty = true;
 		let queued = false;
 		const snapshot = () => {
-			if (dirty || !last) last = ranked(q, calc, usage);
+			if (dirty || !last) last = ranked(q, sources, calc, usage);
 			dirty = false;
 			return last;
 		};
@@ -126,12 +146,19 @@ export const generalProvider: SearchProvider = {
 				if (!signal?.aborted) onPartial(snapshot());
 			});
 		};
-		const apps = appsCatalog.read();
+		const apps = sources.apps ? appsCatalog.read() : undefined;
 		const bookmarks =
-			q || bookmarksCatalog.peek() ? bookmarksCatalog.read() : undefined;
+			sources.bookmarks && (q || bookmarksCatalog.peek())
+				? bookmarksCatalog.read()
+				: undefined;
 		const scores = getUsage().then(async (summary) => {
 			usage = summary;
-			if (!q && Object.keys(summary.scores).length && !bookmarks)
+			if (
+				sources.bookmarks &&
+				!q &&
+				Object.keys(summary.scores).length &&
+				!bookmarks
+			)
 				await bookmarksCatalog.read();
 			if (q && Object.keys(summary.scores).length) usage = await getUsage(q);
 		});
