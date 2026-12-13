@@ -1,3 +1,10 @@
+# [0.19.0](https://github.com/guichafy/aleph/compare/v0.18.1...v0.19.0) (2026-12-13)
+
+
+### Features
+
+* introduce Aleph across the macOS app, website and releases ([#37](https://github.com/guichafy/aleph/issues/37)) ([eef69ff](https://github.com/guichafy/aleph/commit/eef69ff486d1962df7cf78c96ea0b9eec01d2477))
+
 ## [0.18.1](https://github.com/guichafy/ptolemy/compare/v0.18.0...v0.18.1) (2026-12-12)
 
 
