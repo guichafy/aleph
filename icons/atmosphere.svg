@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-275 -275 550 550" fill="none">
+  <title>Aleph</title>
+  <defs>
+    <linearGradient id="aurora" x1="0" y1=".2" x2="1" y2=".75">
+      <stop stop-color="#74ffec"/>
+      <stop offset=".21" stop-color="#7ebfff" stop-opacity=".65"/>
+      <stop offset=".48" stop-color="#6773ea" stop-opacity=".15"/>
+      <stop offset=".83" stop-color="#ae89ff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#e1baff"/>
+    </linearGradient>
+    <radialGradient id="sky">
+      <stop offset=".42" stop-color="#101127"/>
+      <stop offset=".8" stop-color="#17193a"/>
+      <stop offset="1" stop-color="#393267"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="0" y1=".82" x2="1" y2=".54">
+      <stop stop-color="#72eee2"/>
+      <stop offset=".46" stop-color="#fcfbff"/>
+      <stop offset="1" stop-color="#b39aff"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".32" cy=".24" r=".84">
+      <stop stop-color="#fff5c9"/>
+      <stop offset=".58" stop-color="#ffd28a"/>
+      <stop offset="1" stop-color="#fba864"/>
+    </radialGradient>
+    <radialGradient id="rock" cx=".28" cy=".32" r=".75">
+      <stop stop-color="#16172f"/>
+      <stop offset=".56" stop-color="#292642"/>
+      <stop offset=".79" stop-color="#645882"/>
+      <stop offset=".93" stop-color="#ceb8df"/>
+      <stop offset="1" stop-color="#ffe1ad"/>
+    </radialGradient>
+    <filter id="haze" x="-150%" y="-150%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="mist" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <path id="edge" d="M-216 -6 C-220 -57 -188 -124 -145 -151 S-71 -214 -6 -211 S64 -192 105 -179 C161 -162 177 -125 200 -75 S208 7 200 48 C189 103 151 165 108 178 S28 216 -28 207 C-89 197 -92 181 -135 155 S-190 96 -198 61 S-214 26 -216 -6Z"/>
+    <path id="mark" d="M-100 68 C-82 29 -62 -1 -43 -53 C-37 -70 -21 -88 1 -87 C23 -86 36 -74 45 -51 C64 -1 90 38 100 71 C105 88 80 93 73 78 C55 43 31 -2 18 -36 C10 -57 -3 -66 -16 -39 C-36 1 -50 48 -75 80 C-86 94 -108 85 -100 68Z"/>
+    <path id="core" d="M-24 30 C-26 20 -16 9 -6 7 C5 4 17 9 21 18 C25 27 27 35 20 43 C14 53 3 55 -8 52 C-18 50 -24 40 -24 30Z"/>
+  </defs>
+
+  <!-- A soft atmospheric rim, with thin veils of light on opposite sides. -->
+  <use href="#edge" stroke="url(#aurora)" stroke-width="34" opacity=".48" filter="url(#haze)"/>
+  <use href="#edge" fill="url(#sky)"/>
+  <use href="#edge" stroke="url(#aurora)" stroke-width="24" opacity=".5" filter="url(#haze)"/>
+  <use href="#edge" stroke="url(#aurora)" stroke-width="7" filter="url(#mist)"/>
+  <use href="#edge" stroke="url(#aurora)" stroke-width="1.4"/>
+  <g stroke="url(#aurora)" opacity=".44">
+    <path d="M-139 163 C-199 120 -182 83 -214 40 C-249 -7 -213 -110 -152 -151 C-88 -194 -100 -194 -31 -210 C47 -228 56 -192 112 -179"/>
+    <path d="M-212 53 C-250 -78 -146 -126 -127 -158 S-49 -214 6 -205 C66 -196 70 -185 101 -178"/>
+    <path d="M96 -185 C196 -151 174 -115 207 -67 C242 -16 199 36 191 86 S114 190 61 192 S-10 233 -90 193"/>
+    <path d="M209 -47 C223 21 201 84 161 132 C125 177 83 162 52 195 S-56 212 -107 172"/>
+  </g>
+
+  <!-- The gold light stays close to the centre of the symbol. -->
+  <use href="#core" stroke="#ffa556" stroke-width="32" opacity=".34" filter="url(#haze)"/>
+  <use href="#mark" fill="url(#arc)"/>
+  <use href="#core" fill="url(#sun)"/>
+
+  <!-- The illuminated side of each moon faces the central light. -->
+  <g transform="translate(-165 -139)">
+    <path fill="url(#rock)" d="M-35 5 L-33 -9 Q-23 -33 -8 -32 L7 -34 Q20 -34 26 -23 L34 -14 Q41 -5 36 9 L29 24 Q25 30 13 33 L-4 36 Q-21 35 -26 24 L-34 14Z"/>
+    <path fill="#a8a2df" opacity=".18" d="M-33 -9 L-16 -18 L-8 -32 L-3 -13 L-13 -1 L-8 13 L-29 21 L-34 14Z"/>
+    <path fill="#211835" opacity=".46" d="M-26 24 L-8 13 L3 18 L14 8 L29 8 L36 -4 L33 9 L16 12 L9 24 L-5 19Z"/>
+    <path fill="#13132e" opacity=".5" d="M8 -20 Q18 -24 20 -15 Q20 -8 13 -6 L7 -7 Q-1 -14 8 -20 M19 -5 L24 -6 L26 -2 L23 2 L19 1Z M-2 1 L3 -2 L6 2 L4 6 L0 6Z"/>
+    <path stroke="#e5d4ed" opacity=".36" d="M6 -8 Q14 -2 19 -12 M18 -1 L20 2 L23 2 M0 6 L4 6 L6 2"/>
+    <path fill="#f9d6b4" opacity=".5" d="M17 28 L26 19 L32 16 L28 24 L21 29 L10 33Z"/>
+  </g>
+  <g transform="translate(205 -94) rotate(100)">
+    <path fill="url(#rock)" d="M-18 -12 Q-14 -22 -8 -22 L6 -21 L16 -15 Q25 -8 23 3 L21 12 Q15 21 4 23 L-10 20 Q-23 14 -23 5Z"/>
+    <path fill="#a3a1d7" opacity=".2" d="M-23 5 L-7 8 L3 -4 L-1 -12 L6 -21 L10 -8 L4 0 L-4 10 L-11 17Z"/>
+    <path fill="#15172d" opacity=".55" d="M4 5 Q11 1 13 8 Q12 15 5 14 Q0 11 4 5Z"/>
+  </g>
+  <g transform="translate(95 194) rotate(201)">
+    <path fill="url(#rock)" d="M-26 -7 Q-21 -21 -10 -24 L4 -28 Q12 -29 21 -19 L29 -8 L30 4 Q29 13 20 18 L8 25 Q-6 30 -19 19 L-26 10Z"/>
+    <path fill="#161731" opacity=".42" d="M-15 22 L-3 14 L4 16 L10 9 L24 9 L30 4 L21 16 L13 15 L6 21Z M-4 11 L-12 8 L-11 1 L-5 0 L-2 4Z"/>
+    <path fill="#a89fd4" opacity=".19" d="M-21 -17 L-10 -24 L9 -27 L-2 -18 L0 -11 L-15 -3 L-9 -13Z"/>
+    <path fill="#14152b" opacity=".5" d="M10 -13 Q17 -16 20 -10 L19 -4 Q13 1 8 -4 Q5 -8 10 -13Z"/>
+  </g>
+  <g transform="translate(-166 156) rotate(-84)">
+    <path fill="url(#rock)" d="M-13 -2 L-7 -11 Q-2 -14 8 -10 L13 -4 Q16 6 6 11 L-6 10 Q-13 9 -13 -2Z"/>
+  </g>
+  <path fill="#ad9bdd" d="M-137 -183l4 -3 5 1 1 4 -3 3 -5 -1Z M140 180l3 -5 5 1 1 5 -5 3Z" opacity=".73"/>
+  <path fill="#87cdd9" d="M-190 120l4 -2 3 2 -2 4 -4 -1Z M-195 135l2 -2 3 2 -2 2Z" opacity=".85"/>
+</svg>
