@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { validateRepositorySettings } from "../shared/github-rpc";
+import {
+	DEFAULT_LOCAL_SETTINGS,
+	localPreferences,
+} from "../shared/local-settings";
 import { backupCorruptJson, writeJsonAtomic } from "./atomic-json";
 import { CODEX_DEFAULT_MODEL } from "./codex/constants";
 import { alephHome } from "./paths";
@@ -36,6 +41,7 @@ export type CustomFilter =
 	  };
 
 export interface GitHubSettings {
+	repositories?: import("@/shared/github-rpc").RepositorySettings;
 	customFilters: CustomFilter[];
 	hasToken: boolean;
 }
@@ -95,6 +101,7 @@ export interface ProxySettings {
 }
 
 export interface Settings {
+	local?: import("@/shared/local-settings").LocalSettings;
 	version: 1;
 	plugins: {
 		enabledOrder: string[];
@@ -232,6 +239,7 @@ function validateManualProxy(value: unknown): ManualProxySettings | null {
 }
 
 const DEFAULT_SETTINGS: Settings = {
+	local: DEFAULT_LOCAL_SETTINGS,
 	version: 1,
 	plugins: {
 		enabledOrder: ["general", "github", "claude"],
@@ -295,7 +303,11 @@ function validateGithub(value: unknown): GitHubSettings | null {
 		seen.add(f.id);
 		filters.push(f);
 	}
-	return { customFilters: filters, hasToken: g.hasToken };
+	return {
+		customFilters: filters,
+		hasToken: g.hasToken,
+		...validateRepositorySettings(g.repositories),
+	};
 }
 
 export function normalizePluginOrder(order: readonly string[]): string[] {
@@ -410,6 +422,7 @@ export function validateSettings(value: unknown): ValidateResult {
 		value: {
 			version: 1,
 			plugins: { enabledOrder: normalizedOrder },
+			local: localPreferences(s.local),
 			github,
 			analytics,
 			claude,

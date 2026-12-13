@@ -143,6 +143,51 @@ describe("rpc.requestHandlers", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("serializes credential edits and preserves backend-owned settings on a delayed general save", async () => {
+		const previous = {
+			version: 1 as const,
+			plugins: { enabledOrder: ["general"] },
+			github: { customFilters: [], hasToken: false },
+			analytics: { consentGiven: false, anonymousId: "anon" },
+			claude: {
+				authMode: "anthropic" as const,
+				model: "sonnet",
+				permissionMode: "acceptEdits" as const,
+			},
+			codex: {
+				model: "default",
+				sandboxMode: "read-only" as const,
+				reasoningEffort: "" as const,
+			},
+			proxy: { mode: "auto" as const },
+		};
+		const current = {
+			...previous,
+			github: { ...previous.github, hasToken: true },
+			proxy: { mode: "manual", manual: { host: "new.example" } },
+		};
+		const pending = Promise.withResolvers<boolean>();
+		loadSettingsMock.mockResolvedValueOnce(previous).mockResolvedValue(current);
+		saveSettingsMock
+			.mockReturnValueOnce(pending.promise)
+			.mockResolvedValue(true);
+		setGithubTokenMock.mockResolvedValue({ ok: true });
+		const edit = requestHandlers.githubSetToken({ token: "dummy" });
+		await vi.waitFor(() => expect(saveSettingsMock).toHaveBeenCalledOnce());
+		const write = requestHandlers.saveSettings({
+			...previous,
+			analytics: { ...previous.analytics, consentGiven: true },
+		});
+		await Promise.resolve();
+		expect(loadSettingsMock).toHaveBeenCalledOnce();
+		pending.resolve(true);
+		await Promise.all([edit, write]);
+		expect(saveSettingsMock.mock.calls[1][0]).toMatchObject({
+			github: { hasToken: true },
+			proxy: { mode: "auto", manual: { host: "new.example" } },
+			analytics: { consentGiven: true },
+		});
+	});
 	describe("every schema handler is implemented (smoke)", () => {
 		it("requestHandlers is a non-empty object", () => {
 			expect(typeof requestHandlers).toBe("object");
@@ -153,6 +198,11 @@ describe("rpc.requestHandlers", () => {
 			"listApps",
 			"listChromeBookmarks",
 			"revealApp",
+			"searchLocalFiles",
+			"openLocalFile",
+			"cancelLocalFiles",
+			"getPaletteHotkey",
+			"setPaletteHotkey",
 			"paletteUsage",
 			"recordPaletteUse",
 			"configurePaletteUsage",

@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import type { CustomFilter } from "../providers/github/types";
 import { rpc } from "../providers/rpc";
 import { CustomFilterDialog } from "./custom-filter-dialog";
+import { ConfirmRemoval } from "./panel-controls";
 import { useSettings } from "./settings-context";
 
 function FilterRow({
@@ -48,28 +49,28 @@ function FilterRow({
 	};
 	const subtitle =
 		filter.kind === "team-repos"
-			? `Team repos · ${filter.org}/${filter.team}`
+			? `Equipe · ${filter.org}/${filter.team}`
 			: `${filter.baseType} · ${filter.qualifiers || "(sem qualificadores)"}`;
 	return (
 		<div
 			ref={setNodeRef}
 			style={style}
 			className={cn(
-				"flex items-center gap-2 rounded-md border border-border/50 bg-card px-2 py-2",
+				"flex items-center gap-3 px-3 py-3.5",
 				isDragging && "ring-1 ring-ring",
 			)}
 		>
 			<button
 				type="button"
 				className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
-				aria-label="Arrastar"
+				aria-label={`Arrastar ${filter.name}`}
 				{...attributes}
 				{...listeners}
 			>
 				<GripVertical className="h-4 w-4" />
 			</button>
 			<span className="text-base">{filter.icon ?? "⭐"}</span>
-			<div className="flex flex-1 flex-col">
+			<div className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
 				<span className="text-sm">{filter.name}</span>
 				<span className="text-xs text-muted-foreground">{subtitle}</span>
 			</div>
@@ -77,18 +78,25 @@ function FilterRow({
 				type="button"
 				onClick={onEdit}
 				className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-				aria-label="Editar"
+				aria-label={`Editar ${filter.name}`}
 			>
 				<Pencil className="h-3.5 w-3.5" />
 			</button>
-			<button
-				type="button"
-				onClick={onDelete}
-				className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-				aria-label="Excluir"
-			>
-				<Trash2 className="h-3.5 w-3.5" />
-			</button>
+			<ConfirmRemoval
+				title="Excluir filtro?"
+				description={`Remover “${filter.name}” da aba GitHub.`}
+				confirm="Excluir filtro"
+				onConfirm={onDelete}
+				trigger={
+					<button
+						type="button"
+						className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
+						aria-label={`Excluir ${filter.name}`}
+					>
+						<Trash2 className="size-3.5" />
+					</button>
+				}
+			/>
 		</div>
 	);
 }
@@ -133,7 +141,7 @@ export function CustomFiltersList() {
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex items-center justify-between">
-				<h3 className="text-sm font-semibold">Filtros customizados</h3>
+				<h3 className="text-sm font-semibold">Filtros personalizados</h3>
 				<Button
 					size="sm"
 					variant="outline"
@@ -147,7 +155,7 @@ export function CustomFiltersList() {
 				</Button>
 			</div>
 			<p className="text-xs text-muted-foreground">
-				Aparecem abaixo dos tipos nativos no combobox da busca.
+				Arraste para definir a ordem dos filtros na aba GitHub.
 			</p>
 			{customFilters.length === 0 ? (
 				<div className="rounded-md border border-dashed border-border/50 p-4 text-center text-xs text-muted-foreground">
@@ -163,7 +171,7 @@ export function CustomFiltersList() {
 						items={customFilters.map((f) => f.id)}
 						strategy={verticalListSortingStrategy}
 					>
-						<div className="flex flex-col gap-1.5">
+						<div className="divide-y divide-border/70 rounded-xl border border-border/80 bg-card/75 shadow-xs">
 							{customFilters.map((f) => (
 								<FilterRow
 									key={f.id}

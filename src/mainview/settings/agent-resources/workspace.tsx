@@ -29,6 +29,7 @@ export interface ResourceWorkspaceProps {
 	onRefresh: () => void;
 	onBusyChange?: (busy: boolean) => void;
 	archived?: SessionResourceConfiguration;
+	preferences?: boolean;
 }
 export function ResourceWorkspace(props: ResourceWorkspaceProps) {
 	return (
@@ -55,6 +56,8 @@ function ScopedResourceWorkspace(props: ResourceWorkspaceProps) {
 		props.choices.extensionSelections,
 	);
 	const label = resourceLabels[page];
+	const visibleLabel =
+		props.preferences && page === "plugins" ? "Extensões" : label;
 	const busyChange = (value: boolean) => {
 		setBusy(value);
 		onBusyChange?.(value);
@@ -79,13 +82,25 @@ function ScopedResourceWorkspace(props: ResourceWorkspaceProps) {
 			<div
 				role="tablist"
 				aria-label={`Biblioteca de ${label}`}
-				className="resource-tabs mb-3 flex shrink-0 gap-1 border-b pb-2"
+				className={cn(
+					"resource-tabs mb-3 flex shrink-0 gap-1",
+					props.preferences
+						? "w-fit rounded-xl bg-muted/60 p-1"
+						: "border-b pb-2",
+				)}
 			>
 				{(["installed", "marketplace"] as const).map((t) => (
 					<button
 						type="button"
 						role="tab"
 						aria-selected={tab === t}
+						aria-label={
+							props.preferences
+								? t === "installed"
+									? `Biblioteca de ${visibleLabel}`
+									: `Catálogo · Marketplace de ${label}`
+								: undefined
+						}
 						key={t}
 						disabled={busy}
 						onClick={() => setTab(t)}
@@ -96,18 +111,22 @@ function ScopedResourceWorkspace(props: ResourceWorkspaceProps) {
 								: "text-muted-foreground hover:bg-accent/50",
 						)}
 					>
-						{t === "installed"
-							? page === "mcp"
-								? "Servidores configurados"
-								: "Instalados"
-							: `Marketplace de ${label}`}
+						{props.preferences
+							? t === "installed"
+								? "Biblioteca"
+								: "Catálogo"
+							: t === "installed"
+								? page === "mcp"
+									? "Servidores configurados"
+									: "Instalados"
+								: `Marketplace de ${label}`}
 					</button>
 				))}
 			</div>
 			{tab === "installed" && (
 				<Input
-					aria-label={`Buscar ${label}`}
-					placeholder={`Buscar ${label}`}
+					aria-label={`Buscar ${visibleLabel}`}
+					placeholder={`Buscar ${visibleLabel}`}
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					className="mb-3 shrink-0"

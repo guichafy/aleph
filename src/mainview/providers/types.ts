@@ -22,7 +22,9 @@ export interface SearchResult {
 		| "Copiar valor"
 		| "Retomar"
 		| "Clonar…"
-		| "Abrir no VS Code";
+		| "Abrir no VS Code"
+		| "Mostrar no Finder"
+		| "Buscar";
 	actions?: ResultAction[];
 	copyTitle?: boolean;
 	usageId?: string;

@@ -1,3 +1,4 @@
+import type { FileMatch, HotkeyStatus, PaletteHotkey } from "./local-settings";
 export interface AppEntry {
 	name: string;
 	path: string;
@@ -18,6 +19,14 @@ export interface PaletteUsage {
 }
 
 export type PaletteRequests = {
+	getPaletteHotkey: { params: void; response: HotkeyStatus };
+	setPaletteHotkey: { params: { key: PaletteHotkey }; response: HotkeyStatus };
+	searchLocalFiles: {
+		params: { requestId: string; term: string };
+		response: FileMatch[];
+	};
+	cancelLocalFiles: { params: { requestId: string }; response: boolean };
+	openLocalFile: { params: { id: string; reveal: boolean }; response: boolean };
 	listApps: { params: void; response: AppEntry[] };
 	listChromeBookmarks: {
 		params: void;

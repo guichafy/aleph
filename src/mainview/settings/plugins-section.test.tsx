@@ -27,18 +27,20 @@ describe("<PluginsSection />", () => {
 
 	it("renders the count badge", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("2/4 ativos")).toBeInTheDocument();
+		expect(screen.getByText("2 de 4 ativos")).toBeInTheDocument();
 	});
 
 	it("renders every active plugin with its label", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("Geral")).toBeInTheDocument();
-		expect(screen.getByText("GitHub")).toBeInTheDocument();
+		expect(screen.getAllByText("Busca local")[0]).toBeInTheDocument();
+		expect(screen.getAllByText("GitHub")[0]).toBeInTheDocument();
 	});
 
-	it("renders every available (non-active) plugin under 'Disponíveis'", () => {
+	it("renders every available (non-active) plugin in the same list", () => {
 		render(<PluginsSection />);
-		expect(screen.getByText("Disponíveis")).toBeInTheDocument();
+		expect(
+			screen.getByRole("switch", { name: "Habilitar Codex" }),
+		).not.toBeChecked();
 		expect(screen.getByText("Claude Code")).toBeInTheDocument();
 		expect(screen.getByText("Codex")).toBeInTheDocument();
 	});
@@ -46,16 +48,16 @@ describe("<PluginsSection />", () => {
 	it("caps active plugins at the registry size while Codex stays opt-in", () => {
 		settingsState.enabledOrder = ["general", "github", "claude", "codex"];
 		render(<PluginsSection />);
-		expect(screen.getByText("4/4 ativos")).toBeInTheDocument();
+		expect(screen.getByText("4 de 4 ativos")).toBeInTheDocument();
 		expect(screen.queryByText("Disponíveis")).not.toBeInTheDocument();
 	});
 
-	it("clicking the + on an available plugin adds it to enabledOrder", async () => {
+	it("clicking the switch on an available plugin adds it to enabledOrder", async () => {
 		const user = userEvent.setup();
 		render(<PluginsSection />);
 
 		await user.click(
-			screen.getByRole("button", { name: /Habilitar Claude Code/i }),
+			screen.getByRole("switch", { name: /Habilitar Claude Code/i }),
 		);
 
 		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith([
@@ -65,12 +67,12 @@ describe("<PluginsSection />", () => {
 		]);
 	});
 
-	it("clicking the − on an active plugin removes it", async () => {
+	it("clicking the switch on an active plugin removes it", async () => {
 		const user = userEvent.setup();
 		render(<PluginsSection />);
 
 		await user.click(
-			screen.getByRole("button", { name: /Desabilitar Geral/i }),
+			screen.getByRole("switch", { name: /Desabilitar Busca local/i }),
 		);
 
 		expect(settingsState.updateEnabledOrder).toHaveBeenCalledWith(["github"]);
@@ -89,7 +91,7 @@ describe("<PluginsSection />", () => {
 		render(<PluginsSection />);
 
 		// No available plugins rendered, so just confirm counter shows cap.
-		expect(screen.getByText("4/4 ativos")).toBeInTheDocument();
+		expect(screen.getByText("4 de 4 ativos")).toBeInTheDocument();
 	});
 
 	it("calls onNavigateToPlugin when settings icon is clicked on a configurable plugin", async () => {

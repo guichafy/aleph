@@ -60,6 +60,33 @@ describe("GitHubProvider", () => {
 		expect(result.current.activeSubType).toEqual({ kind: "custom", filter });
 	});
 
+	it("uses edited qualifiers when a selected custom filter keeps its ID", () => {
+		const filter: CustomFilter = {
+			id: "f",
+			kind: "search",
+			name: "Em revisão",
+			baseType: "issues",
+			qualifiers: "is:pr is:open",
+		};
+		settingsMock.current = { github: { customFilters: [filter] } };
+		const { result, rerender } = renderHook(() => useGitHub(), { wrapper });
+		act(() => {
+			result.current.setSubType({ kind: "custom", filter });
+			result.current.setLastSearchCached(true);
+		});
+		const edited = {
+			...filter,
+			name: "Fechados",
+			qualifiers: "is:pr is:closed",
+		};
+		settingsMock.current = { github: { customFilters: [edited] } };
+		rerender();
+		expect(result.current.activeSubType).toEqual({
+			kind: "custom",
+			filter: edited,
+		});
+		expect(result.current.lastSearchCached).toBeNull();
+	});
 	it("reverts to default subtype when active custom filter is deleted", async () => {
 		githubGetTokenStatus.mockResolvedValue({ hasToken: false });
 		const filter: CustomFilter = {

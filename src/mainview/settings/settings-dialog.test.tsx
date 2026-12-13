@@ -22,6 +22,7 @@ vi.mock("../providers/rpc", () => ({
 // Heavy-weight section components — replace with markers so we can assert
 // which one renders without pulling in their deps.
 vi.mock("./plugins-section", () => ({
+	PluginToggle: () => null,
 	PluginsSection: ({
 		onNavigateToPlugin,
 	}: {
@@ -65,7 +66,11 @@ vi.mock("./agent-resources/preferences", () => ({
 	),
 }));
 vi.mock("./codex-section", () => ({
-	CodexSection: () => <div data-testid="codex-section" />,
+	CodexSection: () => (
+		<button type="button" data-testid="codex-section" data-setting="effort">
+			Ajustar esforço
+		</button>
+	),
 }));
 
 const { SettingsDialog } = await import("./settings-dialog");
@@ -165,5 +170,45 @@ describe("<SettingsDialog />", () => {
 		settingsState.initialSection = "plugin:does-not-exist";
 		render(<SettingsDialog />);
 		expect(screen.getByTestId("plugins-section")).toBeInTheDocument();
+	});
+
+	it("opens the GitHub filters directly from the palette", () => {
+		settingsState.initialSection = "plugin:github:filters";
+		render(<SettingsDialog />);
+		expect(
+			screen.getByRole("button", { name: "Filtros do GitHub" }),
+		).toHaveAttribute("aria-pressed", "true");
+	});
+	it("searches disabled plugins, focuses the setting and remembers the last tab", async () => {
+		const user = userEvent.setup();
+		render(<SettingsDialog />);
+		await user.keyboard("{Meta>}f{/Meta}esforco{Enter}");
+		expect(screen.getByTestId("codex-section")).toHaveFocus();
+		expect(screen.getByText(/Você pode configurar/)).toBeVisible();
+		const click = (name: string) =>
+			user.click(screen.getByRole("button", { name }));
+		await click("MCP do Codex");
+		await click("Voltar");
+		expect(screen.getByTestId("codex-section")).toBeVisible();
+		await click("Avançar");
+		await click("Geral");
+		await click("Codex");
+		expect(screen.getByTestId("agent-resource-page")).toHaveTextContent(
+			"codex:mcp",
+		);
+	});
+	it("moves between matches and dismisses the results before the dialog", async () => {
+		const user = userEvent.setup();
+		render(<SettingsDialog />);
+		const search = screen.getByRole("combobox");
+		await user.type(search, "modelo");
+		const options = screen.getAllByRole("option");
+		await user.keyboard("{ArrowDown}");
+		expect(options[1]).toHaveAttribute("aria-selected", "true");
+		await user.keyboard("{Escape}");
+		expect(search).toHaveValue("");
+		expect(settingsState.closeDialog).not.toHaveBeenCalled();
+		await user.keyboard("{Escape}");
+		expect(settingsState.closeDialog).toHaveBeenCalledOnce();
 	});
 });

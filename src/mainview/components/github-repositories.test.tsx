@@ -10,7 +10,8 @@ import type {
 } from "@/shared/github-rpc";
 import { GitHubRepositories } from "./github-repositories";
 
-const { request, shown, listeners } = vi.hoisted(() => ({
+const { request, shown, listeners, preferences } = vi.hoisted(() => ({
+	preferences: { current: {} },
 	request: {
 		githubConnection: vi.fn(),
 		githubRepositories: vi.fn(),
@@ -31,7 +32,10 @@ vi.mock("../providers/rpc", () => ({
 	},
 }));
 vi.mock("../settings/settings-context", () => ({
-	useSettings: () => ({ openDialog: vi.fn() }),
+	useSettings: () => ({
+		openDialog: vi.fn(),
+		repositorySettings: preferences.current,
+	}),
 }));
 vi.mock("../hooks/use-window-shown", () => ({
 	useWindowShown: (cb: () => void) => {
@@ -79,6 +83,7 @@ const status = {
 };
 beforeEach(() => {
 	vi.resetAllMocks();
+	preferences.current = {};
 	request.githubConnection.mockResolvedValue(status);
 	request.githubCloneState.mockResolvedValue(null);
 	request.githubRepositories.mockResolvedValue({ items: [one, two] });
@@ -342,4 +347,32 @@ it("resumes polling when the plugin reopens before confirmation finishes", async
 	await screen.findByText("Recebendo objetos");
 	await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 	expect(request.githubCloneState).toHaveBeenCalledWith({ cancel: "pending" });
+});
+
+it("uses the configured scope and local opener, ignoring private defaults when disconnected", async () => {
+	preferences.current = { scope: "stars", editor: "finder" };
+	request.githubRepositories.mockResolvedValue({ items: [two] });
+	render(<Palette />);
+	await screen.findByRole("button", { name: two.name });
+	expect(request.githubRepositories).toHaveBeenCalledWith(
+		expect.objectContaining({ scope: { kind: "stars" } }),
+	);
+	await userEvent.click(screen.getByRole("textbox"));
+	await userEvent.keyboard("{Enter}");
+	expect(request.githubProject).toHaveBeenCalledWith(
+		{ ref: "r2", action: "finder" },
+		expect.anything(),
+	);
+	request.githubConnection.mockResolvedValue({
+		...status,
+		mode: "public",
+		login: undefined,
+		generation: 2,
+	});
+	changed(2);
+	await waitFor(() =>
+		expect(request.githubRepositories).toHaveBeenLastCalledWith(
+			expect.objectContaining({ scope: { kind: "all" }, generation: 2 }),
+		),
+	);
 });

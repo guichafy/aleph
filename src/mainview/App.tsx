@@ -8,6 +8,7 @@ import {
 } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+
 import { initRendererAnalytics, shutdownRendererAnalytics } from "./analytics";
 import { AgentComposer } from "./components/agent-composer";
 import { CalculatorResult } from "./components/calculator-result";
@@ -20,6 +21,8 @@ import {
 	SearchTypeCombobox,
 	type SearchTypeComboboxHandle,
 } from "./components/search-type-combobox";
+import { useAgentDrafts } from "./hooks/use-agent-drafts";
+import { useLocalRoutes } from "./hooks/use-local-routes";
 import { usePaletteSearch } from "./hooks/use-palette-search";
 import { useWindowShown } from "./hooks/use-window-shown";
 import { actionsFor } from "./providers/actions";
@@ -63,18 +66,81 @@ function PaletteContent() {
 		activeSubType.kind === "native" &&
 		activeSubType.type === "repos";
 	const comboboxRef = useRef<SearchTypeComboboxHandle>(null);
-	const providerContext = useMemo(
-		() =>
-			activeProvider.id === "github"
-				? { subType: activeSubType, onCacheStatus: setLastSearchCached }
-				: undefined,
-		[activeProvider.id, activeSubType, setLastSearchCached],
-	);
-	const { isOpen: isSettingsOpen } = useSettings();
+	const { isOpen: isSettingsOpen, closeDialog, localSettings } = useSettings();
 	const [isSettingsTabActive, setSettingsTabActive] = useState(false);
 	const isSettingsViewActive = isSettingsTabActive && !isSettingsOpen;
-	const prevProviderRef = useRef(activeProvider.id);
-	const [query, setQuery] = useState("");
+	const [input, setInput] = useState<{ provider: string; text: string } | null>(
+		null,
+	);
+	const modeTabCycleRef = useRef(false);
+	const modeFocusFrameRef = useRef<number | null>(null);
+	const cancelPendingModeFocus = useCallback(() => {
+		if (modeFocusFrameRef.current === null) return;
+		cancelAnimationFrame(modeFocusFrameRef.current);
+		modeFocusFrameRef.current = null;
+	}, []);
+	useEffect(() => cancelPendingModeFocus, [cancelPendingModeFocus]);
+	const actionRevision = useRef(0);
+	const showProvider = useCallback(
+		(id: string) => {
+			const index = providers.findIndex((p) => p.id === id);
+			if (index < 0) return false;
+			actionRevision.current++;
+			cancelPendingModeFocus();
+			modeTabCycleRef.current = false;
+			setSettingsTabActive(false);
+			setIndex(index);
+			modeFocusFrameRef.current = requestAnimationFrame(() => {
+				modeFocusFrameRef.current = null;
+				document
+					.querySelector<HTMLElement>(
+						"[data-palette-search], [data-palette-prompt]",
+					)
+					?.focus();
+			});
+			return true;
+		},
+		[providers, cancelPendingModeFocus, setIndex],
+	);
+	function tryPalette(id: string) {
+		if (showProvider(id) && isSettingsOpen) closeDialog();
+	}
+	const {
+		draft,
+		update: updateDraft,
+		rememberOptions,
+		reviewActions,
+		created,
+	} = useAgentDrafts(agent, providers, showProvider);
+	const query =
+		draft?.text ?? (input?.provider === activeProvider.id ? input.text : "");
+	const providerContext = useMemo(() => {
+		if (activeProvider.id === "github")
+			return {
+				subType: activeSubType,
+				onCacheStatus: setLastSearchCached,
+				reviewActions,
+			};
+		if (activeProvider.id === "general") return localSettings;
+	}, [
+		activeProvider.id,
+		activeSubType,
+		setLastSearchCached,
+		reviewActions,
+		localSettings,
+	]);
+	const routes = useLocalRoutes(
+		activeProvider.id === "general" && !isSettingsOpen && !isSettingsViewActive
+			? query
+			: "",
+		providers,
+		localSettings,
+		(text) => {
+			if (!showProvider("github")) return;
+			setSubType({ kind: "native", type: "repos" });
+			setInput({ provider: "github", text });
+		},
+	);
 	const [isResourceConfigurationOpen, setResourceConfigurationOpen] =
 		useState(false);
 	const {
@@ -89,16 +155,16 @@ function PaletteContent() {
 		scope,
 	} = usePaletteSearch(
 		activeProvider,
-		prevProviderRef.current === activeProvider.id ? query : "",
+		query,
 		providerContext,
 		isSettingsOpen || isSettingsViewActive || repositories,
+		routes,
 	);
 	const [menu, setMenu] = useState<{
 		id: string;
 		returnFocus: HTMLElement | null;
 	} | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
-	const actionRevision = useRef(0);
 	const pending = useRef<number | null>(null);
 	const menuResult = menu
 		? results.find((item) => item.id === menu.id)
@@ -115,42 +181,31 @@ function PaletteContent() {
 	}, [menu, menuResult]);
 	const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 	const [windowShownRevision, setWindowShownRevision] = useState(0);
-	const modeTabCycleRef = useRef(false);
 
 	const lastShownRefreshRef = useRef(Number.NEGATIVE_INFINITY);
-	const modeFocusFrameRef = useRef<number | null>(null);
-
-	const cancelPendingModeFocus = useCallback(() => {
-		if (modeFocusFrameRef.current === null) return;
-		cancelAnimationFrame(modeFocusFrameRef.current);
-		modeFocusFrameRef.current = null;
-	}, []);
-
-	// Reset state when provider changes
+	// Only agent prompts persist when switching tabs. A routed GitHub query is
+	// already scoped to its destination before the provider change commits.
 	useEffect(() => {
-		if (prevProviderRef.current !== activeProvider.id) {
-			setQuery("");
-			setLastSearchCached(null);
-			prevProviderRef.current = activeProvider.id;
-		}
+		setInput((current) =>
+			current?.provider === activeProvider.id ? current : null,
+		);
+		setLastSearchCached(null);
 	}, [activeProvider.id, setLastSearchCached]);
-
-	// Reset cache indicator when the user starts typing a new query
 	const handleQueryChange = useCallback(
 		(next: string) => {
-			setQuery(next);
+			if (agent) updateDraft({ text: next });
+			else setInput({ provider: activeProvider.id, text: next });
 			setLastSearchCached(null);
 		},
-		[setLastSearchCached],
+		[activeProvider.id, agent, setLastSearchCached, updateDraft],
 	);
-
 	const clearPalette = useCallback(() => {
 		actionRevision.current++;
-		setQuery("");
+		handleQueryChange("");
 		setActionError(null);
 		setMenu(null);
 		clear();
-	}, [clear]);
+	}, [clear, handleQueryChange]);
 
 	function openActions() {
 		if (!selected) return;
@@ -288,10 +343,17 @@ function PaletteContent() {
 			e.nativeEvent.keyCode === 229
 		)
 			return;
+		if (isSettingsOpen) return;
 		const target = e.target;
 		// React portals bubble through the owner tree. Popovers/dialogs have
 		// their own focus scope and must never trigger palette actions.
 		if (!(target instanceof HTMLElement) || !e.currentTarget.contains(target))
+			return;
+		if (
+			isSettingsViewActive &&
+			target.closest("#plugin-panel-settings") &&
+			!(e.ctrlKey && e.key === "Tab")
+		)
 			return;
 		const isSearch = target.matches("[data-palette-search]");
 		const isPrompt = target.matches("[data-palette-prompt]");
@@ -360,7 +422,7 @@ function PaletteContent() {
 			openActions();
 			return;
 		}
-		if (activeProvider.id === "github" && e.metaKey) {
+		if (!isSettingsViewActive && activeProvider.id === "github" && e.metaKey) {
 			if (e.key === "f" || e.key === "F") {
 				e.preventDefault();
 				comboboxRef.current?.open();
@@ -465,7 +527,7 @@ function PaletteContent() {
 					aria-labelledby="plugin-tab-settings"
 					className="flex min-h-0 flex-1"
 				>
-					<SettingsPanel />
+					<SettingsPanel onTryPalette={tryPalette} />
 				</div>
 			) : (
 				<div
@@ -487,11 +549,15 @@ function PaletteContent() {
 						/>
 					) : agent ? (
 						<AgentComposer
+							initialOptions={draft?.options}
+							pending={draft?.pending}
+							onPendingChange={(pending) => updateDraft({ pending })}
+							onOptionsChange={rememberOptions}
 							key={agent}
 							agent={agent}
 							value={query}
 							onChange={handleQueryChange}
-							onCreated={clearPalette}
+							onCreated={created}
 							onConfigurationOpenChange={setResourceConfigurationOpen}
 						/>
 					) : (
@@ -518,7 +584,7 @@ function PaletteContent() {
 								error={
 									calcResult?.id === "calc-error"
 										? (calcResult.subtitle ?? null)
-										: error
+										: (error ?? null)
 								}
 							/>
 						</div>
@@ -620,6 +686,7 @@ function PaletteContent() {
 					)}
 				</div>
 			)}
+			<SettingsDialog onTryPalette={tryPalette} />
 		</div>
 	);
 }
@@ -645,7 +712,6 @@ function App() {
 			<ProviderContextProvider>
 				<GitHubProvider>
 					<PaletteContent />
-					<SettingsDialog />
 				</GitHubProvider>
 			</ProviderContextProvider>
 		</SettingsProvider>

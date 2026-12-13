@@ -99,7 +99,7 @@ const capabilities = (trusted = false) =>
 	}));
 const settings = {
 	version: 1,
-	plugins: { enabledOrder: ["github", "claude", "codex"] },
+	plugins: { enabledOrder: ["general", "github", "claude"] },
 	github: { customFilters: [], hasToken: false },
 	analytics: { consentGiven: false, anonymousId: "fixture" },
 	claude: {
@@ -116,6 +116,27 @@ const settings = {
 };
 const request: Record<string, (args?: any) => Promise<any>> = {
 	loadSettings: async () => settings,
+	githubConnection: async () => ({
+		mode: "gh",
+		ghInstalled: true,
+		hasToken: false,
+		generation: 1,
+		login: "marina",
+		ghLogin: "marina",
+	}),
+	githubChoices: async () => ({ items: [] }),
+	claudeGetAuthStatus: async () => ({
+		mode: "anthropic",
+		anthropic: { cliStatus: "authenticated" },
+	}),
+	codexGetAuthStatus: async () => ({ cliStatus: "authenticated" }),
+	claudeListSessions: async () => [],
+	paletteUsage: async () => ({ enabled: true, scores: {} }),
+	getProxyStatus: async () => ({
+		mode: "none",
+		source: "none",
+		noProxyCount: 0,
+	}),
 	saveSettings: async () => true,
 	agentExtensionSources: async () => sources,
 	agentExtensionAddSource: async () => sources[0],
@@ -296,3 +317,5 @@ export const setOpenPreferencesHandler = () => {};
 export const onWindowShown = () => () => {};
 export const onAgentEvent = () => () => {};
 export const setClaudeSessionsUpdateHandler = () => {};
+
+export const onGithubConnectionChange = () => () => {};

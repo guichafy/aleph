@@ -30,6 +30,7 @@ import type {
 	AccountAction,
 	ConnectionStatus,
 	RepoRow,
+	RepositorySettings,
 } from "@/shared/github-rpc";
 import { githubError, useGitHubPages } from "../hooks/use-github-pages";
 import { useGitHubProject } from "../hooks/use-github-project";
@@ -37,10 +38,33 @@ import { useWindowShown } from "../hooks/use-window-shown";
 import { actionsFor, copyAction } from "../providers/actions";
 import { onGithubConnectionChange, rpc } from "../providers/rpc";
 import type { SearchResult } from "../providers/types";
+import { useSettings } from "../settings/settings-context";
 import { GitHubPreview } from "./github-preview";
 import { all, GitHubSources, type Source } from "./github-sources";
 import { ResultActions } from "./result-actions";
 import { SearchInput } from "./search-input";
+
+function initialSource(
+	defaults: RepositorySettings | undefined,
+	status: ConnectionStatus,
+): Source {
+	if (defaults?.scope === "local")
+		return { scope: { kind: "local" }, label: "Locais" };
+	if (!status.login) return all;
+	if (defaults?.scope === "stars")
+		return { scope: { kind: "stars" }, label: "Stars" };
+	if (defaults?.scope === "org" && defaults.organization)
+		return {
+			scope: { kind: "org", value: defaults.organization },
+			label: defaults.organization,
+		};
+	if (defaults?.scope === "list" && defaults.list)
+		return {
+			scope: { kind: "list", value: defaults.list },
+			label: "Lista padrão",
+		};
+	return all;
+}
 
 function Repository({
 	row,
@@ -104,6 +128,8 @@ export function GitHubRepositories({
 	onChange: (s: string) => void;
 	typePicker: ReactNode;
 }) {
+	const { repositorySettings } = useSettings();
+	const finder = repositorySettings?.editor === "finder";
 	const root = useRef<HTMLDivElement>(null);
 	const search = () =>
 		root.current?.querySelector<HTMLInputElement>("[data-palette-search]") ??
@@ -118,37 +144,46 @@ export function GitHubRepositories({
 	const checking = useRef(false);
 	const latestGeneration = useRef(-1);
 	const generation = connection?.generation;
-	const connect = useCallback(async (action?: AccountAction) => {
-		const request = ++lastAccount.current;
-		checking.current = true;
-		setConnection(null);
-		setSource(all);
-		setNotice("");
-		setMenu(undefined);
-		select(undefined);
-		try {
-			let requested = latestGeneration.current;
-			let status = await rpc.request.githubConnection({ action });
-			// A verification by a clone can overtake a pending account read.
-			while (
-				request === lastAccount.current &&
-				status.generation < latestGeneration.current
-			) {
-				if (requested === latestGeneration.current)
-					throw new Error("A conta mudou. Atualize a conexão com o GitHub.");
-				requested = latestGeneration.current;
-				status = await rpc.request.githubConnection({});
+	const connect = useCallback(
+		async (action?: AccountAction) => {
+			const request = ++lastAccount.current;
+			checking.current = true;
+			setConnection(null);
+			setSource(all);
+			setNotice("");
+			setMenu(undefined);
+			select(undefined);
+			try {
+				let requested = latestGeneration.current;
+				let status = await rpc.request.githubConnection({ action });
+				// A verification by a clone can overtake a pending account read.
+				while (
+					request === lastAccount.current &&
+					status.generation < latestGeneration.current
+				) {
+					if (requested === latestGeneration.current)
+						throw new Error("A conta mudou. Atualize a conexão com o GitHub.");
+					requested = latestGeneration.current;
+					status = await rpc.request.githubConnection({});
+				}
+				if (request !== lastAccount.current) return;
+				if (
+					!action &&
+					(latestGeneration.current < 0 ||
+						latestGeneration.current === status.generation)
+				)
+					setSource(initialSource(repositorySettings, status));
+				latestGeneration.current = status.generation;
+				setConnection(status);
+				setNotice(status.notice ?? "");
+			} catch (err) {
+				if (request === lastAccount.current) setNotice(githubError(err));
+			} finally {
+				if (request === lastAccount.current) checking.current = false;
 			}
-			if (request !== lastAccount.current) return;
-			latestGeneration.current = status.generation;
-			setConnection(status);
-			setNotice(status.notice ?? "");
-		} catch (err) {
-			if (request === lastAccount.current) setNotice(githubError(err));
-		} finally {
-			if (request === lastAccount.current) checking.current = false;
-		}
-	}, []);
+		},
+		[repositorySettings],
+	);
 	useEffect(() => {
 		const unsubscribe = onGithubConnectionChange((next) => {
 			if (next <= latestGeneration.current) return;
@@ -213,8 +248,13 @@ export function GitHubRepositories({
 	const actions: SearchResult | undefined = selected && {
 		id: selected.id,
 		title: selected.name,
-		primaryLabel: selected.path ? "Abrir no VS Code" : "Clonar…",
-		onSelect: () => project.execute(selected.path ? "open" : "clone"),
+		primaryLabel: selected.path
+			? finder
+				? "Mostrar no Finder"
+				: "Abrir no VS Code"
+			: "Clonar…",
+		onSelect: () =>
+			project.execute(selected.path ? (finder ? "finder" : "open") : "clone"),
 		actions: [
 			...(selected.info
 				? [
@@ -243,8 +283,8 @@ export function GitHubRepositories({
 				? [
 						{
 							kind: "reveal" as const,
-							label: "Mostrar no Finder",
-							run: () => project.execute("finder"),
+							label: finder ? "Abrir no VS Code" : "Mostrar no Finder",
+							run: () => project.execute(finder ? "open" : "finder"),
 						},
 						{
 							kind: "reveal" as const,

@@ -173,7 +173,7 @@ export const SearchTypeCombobox = forwardRef<
 						className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-[13px] text-muted-foreground hover:bg-white/[0.035] hover:text-foreground"
 						onClick={() => {
 							setOpen(false);
-							openDialog("plugin:github");
+							openDialog("plugin:github:filters");
 						}}
 					>
 						<Settings className="h-[13px] w-[13px]" />

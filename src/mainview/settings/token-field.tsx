@@ -1,42 +1,34 @@
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { rpc, type TokenStatus } from "../providers/rpc";
+import { rpc } from "../providers/rpc";
+import { ConfirmRemoval, PanelGroup, PanelRow } from "./panel-controls";
 
-export function TokenField() {
-	const [status, setStatus] = useState<TokenStatus>({ hasToken: false });
+export function TokenField({
+	hasToken,
+	onChanged,
+}: {
+	hasToken: boolean | undefined;
+	onChanged: () => void;
+}) {
 	const [editing, setEditing] = useState(false);
 	const [value, setValue] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState("");
 	const [saving, setSaving] = useState(false);
 
-	const refresh = useCallback(async () => {
-		try {
-			const s = await rpc.request.githubGetTokenStatus();
-			setStatus(s);
-		} catch {
-			setStatus({ hasToken: false });
-		}
-	}, []);
-
-	useEffect(() => {
-		refresh();
-	}, [refresh]);
-
-	async function handleSave() {
-		setError(null);
+	async function save() {
+		if (!value.trim() || saving) return;
+		setValue("");
+		setError("");
 		setSaving(true);
 		try {
-			setValue("");
-			const result = await rpc.request.githubSetToken({ token: value });
+			const result = await rpc.request.githubSetToken({ token: value.trim() });
 			if (!result.ok) {
-				setError(result.error ?? "Falha ao validar token");
+				setError(result.error ?? "Falha ao validar o token.");
 				return;
 			}
 			setEditing(false);
-			setStatus({ hasToken: true, login: result.login });
+			onChanged();
 		} catch {
 			setError("Não foi possível salvar o token. Tente novamente.");
 		} finally {
@@ -44,129 +36,112 @@ export function TokenField() {
 		}
 	}
 
-	async function handleRemove() {
+	async function remove() {
+		setSaving(true);
+		setError("");
 		try {
-			await rpc.request.githubDeleteToken();
-			setStatus({ hasToken: false });
-			setError(null);
+			if (!(await rpc.request.githubDeleteToken())) throw new Error();
+			onChanged();
 		} catch {
 			setError("Não foi possível remover o token do Chaves.");
+		} finally {
+			setSaving(false);
 		}
 	}
 
-	const StatusIcon = status.hasToken ? CheckCircle2 : XCircle;
-
 	return (
-		<div className="flex flex-col gap-2.5">
-			<h3 className="text-sm font-semibold">Token manual</h3>
-			<div
-				className={cn(
-					"flex items-center gap-3 rounded-lg border p-3",
-					status.hasToken
-						? "border-emerald-500/20 bg-emerald-500/5"
-						: "border-border/50 bg-card",
-				)}
+		<PanelGroup title="Token de acesso pessoal">
+			<PanelRow
+				setting="token"
+				label={
+					hasToken === undefined
+						? "Token não verificado"
+						: hasToken
+							? "Token salvo no Chaves"
+							: "Nenhum token configurado"
+				}
+				hint="Salvar um novo token muda a conexão ativa do Aleph."
 			>
-				<StatusIcon
-					className={cn(
-						"h-4 w-4 shrink-0",
-						status.hasToken ? "text-emerald-400" : "text-muted-foreground/60",
-					)}
-				/>
-				<div className="flex flex-1 flex-col gap-0.5">
-					{status.hasToken ? (
-						<>
-							<span className="text-sm">Token armazenado no Keychain</span>
-							<span className="text-xs text-muted-foreground">
-								{status.login
-									? `Token de @${status.login}`
-									: "Validação offline — revalide quando possível"}
-							</span>
-						</>
-					) : (
-						<>
-							<span className="text-sm">Nenhum token configurado</span>
-							<span className="text-xs text-muted-foreground">
-								Você também pode conectar o GitHub CLI na busca de repositórios.
-							</span>
-						</>
-					)}
-				</div>
-				{status.hasToken ? (
-					<div className="flex gap-1.5">
+				{!editing && (
+					<>
+						{hasToken && (
+							<ConfirmRemoval
+								title="Excluir token do Chaves?"
+								description="O Aleph deixará de usar este token. A sessão do GitHub CLI será preservada."
+								confirm="Excluir token"
+								onConfirm={() => void remove()}
+								trigger={
+									<Button
+										size="sm"
+										variant="ghost"
+										disabled={saving}
+										className="text-destructive"
+									>
+										Excluir
+									</Button>
+								}
+							/>
+						)}
 						<Button
 							size="sm"
 							variant="outline"
-							className="h-7 text-xs"
-							onClick={() => setEditing(true)}
+							onClick={() => {
+								setEditing(true);
+								setError("");
+							}}
+							disabled={saving}
 						>
-							Reconfigurar
+							{hasToken ? "Substituir" : "Adicionar token"}
 						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							className="h-7 text-xs text-muted-foreground"
-							onClick={handleRemove}
-						>
-							Remover
-						</Button>
-					</div>
-				) : (
-					<Button
-						size="sm"
-						className="h-7 text-xs"
-						onClick={() => setEditing(true)}
-					>
-						Configurar
-					</Button>
+					</>
 				)}
-			</div>
-			{error && !editing && (
-				<p role="alert" className="text-xs text-destructive">
-					{error}
-				</p>
-			)}
+			</PanelRow>
 			{editing && (
-				<div className="flex flex-col gap-2.5 rounded-lg border border-border/50 bg-card/50 p-3">
-					<label
-						htmlFor="pat-input"
-						className="text-xs font-medium text-muted-foreground"
-					>
+				<form
+					className="space-y-2 p-4"
+					onSubmit={(event) => {
+						event.preventDefault();
+						void save();
+					}}
+				>
+					<label htmlFor="pat-input" className="text-xs font-medium">
 						Personal Access Token (classic ou fine-grained)
 					</label>
 					<Input
 						id="pat-input"
 						type="password"
-						placeholder="ghp_..."
+						autoComplete="off"
+						required
 						value={value}
-						onChange={(e) => setValue(e.target.value)}
-						autoFocus
+						disabled={saving}
+						onChange={(event) => setValue(event.target.value)}
+						placeholder="ghp_…"
 					/>
-					{error && <p className="text-xs text-destructive">{error}</p>}
-					<div className="flex gap-2">
+					<div className="flex justify-end gap-2">
 						<Button
 							size="sm"
-							className="h-7 text-xs"
-							onClick={handleSave}
-							disabled={saving || !value}
-						>
-							{saving ? <Loader2 className="h-3 w-3 animate-spin" /> : "Salvar"}
-						</Button>
-						<Button
-							size="sm"
+							type="button"
 							variant="ghost"
-							className="h-7 text-xs"
+							disabled={saving}
 							onClick={() => {
-								setEditing(false);
 								setValue("");
-								setError(null);
+								setEditing(false);
+								setError("");
 							}}
 						>
 							Cancelar
 						</Button>
+						<Button type="submit" size="sm" disabled={saving || !value.trim()}>
+							{saving ? "Validando…" : "Salvar e conectar"}
+						</Button>
 					</div>
-				</div>
+				</form>
 			)}
-		</div>
+			{error && (
+				<p className="p-3 text-xs text-destructive" role="alert">
+					{error}
+				</p>
+			)}
+		</PanelGroup>
 	);
 }

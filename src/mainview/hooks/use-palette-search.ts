@@ -14,13 +14,17 @@ import {
 import { setClaudeSessionsUpdateHandler } from "../providers/rpc";
 import type { SearchProvider, SearchResult } from "../providers/types";
 
+import type { LocalResults } from "./use-local-routes";
+
 export function usePaletteSearch(
 	provider: SearchProvider,
 	text: string,
 	context: unknown,
-	paused: boolean,
+	suspended: boolean,
+	direct?: LocalResults,
 ) {
 	const agent = agentForProviderId(provider.id);
+	const paused = suspended || !!direct;
 	// Editing an agent draft must not invalidate or refetch its recent sessions.
 	const query = agent ? "" : text;
 	const scope = useMemo(
@@ -100,8 +104,11 @@ export function usePaletteSearch(
 		return () => setClaudeSessionsUpdateHandler(null);
 	}, [agent, scope, paused]);
 
-	const resultsMatchQuery = snapshot?.scope === scope;
-	const results = resultsMatchQuery ? snapshot.items : [];
+	const resultsMatchQuery = direct
+		? !direct.loading && !direct.error
+		: snapshot?.scope === scope;
+	const results =
+		direct?.items ?? (snapshot?.scope === scope ? snapshot.items : []);
 	// A removed selection never silently becomes the next item at the same index.
 	const selected =
 		selection === null ? results[0] : results.find((r) => r.id === selection);
@@ -112,8 +119,8 @@ export function usePaletteSearch(
 		select,
 		search,
 		clear,
-		isLoading,
-		error,
+		isLoading: direct ? !!direct.loading : isLoading,
+		error: direct ? direct.error : error,
 		scope,
 	};
 }

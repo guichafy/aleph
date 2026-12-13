@@ -1,6 +1,7 @@
 import { CString, dlopen, FFIType, JSCallback, type Pointer } from "bun:ffi";
 import { join } from "node:path";
 import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/main";
+import { HOTKEYS } from "../shared/local-settings";
 import { initAnalytics, shutdownAnalytics, trackEvent } from "./analytics";
 import {
 	listSessions as claudeListSessions,
@@ -11,6 +12,7 @@ import { setProjectPicker, shutdownProjects } from "./github/service";
 import { ensureMcpCutover } from "./mcp/cutover";
 import { mcpOAuthService } from "./mcp/oauth";
 import { initProxy } from "./net/proxy";
+import { startPaletteShortcut } from "./palette-hotkey";
 import {
 	chatRpc,
 	mainRpc,
@@ -52,7 +54,7 @@ const overlaySymbols = {
 		returns: FFIType.void,
 	},
 	registerHotkey: {
-		args: [FFIType.ptr],
+		args: [FFIType.ptr, FFIType.u32],
 		returns: FFIType.i32,
 	},
 	unregisterHotkey: {
@@ -333,16 +335,6 @@ tray.on("tray-clicked", (event: any) => {
 	}
 });
 
-// Register global hotkey (Command+Shift+Space) via Carbon API in native code
-const hotkeyStatus = overlayLib.symbols.registerHotkey(mainWindow.ptr);
-const hotkeyOk = hotkeyStatus === 0;
-if (!hotkeyOk) {
-	console.warn(
-		`[main] failed to register global hotkey Command+Shift+Space (OSStatus ${hotkeyStatus})`,
-	);
-	trackEvent("hotkey_register_failed", { status: hotkeyStatus });
-}
-
 const baseMenu = [
 	{ type: "normal" as const, label: "Abrir Aleph", action: "open-window" },
 	{
@@ -354,18 +346,29 @@ const baseMenu = [
 	{ type: "normal" as const, label: "Sair do Aleph", action: "quit" },
 ];
 
-tray.setMenu(
-	hotkeyOk
-		? baseMenu
-		: [
-				{
-					type: "normal" as const,
-					label: "⚠️ Atalho ⌘⇧Espaço indisponível",
-					enabled: false,
-				},
-				{ type: "separator" as const },
-				...baseMenu,
-			],
+await startPaletteShortcut(
+	(key) => {
+		const status = overlayLib.symbols.registerHotkey(
+			mainWindow.ptr,
+			HOTKEYS[key].mask,
+		);
+		if (status !== 0) trackEvent("hotkey_register_failed", { status });
+		return status === 0;
+	},
+	({ key, available }) =>
+		tray.setMenu(
+			available
+				? baseMenu
+				: [
+						{
+							type: "normal" as const,
+							label: `⚠️ Atalho ${HOTKEYS[key].label} indisponível`,
+							enabled: false,
+						},
+						{ type: "separator" as const },
+						...baseMenu,
+					],
+		),
 );
 
 // Native-side notification fired from windowDidBecomeKey: in overlay.m —

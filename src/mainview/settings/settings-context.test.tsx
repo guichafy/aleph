@@ -2,6 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadSettings = vi.fn();
+const getPaletteHotkey = vi.fn();
+const setPaletteHotkey = vi.fn();
 const saveSettings = vi.fn();
 const saveManualProxyRpc = vi.fn();
 const clearManualProxyRpc = vi.fn();
@@ -15,6 +17,8 @@ vi.mock("../providers/rpc", () => ({
 	rpc: {
 		request: {
 			loadSettings,
+			getPaletteHotkey,
+			setPaletteHotkey,
 			saveSettings,
 			saveManualProxy: saveManualProxyRpc,
 			clearManualProxy: clearManualProxyRpc,
@@ -56,6 +60,10 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe("SettingsProvider", () => {
 	beforeEach(() => {
 		loadSettings.mockReset();
+		getPaletteHotkey
+			.mockReset()
+			.mockResolvedValue({ key: "cmd-shift", available: true });
+		setPaletteHotkey.mockReset();
 		saveSettings.mockReset().mockResolvedValue(true);
 		saveManualProxyRpc.mockReset().mockResolvedValue({ ok: true });
 		clearManualProxyRpc.mockReset().mockResolvedValue(true);
@@ -68,6 +76,141 @@ describe("SettingsProvider", () => {
 		vi.useRealTimers();
 	});
 
+	it("coalesces independent Claude, local, plugin and repository preferences", async () => {
+		loadSettings.mockResolvedValue(defaultRemoteSettings());
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() => expect(result.current.settings).not.toBeNull());
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		act(() => {
+			result.current.updateLocalSettings({ apps: false });
+			result.current.updateRepositorySettings({ scope: "stars" });
+			result.current.updateEnabledOrder(["general", "codex"]);
+			result.current.updateClaudeSettings({ model: "opus" });
+			result.current.updateLocalSettings({ calc: false });
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(160);
+		});
+		expect(saveSettings).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				plugins: { enabledOrder: ["general", "codex"] },
+				local: expect.objectContaining({
+					apps: false,
+					calc: false,
+					bookmarks: true,
+				}),
+				claude: expect.objectContaining({
+					model: "opus",
+					permissionMode: "acceptEdits",
+				}),
+				github: {
+					customFilters: [],
+					hasToken: false,
+					repositories: { scope: "stars" },
+				},
+			}),
+		);
+	});
+	it("does not let a delayed shortcut read overwrite a confirmed replacement", async () => {
+		const pending = Promise.withResolvers<unknown>();
+		getPaletteHotkey.mockReturnValueOnce(pending.promise);
+		setPaletteHotkey.mockResolvedValue({ key: "cmd-option", available: true });
+		loadSettings.mockResolvedValue(defaultRemoteSettings());
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await act(async () => {
+			await result.current.updateHotkey("cmd-option");
+			pending.resolve({ key: "cmd-shift", available: true });
+		});
+		expect(result.current.hotkey).toBe("⌘⌥Espaço");
+		expect(setPaletteHotkey).toHaveBeenCalledWith({ key: "cmd-option" });
+		expect(saveSettings).not.toHaveBeenCalled();
+	});
+	it("surfaces a refused or rejected save and retries the latest state", async () => {
+		loadSettings.mockResolvedValue(defaultRemoteSettings());
+		saveSettings
+			.mockResolvedValueOnce(false)
+			.mockRejectedValueOnce(new Error("storage unavailable"));
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() => expect(result.current.settings).not.toBeNull());
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		act(() => result.current.updateLocalSettings({ apps: false }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(160);
+		});
+		expect(result.current.settingsSaveError).toMatch(/salvar/);
+		await act(async () => result.current.retrySaveSettings());
+		expect(result.current.settingsSaveError).toMatch(/salvar/);
+		await act(async () => {
+			result.current.updateClaudeSettings({ model: "opus" });
+			result.current.retrySaveSettings();
+		});
+		expect(saveSettings).toHaveBeenCalledTimes(3);
+		expect(saveSettings.mock.calls[2][0]).toMatchObject({
+			local: { apps: false },
+			claude: { model: "opus" },
+		});
+		expect(result.current.settingsSaveError).toBeNull();
+	});
+	it("merges proxy reloads without erasing concurrent analytics, local or mode changes", async () => {
+		const snapshot = defaultRemoteSettings();
+		const pending = Promise.withResolvers<{ ok: true }>();
+		saveManualProxyRpc.mockReturnValueOnce(pending.promise);
+		loadSettings.mockResolvedValueOnce(snapshot).mockResolvedValue({
+			...snapshot,
+			proxy: { mode: "manual", manual: { host: "new.example" } },
+		});
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() => expect(result.current.settings).not.toBeNull());
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		await act(async () => {
+			const write = result.current.saveManualProxy({
+				host: "new.example",
+				port: 8888,
+				username: "",
+				password: "",
+				changePassword: false,
+				noProxy: "",
+				protocol: "http",
+			});
+			result.current.updateAnalyticsConsent(true);
+			result.current.updateLocalSettings({ bookmarks: false });
+			result.current.updateProxyMode("system");
+			await vi.advanceTimersByTimeAsync(160);
+			expect(saveSettings).not.toHaveBeenCalled();
+			pending.resolve({ ok: true });
+			await write;
+		});
+		expect(saveSettings).toHaveBeenCalledOnce();
+		expect(saveSettings.mock.calls[0][0]).toMatchObject({
+			analytics: { consentGiven: true },
+			proxy: { mode: "system", manual: { host: "new.example" } },
+			local: { bookmarks: false },
+		});
+		expect(result.current.analyticsSettings.consentGiven).toBe(true);
+		expect(result.current.proxySettings.mode).toBe("system");
+		expect(result.current.localSettings.bookmarks).toBe(false);
+	});
+	it("keeps newer edits and only reports the latest save result", async () => {
+		loadSettings.mockResolvedValue(defaultRemoteSettings());
+		const pending = Promise.withResolvers<boolean>();
+		saveSettings.mockReturnValueOnce(pending.promise);
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() => expect(result.current.settings).not.toBeNull());
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		await act(async () => {
+			result.current.updateLocalSettings({ apps: false });
+			await vi.advanceTimersByTimeAsync(160);
+			result.current.updateLocalSettings({ bookmarks: false });
+			await vi.advanceTimersByTimeAsync(160);
+			expect(saveSettings).toHaveBeenCalledOnce();
+			pending.resolve(false);
+		});
+		expect(saveSettings).toHaveBeenCalledTimes(2);
+		expect(result.current.settingsSaveError).toBeNull();
+		expect(saveSettings.mock.calls[1][0]).toMatchObject({
+			local: { apps: false, bookmarks: false },
+		});
+	});
 	it("loads settings on mount and exposes enabledOrder", async () => {
 		loadSettings.mockResolvedValue(defaultRemoteSettings());
 

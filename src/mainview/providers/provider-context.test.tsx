@@ -109,3 +109,31 @@ describe("ProviderContextProvider", () => {
 		);
 	});
 });
+
+it("follows the first loaded provider, preserves an explicit choice on reorder and never remounts children when it disappears", () => {
+	enabledOrderMock.current = ["general", "github", "claude"];
+	function Consumer() {
+		const { activeProvider, setIndex } = useProvider();
+		return (
+			<button type="button" onClick={() => setIndex(2)}>
+				{activeProvider.id}
+			</button>
+		);
+	}
+	const { rerender } = render(<Consumer />, { wrapper });
+	const target = screen.getByRole("button");
+	enabledOrderMock.current = ["github", "general", "claude"];
+	rerender(<Consumer />);
+	expect(target).toHaveTextContent("github");
+	act(() => target.click());
+	expect(target).toHaveTextContent("claude");
+	enabledOrderMock.current = ["claude", "github", "general"];
+	rerender(<Consumer />);
+	expect(target).toHaveTextContent("claude");
+	enabledOrderMock.current = ["github", "general", "claude"];
+	rerender(<Consumer />);
+	enabledOrderMock.current = ["github"];
+	rerender(<Consumer />);
+	expect(screen.getByRole("button")).toBe(target);
+	expect(target).toHaveTextContent("github");
+});

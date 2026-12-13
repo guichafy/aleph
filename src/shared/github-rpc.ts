@@ -61,7 +61,53 @@ export interface CloneState {
 	state: "running" | "done" | "error";
 	message: string;
 }
+export interface RepositorySettings {
+	scope?: RepoScope["kind"];
+	organization?: string;
+	list?: string;
+	directory?: string;
+	editor?: "vscode" | "finder";
+}
+
+export function validateRepositorySettings(value: unknown): {
+	repositories?: RepositorySettings;
+} {
+	if (!value || typeof value !== "object") return {};
+	const { scope, organization, list, directory, editor } = value as Partial<
+		Record<keyof RepositorySettings, unknown>
+	>;
+	const repositories: RepositorySettings = {};
+	if (
+		scope === "all" ||
+		scope === "local" ||
+		scope === "stars" ||
+		scope === "org" ||
+		scope === "list"
+	)
+		repositories.scope = scope;
+	if (
+		typeof organization === "string" &&
+		/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization)
+	)
+		repositories.organization = organization;
+	if (typeof list === "string" && list.length <= 512 && list.trim())
+		repositories.list = list;
+	if (
+		typeof directory === "string" &&
+		directory.startsWith("/") &&
+		directory.length <= 4096 &&
+		!directory.includes("\0")
+	)
+		repositories.directory = directory;
+	if (editor === "vscode" || editor === "finder") repositories.editor = editor;
+	return { repositories };
+}
+
 export type GitHubRequests = {
+	githubChooseDirectory: {
+		params: Record<string, never>;
+		response: string | null;
+	};
 	githubConnection: {
 		params: { action?: AccountAction };
 		response: ConnectionStatus;

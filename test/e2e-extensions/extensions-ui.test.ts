@@ -79,6 +79,32 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 		});
 		const errors: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto(new URL("?settings", server.url).href);
+		const nav = page.getByRole("navigation");
+		await nav.getByRole("button", { name: "Plugins", exact: true }).waitFor();
+		await page.getByText("3 de 4 ativos").waitFor();
+		await page.screenshot({ path: join(screenshots, "settings-plugins.png") });
+		await page.getByRole("switch", { name: "Habilitar Codex" }).click();
+		await page.getByRole("button", { name: "Prévia de Codex" }).click();
+		await page
+			.getByRole("button", { name: "Configurar aba da prévia" })
+			.click();
+		await page.getByRole("heading", { name: "Codex", exact: true }).waitFor();
+		await page.keyboard.press("Meta+f");
+		const search = page.getByRole("combobox", { name: "Buscar ajustes" });
+		await search.fill("favoritos do chrome");
+		await search.press("Enter");
+		expect(
+			await page
+				.getByRole("switch", { name: "Favoritos do Chrome" })
+				.evaluate((el) => el === document.activeElement),
+		).toBe(true);
+		await page.getByRole("button", { name: "Voltar", exact: true }).click();
+		await page.getByRole("heading", { name: "Codex", exact: true }).waitFor();
+		await nav.getByRole("button", { name: "GitHub", exact: true }).click();
+		await page.getByRole("button", { name: "Repositórios do GitHub" }).click();
+		await page.getByLabel("Abrir projetos com").selectOption("finder");
+		await page.screenshot({ path: join(screenshots, "settings-github.png") });
 		await page.goto(server.url.href);
 		await page
 			.getByRole("heading", { name: "Plugins do Claude", exact: true })

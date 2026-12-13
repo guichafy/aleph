@@ -265,3 +265,52 @@ describe("validateSettings: bloco codex", () => {
 		});
 	});
 });
+
+describe("preferências da busca local e dos repositórios", () => {
+	const base = { version: 1, plugins: { enabledOrder: ["general"] } };
+	it("preserva fontes históricas, exige opt-in para arquivos e valida cada flag", () => {
+		expect(validateSettings(base).value?.local).toMatchObject({
+			apps: true,
+			bookmarks: true,
+			calc: true,
+			files: false,
+		});
+		expect(
+			validateSettings({
+				...base,
+				local: {
+					apps: false,
+					bookmarks: "no",
+					files: 1,
+					sess: false,
+					gh: false,
+					bad: true,
+				},
+			}).value?.local,
+		).toEqual({
+			apps: false,
+			bookmarks: true,
+			calc: true,
+			files: false,
+			documents: true,
+			downloads: true,
+			sess: false,
+			gh: false,
+		});
+	});
+	it("mantém escolhas válidas de repositórios e ignora valores inesperados", () => {
+		const github = {
+			customFilters: [],
+			hasToken: false,
+			repositories: {
+				editor: "finder",
+				scope: "stars",
+				directory: "not/absolute",
+				other: "x",
+			},
+		};
+		expect(
+			validateSettings({ ...base, github }).value?.github.repositories,
+		).toEqual({ editor: "finder", scope: "stars" });
+	});
+});

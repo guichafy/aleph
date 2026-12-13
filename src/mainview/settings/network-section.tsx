@@ -168,12 +168,16 @@ function ManualProxyForm({ onSaved }: ManualProxyFormProps) {
 
 	const handleClear = useCallback(async () => {
 		setClearing(true);
+		setSaveError(null);
+		setSavedFlash(false);
 		try {
 			await clearManualProxy();
 			setDraft(emptyDraft());
 			setChangePassword(true);
 			setTestResult(null);
 			onSaved();
+		} catch {
+			setSaveError("Não foi possível remover o proxy.");
 		} finally {
 			setClearing(false);
 		}
@@ -458,63 +462,57 @@ export function NetworkSection() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="flex flex-col gap-1">
-				<h2 className="text-lg font-semibold">Rede</h2>
-				<p className="text-xs text-muted-foreground/80">
-					Como o aplicativo resolve o proxy para chamadas externas (GitHub,
-					Claude, análises).
-				</p>
-			</div>
-
-			<div className="flex flex-col gap-2">
-				{MODE_OPTIONS.map((option) => {
-					const selected = proxySettings.mode === option.value;
-					return (
-						<button
-							type="button"
-							key={option.value}
-							onClick={() => updateProxyMode(option.value)}
-							aria-pressed={selected}
-							className={cn(
-								"flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors",
-								selected
-									? "border-primary/70 bg-primary/5"
-									: "border-border/50 hover:border-border hover:bg-accent/40",
-							)}
-						>
-							<span
+			<div data-setting="proxy">
+				<h3 className="mb-2.5 text-[15px] font-semibold tracking-tight">
+					Modo de proxy
+				</h3>
+				<div className="divide-y overflow-hidden rounded-xl border bg-card shadow-xs">
+					{MODE_OPTIONS.map((option) => {
+						const selected = proxySettings.mode === option.value;
+						return (
+							<button
+								type="button"
+								key={option.value}
+								onClick={() => updateProxyMode(option.value)}
+								aria-pressed={selected}
 								className={cn(
-									"mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-									selected
-										? "border-primary bg-primary text-primary-foreground"
-										: "border-border",
+									"flex w-full items-start gap-3 px-4 py-3 text-left transition-colors",
+									selected ? "bg-accent/70" : "hover:bg-accent/40",
 								)}
 							>
-								{selected ? <Check className="h-3 w-3" /> : null}
-							</span>
-							<div className="flex flex-1 flex-col gap-0.5">
-								<div className="flex items-center gap-2">
-									<span className="text-sm font-medium">{option.title}</span>
-									{option.badge ? (
-										<span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-											{option.badge}
-										</span>
-									) : null}
-									{activeMode === option.value ? (
-										<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-											Em uso
-										</span>
-									) : null}
-								</div>
-								<span className="text-xs text-muted-foreground">
-									{option.description}
+								<span
+									className={cn(
+										"mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+										selected
+											? "border-primary bg-primary text-primary-foreground"
+											: "border-border",
+									)}
+								>
+									{selected ? <Check className="h-3 w-3" /> : null}
 								</span>
-							</div>
-						</button>
-					);
-				})}
+								<div className="flex flex-1 flex-col gap-0.5">
+									<div className="flex items-center gap-2">
+										<span className="text-sm font-medium">{option.title}</span>
+										{option.badge ? (
+											<span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+												{option.badge}
+											</span>
+										) : null}
+										{activeMode === option.value ? (
+											<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+												Em uso
+											</span>
+										) : null}
+									</div>
+									<span className="text-xs text-muted-foreground">
+										{option.description}
+									</span>
+								</div>
+							</button>
+						);
+					})}
+				</div>
 			</div>
-
 			{proxySettings.mode === "manual" ? (
 				<ManualProxyForm onSaved={refreshStatus} />
 			) : null}
@@ -530,7 +528,10 @@ export function NetworkSection() {
 				</div>
 			) : null}
 
-			<div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-card p-3">
+			<div
+				data-setting="status"
+				className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+			>
 				<div className="flex items-center justify-between gap-2">
 					<span className="text-sm font-medium">Status atual</span>
 					{status?.resolvedAt ? (

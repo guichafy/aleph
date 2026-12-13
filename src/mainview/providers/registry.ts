@@ -23,26 +23,26 @@ export interface PluginMeta {
 export const PLUGIN_META: PluginMeta[] = [
 	{
 		id: "general",
-		label: "Geral",
-		description: "Buscar apps, calcular e abrir favoritos",
+		label: "Busca local",
+		description: "Aplicativos, cálculos e favoritos do Chrome",
 		icon: AlephIcon,
 	},
 	{
 		id: "github",
 		label: "GitHub",
-		description: "Buscar, clonar e abrir projetos no VS Code",
+		description: "Repositórios, código, issues e pull requests",
 		icon: BookMarked,
 	},
 	{
 		id: "claude",
 		label: "Claude Code",
-		description: "Sessões de chat com Claude Code",
+		description: "Conversas e projetos com o Claude",
 		icon: Bot,
 	},
 	{
 		id: "codex",
 		label: "Codex",
-		description: "Sessões de chat com o Codex da OpenAI",
+		description: "Conversas e projetos com o Codex",
 		icon: SquareTerminal,
 	},
 ];
