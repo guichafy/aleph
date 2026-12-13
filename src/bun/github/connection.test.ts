@@ -9,9 +9,6 @@ const mocks = vi.hoisted(() => ({
 	terminal: vi.fn(),
 }));
 
-vi.mock("../native/credential-migration", () => ({
-	migrateCredential: vi.fn(),
-}));
 vi.mock("../net/proxy", () => ({ fetchWithProxy: mocks.fetch }));
 vi.mock("../codex/codex-cli", () => ({
 	getLoginShellPath: async () => "/login/bin:/usr/bin",

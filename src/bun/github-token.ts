@@ -1,4 +1,3 @@
-import { migrateCredential } from "./native/credential-migration";
 import { fetchWithProxy } from "./net/proxy";
 
 // The native API keeps the PAT out of process arguments. The active connection
@@ -7,19 +6,10 @@ const key = {
 	service: "com.aleph.app.github.pat",
 	name: process.env.USER ?? "aleph",
 };
-async function prepareToken(deleting = false) {
-	await migrateCredential(
-		"github.pat",
-		key.name,
-		process.env.USER ?? "ptolomeu",
-		deleting,
-	);
-}
 const unavailable = "GitHub indisponível. Tente novamente.";
 
 export async function getToken(): Promise<string | null> {
 	try {
-		await prepareToken();
 		return (await Bun.secrets.get(key))?.trim() || null;
 	} catch {
 		throw new Error("Não foi possível ler o token do Chaves.");
@@ -95,7 +85,6 @@ export async function setToken(
 	const { identity, notice } = await identify(trimmed);
 	if (!identity) return { ok: false, error: notice };
 	try {
-		await prepareToken();
 		await Bun.secrets.set({ ...key, value: trimmed });
 	} catch {
 		return { ok: false, error: "Não foi possível salvar o token no Chaves." };
@@ -115,7 +104,6 @@ export async function setToken(
 
 export async function deleteToken(): Promise<void> {
 	try {
-		await prepareToken(true);
 		await Bun.secrets.delete(key);
 	} catch {
 		throw new Error("Não foi possível remover o token do Chaves.");

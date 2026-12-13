@@ -74,10 +74,8 @@ jobs:
           ZIP=""
           if [ -n "$VERSION" ]; then
             ASSETS=$(gh release view "$TAG" --json assets -q '.assets[].name')
-            for PREFIX in aleph ptolemy ptolomeu; do
-              NAME="${PREFIX}-${VERSION}-macos-arm64.zip"
-              if grep -Fxq "$NAME" <<< "$ASSETS"; then ZIP="$NAME"; break; fi
-            done
+            NAME="aleph-${VERSION}-macos-arm64.zip"
+            if grep -Fxq "$NAME" <<< "$ASSETS"; then ZIP="$NAME"; fi
             if [ -z "$ZIP" ]; then echo "Missing macOS archive for $TAG"; exit 1; fi
           fi
           if [ -n "$VERSION" ] && ! git cat-file -e "origin/gh-pages:v${VERSION}/${ZIP}" 2>/dev/null; then

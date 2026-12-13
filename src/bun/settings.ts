@@ -446,37 +446,14 @@ export function validateSettings(value: unknown): ValidateResult {
 	};
 }
 
-const settingsIn = (bundleId: string) =>
-	join(
+export function getSettingsPath(): string {
+	return join(
 		alephHome(),
 		"Library",
 		"Application Support",
-		bundleId,
+		"com.aleph.app",
 		"settings.json",
 	);
-
-export function getSettingsPath(): string {
-	return settingsIn("com.aleph.app");
-}
-
-/** Settings written by releases that used the `com.ptolomeu.app` bundle ID. */
-export function getLegacySettingsPath(): string {
-	return settingsIn("com.ptolomeu.app");
-}
-
-// Copy valid legacy settings into the Aleph location once. The legacy file is
-// left untouched so an older build can still start with its own settings.
-async function migrateLegacySettings(path: string): Promise<Settings | null> {
-	const legacy = getLegacySettingsPath();
-	if (!existsSync(legacy)) return null;
-	try {
-		const result = validateSettings(JSON.parse(await readFile(legacy, "utf8")));
-		if (!result.ok || !result.value) return null;
-		await writeJsonAtomic(path, result.value);
-		return result.value;
-	} catch {
-		return null;
-	}
 }
 
 async function writeDefaults(
@@ -494,7 +471,7 @@ async function writeDefaults(
 export async function loadSettings(): Promise<Settings> {
 	const path = getSettingsPath();
 	if (!existsSync(path)) {
-		return (await migrateLegacySettings(path)) ?? writeDefaults(path);
+		return writeDefaults(path);
 	}
 	try {
 		const parsed = JSON.parse(await readFile(path, "utf8"));
