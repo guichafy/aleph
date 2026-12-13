@@ -41,6 +41,12 @@ O primeiro `bun install` precisa de rede: ele roda `electrobun sync`, que baixa 
 | **Claude Code** | Conversar com o Claude em uma janela dedicada: respostas em streaming, sessões persistentes, seletor de modelo, aprovação de ferramentas e servidores MCP. Cada conversa roda em um workspace isolado. |
 | **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. Roda no sandbox do Codex, restrito ao workspace da conversa. Opcional. |
 
+### Repositórios do GitHub
+
+Abra **GitHub** e escolha **Conectar** para usar a conta ativa do GitHub CLI em github.com. Um token salvo em Settings continua disponível. A busca pública e a clonagem de projetos públicos também funcionam sem login. Filtre por organização, Stars, uma lista do GitHub ou projetos locais. Use ↑ e ↓ para conferir a prévia do repositório e o README.
+
+Pressione Enter para escolher a pasta pai e confirme o destino. A clonagem requer Git. Use **Já tenho um clone** para vincular uma pasta existente pela origem. Enter abre um projeto vinculado no Visual Studio Code para macOS, inclusive offline. Use ⌘K para abrir no navegador ou Finder, copiar e desvincular. Desvincular mantém os arquivos. Desconectar no Aleph preserva a sessão da CLI e os vínculos locais.
+
 ## Skills e extensões dos agentes
 
 Claude e Codex usam um composer AI Elements compacto com um botão **Configurar**: o resumo de recursos abre o modal compartilhado de Skills, Plugins e MCP. Escolha os recursos antes da primeira mensagem ou altere uma conversa existente entre turnos, preservando histórico e workspace. Aplicar e Cancelar controlam o rascunho da conversa; salvar padrões é uma ação separada para cada agente. Seleções explicitamente vazias desabilitam recursos gerenciados. Revisões congeladas permanecem disponíveis após remover uma instalação; sessões antigas mantêm o comportamento legado até receber configuração explícita.

@@ -112,14 +112,34 @@ const keys = [
 					<>In the <strong>GitHub</strong> tab, press <kbd>⌘</kbd> <kbd>F</kbd> to select a search type. Press <kbd>⌘</kbd> with 1 through 4 to switch between repositories, code, issues and users, respectively.</>
 				)}</p>
 				<p>{pt ? (
+					<>Em <strong>Repositórios</strong>, você pode buscar e clonar projetos públicos sem login. Para acessar repositórios privados, suas organizações, Stars e listas, abra <strong>Conectar</strong> e escolha a conta ativa do GitHub CLI em github.com. Se já usa um token salvo no Chaves, clique no nome da conta para trocar de conexão.</>
+				) : (
+					<>In <strong>Repositórios</strong>, you can search and clone public projects without signing in. To access private repositories, your organizations, stars and lists, open <strong>Conectar</strong> and choose the active GitHub CLI account on github.com. If you already use a token saved in Keychain, click your account name to switch connections.</>
+				)}</p>
+				<p>{pt ? (
+					<>Escolha uma organização em <strong>Organizações</strong>, abra <strong>Stars</strong> ou selecione uma coleção em <strong>Listas</strong>. Digite para filtrar e use as setas para ver os detalhes e um trecho do README na prévia lateral. Se aparecer <strong>Resultados parciais</strong>, clique em <strong>Buscar mais</strong> para continuar.</>
+				) : (
+					<>Choose an organization under <strong>Organizações</strong>, open <strong>Stars</strong> or select a collection under <strong>Listas</strong>. Type to filter and use the arrow keys to preview repository details and a README excerpt in the side panel. If you see <strong>Resultados parciais</strong>, click <strong>Buscar mais</strong> to continue.</>
+				)}</p>
+				<p>{pt ? (
+					<>Para clonar, instale o Git e pressione <kbd>Enter</kbd> no repositório. Escolha a pasta onde o Aleph criará a subpasta do projeto, confira o destino e confirme em <strong>Clonar</strong>. Se o projeto já estiver no Mac, escolha <strong>Já tenho um clone</strong>, selecione a raiz do projeto e confirme em <strong>Vincular</strong>. O Aleph verifica se a origem do Git corresponde ao repositório.</>
+				) : (
+					<>Cloning requires Git. Press <kbd>Enter</kbd> on a repository, choose the parent folder, review the new project path and select <strong>Clonar</strong>. If the project is already on your Mac, choose <strong>Já tenho um clone</strong>, select its root folder and confirm with <strong>Vincular</strong>. Aleph checks that the Git remote matches the repository.</>
+				)}</p>
+				<p>{pt ? (
+					<>Em <strong>Locais</strong>, pressione <kbd>Enter</kbd> para abrir o projeto no Visual Studio Code, inclusive offline. Use <kbd>⌘</kbd> <kbd>K</kbd> para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos. <strong>Desconectar do Aleph</strong> mantém os vínculos locais e a sessão do GitHub CLI.</>
+				) : (
+					<>Under <strong>Locais</strong>, press <kbd>Enter</kbd> to open the project in Visual Studio Code, even offline. Use <kbd>⌘</kbd> <kbd>K</kbd> to show the folder in Finder or unlink it without deleting files. <strong>Desconectar do Aleph</strong> keeps local links and leaves the GitHub CLI signed in.</>
+				)}</p>
+				<p>{pt ? (
 					<>Escolha <strong>Issues</strong>, digite <code>repo:oven-sh/bun is:pr is:open</code> e pressione <kbd>Enter</kbd> para pesquisar. Com um resultado selecionado, pressione <kbd>Enter</kbd> de novo para abrir o PR ou use <strong>Ações → Copiar URL</strong>.</>
 				) : (
 					<>Choose <strong>Issues</strong>, type <code>repo:oven-sh/bun is:pr is:open</code> and press <kbd>Enter</kbd> to search. Select a result and press <kbd>Enter</kbd> again to open the PR or use <strong>Ações → Copiar URL</strong>.</>
 				)}</p>
 				<p>{pt ? (
-					<>As consultas dessa aba vão para o GitHub. Se precisar de autenticação, configure o token em <strong>Settings → Plugins do aplicativo → GitHub</strong>. Ali você também pode salvar filtros. Os seis primeiros usam ⌘ com 5, 6, 7, 8, 9 e 0.</>
+					<>As buscas remotas são enviadas ao GitHub. Em <strong>Settings → Plugins do aplicativo → GitHub</strong>, você pode configurar um token ou salvar filtros. Use ⌘ com 5, 6, 7, 8, 9 e 0 para os seis primeiros filtros.</>
 				) : (
-					<>This tab sends searches to GitHub. If authentication is required, set your token in <strong>Settings → Plugins do aplicativo → GitHub</strong>. Save filters there too. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six.</>
+					<>Aleph sends remote searches to GitHub. In <strong>Settings → Plugins do aplicativo → GitHub</strong>, you can configure a token or save filters. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six filters.</>
 				)}</p>
 			</section>
 
@@ -179,9 +199,9 @@ const keys = [
 				<details><summary>{t("A new app or bookmark is missing", "Um app ou favorito novo ainda não aparece")}</summary><p>{t("Wait 30 seconds and search again. Check that the app is in Applications or that the bookmark was saved in a Google Chrome profile.", "Aguarde 30 segundos e refaça a busca. Confira se o app está em Aplicativos ou se o favorito foi salvo em um perfil do Google Chrome.")}</p></details>
 				<details><summary>{t("Opening or copying failed", "A abertura ou a cópia falhou")}</summary><p>{t("Your query stays available for another attempt. Check that the app still exists or the URL opens normally. To copy, return to Aleph and repeat the action with the window in focus.", "A consulta fica disponível para tentar outra vez. Confira se o app ainda existe ou se o endereço abre normalmente. Para copiar, volte ao Aleph e repita a ação com a janela em foco.")}</p></details>
 				<details><summary>{t("GitHub or the agent can’t connect", "O GitHub ou o agente não conecta")}</summary><p>{pt ? (
-					<>Confira o token ou o login do agente. Se sua rede exige proxy, abra <strong>Settings → Rede</strong>, revise o modo e teste a conexão.</>
+					<>No menu da conta do GitHub, escolha <strong>Atualizar conta</strong> e confira o login da CLI ou o token salvo. Para um agente, confira o login dele. Se sua rede exige proxy, abra <strong>Settings → Rede</strong>, revise o modo e teste a conexão.</>
 				) : (
-					<>Check your token or agent sign-in. If your network requires a proxy, open <strong>Settings → Rede</strong>, review the mode and test the connection.</>
+					<>In the GitHub account menu, select <strong>Atualizar conta</strong> and check the CLI sign-in or saved token. For an agent, check its sign-in. If your network requires a proxy, open <strong>Settings → Rede</strong>, review the mode and test the connection.</>
 				)}</p></details>
 			</section>
 		</article>

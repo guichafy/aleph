@@ -66,6 +66,7 @@ export const SearchTypeCombobox = forwardRef<
 	}));
 
 	const isCustom = activeSubType.kind === "custom";
+	const repositories = !isCustom && activeSubType.type === "repos";
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
@@ -86,11 +87,16 @@ export const SearchTypeCombobox = forwardRef<
 			</PopoverTrigger>
 			<PopoverContent
 				onKeyDown={navigateOptions}
-				align="start"
+				align={repositories ? "end" : "start"}
 				side="bottom"
 				sideOffset={6}
-				avoidCollisions={false}
-				className="w-[300px] p-1.5 border-white/[0.06] shadow-[0_12px_32px_oklch(0_0_0_/_0.45)]"
+				avoidCollisions={repositories}
+				collisionPadding={8}
+				className={cn(
+					"w-[300px] p-1.5 border-white/[0.06] shadow-[0_12px_32px_oklch(0_0_0_/_0.45)]",
+					repositories &&
+						"max-h-[var(--radix-popover-content-available-height)] overflow-y-auto",
+				)}
 			>
 				<div className="flex flex-col">
 					<div className="font-mono px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.20em] text-muted-foreground">

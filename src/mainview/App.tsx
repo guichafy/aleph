@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { initRendererAnalytics, shutdownRendererAnalytics } from "./analytics";
 import { AgentComposer } from "./components/agent-composer";
 import { CalculatorResult } from "./components/calculator-result";
+import { GitHubRepositories } from "./components/github-repositories";
 import { ModeBar } from "./components/mode-bar";
 import { ResultActions } from "./components/result-actions";
 import { ResultItem } from "./components/result-item";
@@ -57,6 +58,10 @@ function PaletteContent() {
 		setLastSearchCached,
 		lastSearchCached,
 	} = useGitHub();
+	const repositories =
+		activeProvider.id === "github" &&
+		activeSubType.kind === "native" &&
+		activeSubType.type === "repos";
 	const comboboxRef = useRef<SearchTypeComboboxHandle>(null);
 	const providerContext = useMemo(
 		() =>
@@ -86,7 +91,7 @@ function PaletteContent() {
 		activeProvider,
 		prevProviderRef.current === activeProvider.id ? query : "",
 		providerContext,
-		isSettingsOpen || isSettingsViewActive,
+		isSettingsOpen || isSettingsViewActive || repositories,
 	);
 	const [menu, setMenu] = useState<{
 		id: string;
@@ -191,6 +196,11 @@ function PaletteContent() {
 		if (now - lastShownRefreshRef.current < 50) return;
 		lastShownRefreshRef.current = now;
 		setWindowShownRevision((revision) => revision + 1);
+		if (activeProvider.id === "github" && !repositories) {
+			clear();
+			setMenu(null);
+			setLastSearchCached(null);
+		}
 		if (
 			activeProvider.id === "calc" ||
 			activeProvider.id === "apps" ||
@@ -206,10 +216,10 @@ function PaletteContent() {
 		if (activeProvider.id !== "github") return;
 		const prev = prevSubTypeRef.current;
 		prevSubTypeRef.current = activeSubType;
-		if (prev === activeSubType) return;
+		if (repositories || prev === activeSubType) return;
 		if (!query.trim()) return;
 		handleSearch();
-	}, [activeProvider.id, activeSubType, handleSearch, query]);
+	}, [activeProvider.id, activeSubType, handleSearch, query, repositories]);
 
 	// Agent providers (Claude / Codex) show recent sessions even with empty query
 	const hasIdleResults =
@@ -247,18 +257,23 @@ function PaletteContent() {
 		const height =
 			isSettingsOpen || isSettingsViewActive || isResourceConfigurationOpen
 				? SETTINGS_HEIGHT
-				: agent
-					? 540
-					: shouldShowResultsArea
-						? EXPANDED_HEIGHT
-						: COLLAPSED_HEIGHT;
+				: repositories
+					? 500
+					: agent
+						? 540
+						: shouldShowResultsArea
+							? EXPANDED_HEIGHT
+							: COLLAPSED_HEIGHT;
 		const width =
 			isSettingsOpen || isSettingsViewActive || isResourceConfigurationOpen
 				? SETTINGS_WIDTH
-				: DEFAULT_WIDTH;
+				: repositories
+					? 760
+					: DEFAULT_WIDTH;
 		rpc.request.resizeWindow({ height, width }).catch(() => {});
 	}, [
 		shouldShowResultsArea,
+		repositories,
 		isSettingsOpen,
 		isResourceConfigurationOpen,
 		isSettingsViewActive,
@@ -459,7 +474,18 @@ function PaletteContent() {
 					aria-labelledby={`plugin-tab-${activeProvider.id}`}
 					className="flex min-h-0 flex-1 flex-col"
 				>
-					{agent ? (
+					{repositories && isSettingsOpen ? null : repositories ? (
+						<GitHubRepositories
+							query={query}
+							onChange={handleQueryChange}
+							typePicker={
+								<SearchTypeCombobox
+									ref={comboboxRef}
+									onOpenChange={setIsComboboxOpen}
+								/>
+							}
+						/>
+					) : agent ? (
 						<AgentComposer
 							key={agent}
 							agent={agent}
@@ -484,7 +510,7 @@ function PaletteContent() {
 						</div>
 					)}
 
-					{isCalc && shouldShowResultsArea ? (
+					{repositories ? null : isCalc && shouldShowResultsArea ? (
 						<div className="flex-1">
 							<CalculatorResult
 								expression={query}
@@ -561,7 +587,7 @@ function PaletteContent() {
 							{actionError}
 						</p>
 					)}
-					{shouldShowResultsArea && (
+					{!repositories && shouldShowResultsArea && (
 						<div className="flex items-center justify-between px-4 py-1.5 border-t border-border/40">
 							<span className="text-[10px] text-muted-foreground/60">
 								{agent ? "Recursos configuráveis por conversa" : "↑↓ navegar"}

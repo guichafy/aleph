@@ -7,6 +7,7 @@ import type {
 } from "@/shared/agent-protocol";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
+import type { GitHubRequests } from "@/shared/github-rpc";
 import type { PaletteRequests } from "@/shared/palette-rpc";
 import type { SessionSkill, SkillSummary } from "@/shared/skills";
 
@@ -241,7 +242,7 @@ export interface StoredMessage {
 	model?: string;
 }
 
-type SharedRequests = ExtensionRequests & PaletteRequests;
+type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
 
 interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -411,6 +412,7 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 			claudeOpenSession: { sessionId: string };
 			claudeSessionsUpdate: { sessions: SessionMeta[] };
 			windowShown: { at: number };
+			githubConnectionChanged: { generation: number };
 			agentEvent: { sessionId: string; event: AgentEvent };
 		};
 	};
@@ -435,6 +437,16 @@ export function onAgentEvent(listener: AgentEventListener): () => void {
 	agentEventListeners.add(listener);
 	return () => {
 		agentEventListeners.delete(listener);
+	};
+}
+
+const githubConnectionListeners = new Set<(generation: number) => void>();
+export function onGithubConnectionChange(
+	listener: (generation: number) => void,
+): () => void {
+	githubConnectionListeners.add(listener);
+	return () => {
+		githubConnectionListeners.delete(listener);
 	};
 }
 
@@ -489,6 +501,9 @@ const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 				} else {
 					pendingClaudeSessionsUpdate = args;
 				}
+			},
+			githubConnectionChanged: ({ generation }) => {
+				for (const listener of githubConnectionListeners) listener(generation);
 			},
 			windowShown: () => {
 				for (const listener of windowShownListeners) {

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/main";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
+import type { GitHubRequests } from "@/shared/github-rpc";
 import type { PaletteRequests } from "@/shared/palette-rpc";
 import type { SkillSummary } from "@/shared/skills";
 import type {
@@ -58,12 +59,13 @@ import { listCodexModels } from "./codex/models";
 import { readConfiguredCodexModel } from "./codex/rollout-info";
 import { extensionRequestHandlers } from "./extensions/ui-service";
 import * as extensionValidation from "./extensions/ui-validation";
+import { tokenChanged, verifyConnection } from "./github/connection";
 import {
 	type GitHubItem,
 	type GitHubSubType,
 	githubFetchSearch,
 } from "./github/github-fetch";
-import { invalidateAll as invalidateSearchCache } from "./github/search-cache";
+import { githubHandlers, invalidateGithub } from "./github/service";
 import {
 	deleteToken as deleteGithubToken,
 	getStatus as getGithubTokenStatus,
@@ -98,7 +100,7 @@ export type SettingsSection =
 	| `agent:${"claude" | "codex"}:${"general" | "skills" | "plugins" | "mcp"}`
 	| `plugin:${string}`;
 
-type SharedRequests = ExtensionRequests & PaletteRequests;
+type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
 
 export interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -272,6 +274,7 @@ export interface AlephRPCSchema extends ElectrobunRPCSchema {
 			claudeOpenSession: { sessionId: string };
 			claudeSessionsUpdate: { sessions: SessionMeta[] };
 			windowShown: { at: number };
+			githubConnectionChanged: { generation: number };
 			agentEvent: { sessionId: string; event: AgentEvent };
 		};
 	};
@@ -714,11 +717,12 @@ export const requestHandlers: BunRequestHandlers = {
 			};
 		}
 	},
+	...githubHandlers,
 	githubGetTokenStatus: async () => {
 		return getGithubTokenStatus();
 	},
 	githubSetToken: async ({ token }) => {
-		const result = await setGithubToken(token);
+		const result = await setGithubToken(token, tokenChanged);
 		if (result.ok) {
 			const current = await loadSettingsFromDisk();
 			await saveSettingsToDisk({
@@ -730,6 +734,7 @@ export const requestHandlers: BunRequestHandlers = {
 	},
 	githubDeleteToken: async () => {
 		await deleteGithubToken();
+		await tokenChanged(false);
 		const current = await loadSettingsFromDisk();
 		await saveSettingsToDisk({
 			...current,
@@ -742,8 +747,9 @@ export const requestHandlers: BunRequestHandlers = {
 		const label =
 			subType.kind === "native"
 				? subType.type
-				: `custom:${subType.filter.kind}:${subType.filter.name}`;
+				: `custom:${subType.filter.kind}`;
 		try {
+			await verifyConnection();
 			const result = await githubFetchSearch({ subType, query });
 			console.log(
 				`[github] ${label} → ${result.items.length} items ${
@@ -757,7 +763,7 @@ export const requestHandlers: BunRequestHandlers = {
 		}
 	},
 	githubInvalidateCache: async () => {
-		invalidateSearchCache();
+		invalidateGithub();
 		return true;
 	},
 	trackAnalyticsEvent: async ({ event, properties }) => {

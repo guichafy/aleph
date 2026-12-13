@@ -15,9 +15,7 @@ export async function githubSearch(
 ): Promise<SearchResult[]> {
 	if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 	const label =
-		subType.kind === "native"
-			? subType.type
-			: `custom:${subType.filter.kind}:${subType.filter.name}`;
+		subType.kind === "native" ? subType.type : `custom:${subType.filter.kind}`;
 	const started = performance.now();
 	try {
 		const response = await rpc.request.githubFetchSearch({ subType, query });

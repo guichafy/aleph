@@ -6,7 +6,6 @@ import {
 	clickPaletteElement,
 	createDriver,
 	indexOfInSource,
-	pressEnter,
 	pressEscape,
 	saveNativeWindowLog,
 	saveScreenshot,
@@ -106,11 +105,7 @@ describe("Aleph Screenshots", () => {
 		currentProviderIndex = githubIndex;
 
 		await typeText(driver, "bun");
-		// GitHub has no auto-search (see App.tsx — only calc/apps/claude auto-run).
-		// The first Enter with an empty result set triggers handleSearch() and does
-		// NOT open any URL: App.tsx gates openUrl behind results[selectedIndex],
-		// which is undefined until the fetch resolves.
-		await pressEnter(driver);
+		// Repository search runs as you type. Enter now starts a project action.
 
 		// "bun" on `search/repositories?sort=best-match` is stable enough that
 		// oven-sh/bun (the runtime) and uptrace/bun (Go ORM) consistently

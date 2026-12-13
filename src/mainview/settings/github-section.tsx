@@ -8,7 +8,8 @@ export function GitHubSection() {
 			<div className="flex flex-col gap-1">
 				<h2 className="text-lg font-semibold">GitHub</h2>
 				<p className="text-xs text-muted-foreground/80">
-					Token de acesso e filtros customizados de busca.
+					Na paleta, abra GitHub → Repositórios para conectar sua conta do
+					GitHub CLI. Salvar um token aqui muda a conexão ativa para esse token.
 				</p>
 			</div>
 			<TokenField />

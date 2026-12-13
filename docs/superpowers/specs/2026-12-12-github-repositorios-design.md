@@ -1,6 +1,6 @@
 # GitHub no Aleph — busca de repositórios com prévia lateral
 
-12 de dezembro de 2026 · Proposta para validação
+12 de dezembro de 2026 · Design aprovado
 
 ## Objetivo
 
@@ -13,7 +13,7 @@ Encontrar um projeto da conta que a pessoa usa neste Mac, conferir se é o repos
 | A · Prévia sob demanda | Mantém a largura atual de 630 px | Exige alternar entre a lista e os detalhes |
 | B · Prévia lateral | Permite comparar os resultados com as setas sem perder a lista | Usa mais largura e precisa cancelar prévias pendentes |
 
-O usuário escolheu B no mockup. As demais decisões abaixo são propostas para a primeira versão.
+A opção B foi aprovada para a primeira versão.
 
 ## Paleta
 
@@ -36,7 +36,7 @@ Ao entrar em GitHub → Repositórios, a paleta abre com cerca de 760 × 500 px.
 ~~~
 
 - A busca começa com foco no campo de texto. O primeiro resultado válido fica selecionado. Clique ou ↑ ↓ muda a seleção e a prévia. Manter a seleção pelo ID quando possível. Digitar após navegar continua a busca.
-- **Enter** abre a escolha de destino para um repositório remoto. Em um clone válido, abre a pasta no VS Code. O rodapé sempre indica o efeito. Esta proposta muda o Enter atual, que abre o navegador.
+- **Enter** abre a escolha de destino para um repositório remoto. Em um clone válido, abre a pasta no VS Code. O rodapé sempre indica o efeito. A ação de abrir no navegador fica em ⌘K.
 - **⌘K** oferece a ação principal, abrir no GitHub, copiar URL e título, vincular um clone existente ou, se local, mostrar no Finder e desvincular. Desvincular só remove o registro do Aleph. **Esc** fecha primeiro o menu ou diálogo, depois segue o comportamento da paleta. Preservar Tab, Ctrl+Tab, ⌘F e os atalhos numéricos existentes.
 - Manter o seletor de tipos. Código, issues, PRs, usuários e filtros personalizados conservam o fluxo de hoje. A prévia e os novos escopos se aplicam à busca nativa de repositórios.
 

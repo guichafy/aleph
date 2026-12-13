@@ -1,6 +1,6 @@
-import { getToken } from "../github-token";
 import { fetchWithProxy } from "../net/proxy";
 import type { CustomFilter, GitHubSearchType } from "../settings";
+import { getConnection } from "./connection";
 import { getCached, setCached } from "./search-cache";
 import {
 	fetchAllTeamRepos,
@@ -71,20 +71,30 @@ async function apiRequest(
 		"User-Agent": "Aleph",
 	};
 	if (token) headers.Authorization = `Bearer ${token}`;
-	const res = await fetchWithProxy(url, { headers });
-	if (res.status === 403) {
+	const res = await fetchWithProxy(url, {
+		headers,
+		redirect: "error",
+		signal: AbortSignal.timeout(12000),
+	}).catch(() => {
+		throw new Error("Falha de rede ao consultar o GitHub.");
+	});
+	if (res.status === 403 && !res.headers.has("x-ratelimit-reset"))
+		throw new Error("Sem permissão para consultar o GitHub.");
+	if (res.status === 403 || res.status === 429) {
 		const reset = res.headers.get("x-ratelimit-reset");
 		throw new Error(
-			`Rate limit atingido${reset ? ` (reset ${reset})` : ""}. Configure um token no Settings para 5000 req/h.`,
+			`Rate limit atingido${reset ? ` (reset ${reset})` : ""}. Tente novamente mais tarde.`,
 		);
 	}
 	if (res.status === 401) {
-		throw new Error("Token inválido. Reconfigurar no Settings → GitHub.");
+		throw new Error("Credencial inválida. Reconecte a conta no GitHub.");
 	}
 	if (!res.ok) {
-		throw new Error(`GitHub ${res.status}: ${res.statusText}`);
+		throw new Error(`O GitHub respondeu com erro ${res.status}.`);
 	}
-	return res.json();
+	return res.json().catch(() => {
+		throw new Error("Resposta inválida do GitHub.");
+	});
 }
 
 interface SearchReposResponse {
@@ -231,12 +241,14 @@ export interface FetchResult {
 
 export async function githubFetchSearch(args: FetchArgs): Promise<FetchResult> {
 	const { subType, query } = args;
+	const connection = await getConnection();
 	const cached = getCached(subType, query);
 	if (cached) {
 		return { items: cached, cached: true };
 	}
-	const token = await getToken();
-	const items = await fetchFromNetwork(subType, query, token);
+	const items = await fetchFromNetwork(subType, query, connection.token);
+	if (connection.generation !== (await getConnection()).generation)
+		throw new Error("A conta mudou. Repita a busca.");
 	setCached(subType, query, items);
 	return { items, cached: false };
 }

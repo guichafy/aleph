@@ -15,6 +15,9 @@ const { request, settings } = vi.hoisted(() => ({
 		listChromeBookmarks: vi.fn(),
 		resizeWindow: vi.fn(),
 		githubGetTokenStatus: vi.fn(),
+		githubConnection: vi.fn(),
+		githubCloneState: vi.fn(),
+		githubRepositories: vi.fn(),
 		agentListSkills: vi.fn(),
 		agentExtensionInventory: vi.fn(),
 		agentMcpList: vi.fn(),
@@ -35,6 +38,7 @@ const { request, settings } = vi.hoisted(() => ({
 }));
 vi.mock("./providers/rpc", () => ({
 	rpc: { request },
+	onGithubConnectionChange: () => () => {},
 	setClaudeSessionsUpdateHandler: vi.fn(),
 }));
 vi.mock("./settings/settings-context", () => ({
@@ -71,6 +75,9 @@ beforeEach(() => {
 	request.listChromeBookmarks.mockResolvedValue({ bookmarks: [] });
 	request.resizeWindow.mockResolvedValue(true);
 	request.githubGetTokenStatus.mockResolvedValue({ hasToken: false });
+	request.githubConnection.mockResolvedValue({ mode: "public", generation: 1 });
+	request.githubCloneState.mockResolvedValue(null);
+	request.githubRepositories.mockResolvedValue({ items: [] });
 	request.agentListSkills.mockResolvedValue([]);
 	request.agentExtensionInventory.mockResolvedValue({
 		installed: [],
@@ -334,8 +341,11 @@ describe("Palette keyboard navigation", () => {
 	test("GitHub filter owns Tab, arrows and Enter instead of palette search", async () => {
 		render(<App />);
 		await userEvent.click(screen.getByRole("tab", { name: "GitHub" }));
-		await userEvent.click(screen.getByRole("button", { name: "Repositories" }));
-		const code = await screen.findByRole("button", { name: /Code/ });
+		await userEvent.click(screen.getByRole("button", { name: "Repositórios" }));
+		const code = await screen.findByRole("button", { name: /Código/ });
+		const menu = screen.getByRole("dialog");
+		expect(menu).toHaveAttribute("data-align", "end");
+		expect(menu).toHaveClass("overflow-y-auto");
 		code.focus();
 		await userEvent.keyboard("{ArrowDown}");
 		expect(screen.getByRole("button", { name: /Issues/ })).toHaveFocus();

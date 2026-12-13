@@ -12,7 +12,7 @@ test("all three schemas consume the same extension request contract and expose n
 	]) {
 		const source = readFileSync(resolve(root, path), "utf8");
 		expect(source).toMatch(
-			/type SharedRequests = ExtensionRequests & PaletteRequests;/,
+			/type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;/,
 		);
 		expect(source).toMatch(/requests: SharedRequests &/);
 		expect(source).not.toMatch(/agent(?:List|Save)McpServers/);

@@ -13,6 +13,38 @@
 // visibility events.
 typedef void (*WindowShowCallback)(void);
 static WindowShowCallback windowShowCallback = NULL;
+static BOOL choosingProjectDirectory = NO;
+
+// Keep the overlay visible when its own directory sheet takes keyboard focus.
+// Copy the result because Bun delivers the callback on another thread.
+typedef void (*ProjectDirectoryCallback)(char *);
+void chooseProjectDirectory(void *nsWindowPtr, const char *start, ProjectDirectoryCallback callback) {
+    NSWindow *window = (__bridge NSWindow *)nsWindowPtr;
+    NSString *directory = [NSString stringWithUTF8String:start];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!window.isVisible || choosingProjectDirectory || window.attachedSheet) {
+            callback(NULL);
+            return;
+        }
+        choosingProjectDirectory = YES;
+        NSOpenPanel *panel = [NSOpenPanel openPanel];
+        panel.directoryURL = [NSURL fileURLWithPath:directory isDirectory:YES];
+        panel.canChooseFiles = NO;
+        panel.canChooseDirectories = YES;
+        panel.canCreateDirectories = YES;
+        panel.allowsMultipleSelection = NO;
+        panel.prompt = @"Escolher pasta";
+        [panel beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
+            const char *path = response == NSModalResponseOK ? panel.URL.fileSystemRepresentation : NULL;
+            choosingProjectDirectory = NO;
+            callback(path ? strdup(path) : NULL);
+        }];
+    });
+}
+
+void freeProjectDirectory(char *path) {
+    free(path);
+}
 
 @implementation OverlayWindowDelegate
 
@@ -24,6 +56,7 @@ static WindowShowCallback windowShowCallback = NULL;
 }
 
 - (void)windowDidResignKey:(NSNotification *)notification {
+    if (choosingProjectDirectory) return;
     NSWindow *window = notification.object;
     NSLog(@"[Delegate] windowDidResignKey. before isVisible=%d alpha=%.2f firstResp=%@", [window isVisible], [window alphaValue], NSStringFromClass([[window firstResponder] class]));
     [window makeFirstResponder:nil];
@@ -34,7 +67,7 @@ static WindowShowCallback windowShowCallback = NULL;
 
 - (void)windowDidBecomeKey:(NSNotification *)notification {
     NSLog(@"[Delegate] windowDidBecomeKey");
-    if (windowShowCallback) {
+    if (!choosingProjectDirectory && windowShowCallback) {
         windowShowCallback();
     }
     if ([self.originalDelegate respondsToSelector:@selector(windowDidBecomeKey:)]) {
@@ -80,6 +113,7 @@ static OSStatus hotkeyHandler(EventHandlerCallRef nextHandler, EventRef event, v
     (void)nextHandler;
     (void)event;
     (void)userData;
+    if (choosingProjectDirectory) return noErr;
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
     NSTimeInterval elapsed = now - lastHotkeyAt;
     if (elapsed < HOTKEY_DEBOUNCE_S) {
