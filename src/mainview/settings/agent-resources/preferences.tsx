@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { configureResourceRpc } from "@/components/agents/resource-rpc";
 import { Button } from "@/components/ui/button";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type { ExtensionChoices } from "@/shared/extension-rpc";
 import { rpc } from "../../providers/rpc";
 import { errorText } from "../extensions-common";
@@ -14,7 +14,7 @@ import {
 import { useResourceLibrary } from "./use-resource-library";
 import { ResourceWorkspace } from "./workspace";
 export function AgentResourcePreferences(props: {
-	agent: AgentKind;
+	agent: ExtensionAgent;
 	page: ResourcePage;
 }) {
 	return <ScopedAgentResourcePreferences key={props.agent} {...props} />;
@@ -23,7 +23,7 @@ function ScopedAgentResourcePreferences({
 	agent,
 	page,
 }: {
-	agent: AgentKind;
+	agent: ExtensionAgent;
 	page: ResourcePage;
 }) {
 	configureResourceRpc(rpc);

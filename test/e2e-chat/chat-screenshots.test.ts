@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket } from "bun";
 import type { Browser, Page } from "playwright";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import { configureLocalAgents } from "../integration/helpers/local-agents";
 import {
 	ASK_FILE_NAME,
@@ -214,12 +214,12 @@ afterAll(async () => {
 const pageErrors: string[] = [];
 
 /** Tool card titles the chat shows for the tools each mock "model" uses. */
-const TOOL_TITLES: Record<AgentKind, string[]> = {
+const TOOL_TITLES: Record<ExtensionAgent, string[]> = {
 	claude: ["Criar arquivo", "Terminal"],
 	codex: ["Aplicar alterações", "Terminal"],
 };
 
-async function openChat(agent: AgentKind): Promise<Page> {
+async function openChat(agent: ExtensionAgent): Promise<Page> {
 	if (!browser || !server) throw new Error("setup incompleto");
 	const file = scenarioFile(agent);
 	const { sessionId } = (await handlers.claudeCreateSession({
@@ -251,7 +251,7 @@ async function shoot(page: Page, name: string): Promise<void> {
 	console.log(`[e2e-chat] ${join(OUT_DIR, name)}`);
 }
 
-function chatScenario(agent: AgentKind) {
+function chatScenario(agent: ExtensionAgent) {
 	describe(agent, () => {
 		let page: Page;
 

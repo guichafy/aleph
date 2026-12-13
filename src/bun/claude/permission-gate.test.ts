@@ -399,3 +399,24 @@ describe("PermissionGate", () => {
 		});
 	});
 });
+
+it("never grants session-wide or modified approval for one-shot ACP permissions", async () => {
+	const gate = new PermissionGate();
+	const input = {
+		sessionId: "s",
+		toolCallId: "c",
+		toolName: "Read",
+		args: {},
+		onceOnly: true,
+	};
+	const first = gate.request(input);
+	expect(gate.approve(first.permissionId, "always-allow-this-session")).toBe(
+		false,
+	);
+	expect(gate.approve(first.permissionId, "allow-modified", {})).toBe(false);
+	expect(gate.approve(first.permissionId, "allow")).toBe(true);
+	expect(await first.promise).toEqual({ behavior: "allow" });
+	const second = gate.request(input);
+	expect(gate.reject(second.permissionId)).toBe(true);
+	expect((await second.promise).behavior).toBe("deny");
+});

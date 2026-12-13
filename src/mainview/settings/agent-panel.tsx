@@ -1,5 +1,6 @@
 import { Loader2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { devinModels } from "@/components/agents/devin-connection";
 import { ModelPicker } from "@/components/claude/model-picker";
 import { Button } from "@/components/ui/button";
 import type { AgentKind, ProtocolModelInfo } from "@/shared/agent-protocol";
@@ -13,10 +14,18 @@ export interface AgentPanelProps {
 	onResources?: () => void;
 }
 
-const names = { claude: "Claude Code", codex: "Codex" } as const;
+const names = {
+	claude: "Claude Code",
+	codex: "Codex",
+	devin: "Devin",
+} as const;
 type TerminalAction = "install" | "login";
 
-export function CliConnection({ agent }: { agent: AgentKind }) {
+export function CliConnection({
+	agent,
+}: {
+	agent: Exclude<AgentKind, "devin">;
+}) {
 	const { isOpen } = useSettings();
 	const [status, setStatus] = useState<CodexAuthStatus>();
 	const [running, setRunning] = useState(false);
@@ -222,7 +231,9 @@ export function AgentModel({
 		const request =
 			agent === "claude"
 				? rpc.request.claudeListSupportedModels()
-				: rpc.request.codexListModels();
+				: agent === "devin"
+					? rpc.request.devinListModels().then(devinModels)
+					: rpc.request.codexListModels();
 		request
 			.then((result) => {
 				if (current) setModels(result.models);

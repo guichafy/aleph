@@ -16,6 +16,7 @@ import { startPaletteShortcut } from "./palette-hotkey";
 import {
 	chatRpc,
 	mainRpc,
+	setDevinPaletteCallback,
 	setMainWindow,
 	setMainWindowVisibilityChecker,
 	setOpenChatCallback,
@@ -216,6 +217,9 @@ const mainWindow = new BrowserWindow({
 
 overlayLib.symbols.configureWindowMaterial(mainWindow.ptr, 1);
 setMainWindow(mainWindow);
+setDevinPaletteCallback(() =>
+	overlayLib.symbols.makeWindowOverlay(mainWindow.ptr),
+);
 // A background clone can discover a new account even while the palette is open.
 onConnectionChange((generation) => {
 	try {

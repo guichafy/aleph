@@ -3,7 +3,11 @@ import {
 	DEFAULT_LOCAL_SETTINGS,
 	type LocalSettings,
 } from "@/shared/local-settings";
-import { sessionAgent, sessionToResult } from "../providers/agent-sessions";
+import {
+	agentForProviderId,
+	sessionAgent,
+	sessionToResult,
+} from "../providers/agent-sessions";
 import { normalizeSearch } from "../providers/local-catalog";
 import {
 	rpc,
@@ -62,7 +66,7 @@ export function useLocalRoutes(
 	const sessionQuery =
 		settings.sess &&
 		/^sess /i.test(text) &&
-		providers.some((p) => p.id === "claude" || p.id === "codex");
+		providers.some((p) => agentForProviderId(p.id));
 	const { sessions, error } = useSessionTitles(sessionQuery);
 	if (sessionQuery) {
 		const q = normalizeSearch(text.slice(5));

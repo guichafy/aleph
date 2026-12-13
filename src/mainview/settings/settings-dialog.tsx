@@ -183,7 +183,9 @@ export function SettingsPanel({
 		const control = target.matches(controls)
 			? target
 			: target.querySelector<HTMLElement>(controls);
-		(control ?? heading.current)?.focus({ preventScroll: true });
+		// Informational rows and controls still checking the CLI need a focus target too.
+		if (!control) target.tabIndex = -1;
+		(control ?? target).focus({ preventScroll: true });
 		target.classList.add("setting-highlight");
 		const timeout = setTimeout(
 			() => target.classList.remove("setting-highlight"),

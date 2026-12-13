@@ -5,6 +5,7 @@ import type {
 	ApproveBehavior,
 	SessionInfoPatch,
 } from "@/shared/agent-protocol";
+import { type DevinImage, devinTranscript } from "@/shared/devin";
 import { mergeAgentEvent } from "../lib/agent-event-aggregation";
 import { onAgentEvent, rpc } from "../rpc";
 import {
@@ -27,7 +28,8 @@ type Action =
 	| { type: "resolve-permission"; permissionId: string }
 	| { type: "hydrate"; messages: AgentMessage[] }
 	| { type: "set-session-model"; model: string | null }
-	| { type: "set-session-agent"; agent: AgentKind }
+	| { type: "set-session-agent"; agent: AgentKind; projectId: string }
+	| { type: "send-failed"; id: string }
 	| { type: "set-session-info"; info: SessionInfoPatch }
 	| { type: "mark-turn-start" }
 	| { type: "reset" };
@@ -51,14 +53,29 @@ function reducer(state: AgentState, action: Action): AgentState {
 			// persisted transcript may already contain a user prompt with no
 			// assistant reply — the backend is streaming but hasn't emitted a
 			// session-state-change yet. Infer the in-flight state from disk.
-			return hasPendingTurn(action.messages)
+			// Devin reports running explicitly. A trailing user turn can also mean a cancelled or failed request.
+			return state.sessionAgent !== "devin" && hasPendingTurn(action.messages)
 				? markTurnStart(hydrated)
 				: hydrated;
 		}
+		case "send-failed":
+			return {
+				...state,
+				messages: state.messages.filter((message) => message.id !== action.id),
+				sessionState: "idle",
+				lastError: {
+					message: "Não foi possível enviar a mensagem. Verifique a conexão.",
+					recoverable: true,
+				},
+			};
 		case "set-session-model":
 			return { ...state, sessionModel: action.model };
 		case "set-session-agent":
-			return { ...state, sessionAgent: action.agent };
+			return {
+				...state,
+				sessionAgent: action.agent,
+				projectId: action.projectId,
+			};
 		case "set-session-info":
 			return applySessionInfo(state, action.info);
 		case "mark-turn-start":
@@ -72,8 +89,8 @@ export interface UseAgentChatResult {
 	state: AgentState;
 	sendMessage: (
 		text: string,
-		opts?: { modelOverride?: string },
-	) => Promise<void>;
+		opts?: { modelOverride?: string; devinImages?: DevinImage[] },
+	) => Promise<boolean>;
 	approveTool: (
 		permissionId: string,
 		behavior: ApproveBehavior,
@@ -166,12 +183,16 @@ export function useAgentChat(sessionId: string | null): UseAgentChatResult {
 			]);
 			if (gen !== hydrateGenRef.current) return;
 			const messages = stored.map((m, i) => storedToAgentMessage(m, i));
-			dispatch({ type: "hydrate", messages });
+
 			const meta = sessions?.find((s) => s.id === sid);
 			if (meta) {
 				hydratedMetaSessionRef.current = sid;
 				dispatch({ type: "set-session-model", model: meta.model });
-				dispatch({ type: "set-session-agent", agent: meta.agent ?? "claude" });
+				dispatch({
+					type: "set-session-agent",
+					agent: meta.agent ?? "claude",
+					projectId: meta.projectId,
+				});
 				if (meta.resolvedModel || meta.contextUsage || meta.stats) {
 					dispatch({
 						type: "set-session-info",
@@ -183,6 +204,7 @@ export function useAgentChat(sessionId: string | null): UseAgentChatResult {
 					});
 				}
 			}
+			dispatch({ type: "hydrate", messages });
 		} catch (err) {
 			console.error("[agent-chat] hydrate failed:", err);
 		}
@@ -220,25 +242,39 @@ export function useAgentChat(sessionId: string | null): UseAgentChatResult {
 	}, [sessionId, hydrate]);
 
 	const sendMessage = useCallback(
-		async (text: string, opts: { modelOverride?: string } = {}) => {
-			if (!text.trim()) return;
+		async (
+			text: string,
+			opts: { modelOverride?: string; devinImages?: DevinImage[] } = {},
+		) => {
+			if (!text.trim() && !opts.devinImages?.length) return false;
 			const id = `user-${Date.now()}`;
 			dispatch({
 				type: "optimistic-user",
 				id,
-				text,
+				text: devinTranscript(text, opts.devinImages?.length ?? 0),
 				modelUsed: opts.modelOverride,
 			});
 			try {
-				await rpc.request.claudeSendMessage({
-					message: text,
-					modelOverride: opts.modelOverride,
-				});
+				if (opts.devinImages) {
+					if (!sessionId) throw Error("Nenhuma sessão ativa.");
+					await rpc.request.devinSendMessage({
+						message: text,
+						sessionId,
+						images: opts.devinImages,
+					});
+				} else
+					await rpc.request.claudeSendMessage({
+						message: text,
+						modelOverride: opts.modelOverride,
+					});
+				return true;
 			} catch (err) {
 				console.error("[agent-chat] sendMessage RPC failed:", err);
+				dispatch({ type: "send-failed", id });
+				return false;
 			}
 		},
-		[],
+		[sessionId],
 	);
 
 	const approveTool = useCallback<UseAgentChatResult["approveTool"]>(

@@ -18,11 +18,13 @@ const request = vi.hoisted(() => ({
 	claudeCreateSession: vi.fn(),
 	claudeListSupportedModels: vi.fn(),
 	codexListModels: vi.fn(),
+	devinListModels: vi.fn(),
+	devinGetAuthStatus: vi.fn(),
 }));
 vi.mock("../providers/rpc", () => ({ rpc: { request } }));
 vi.mock("../settings/settings-context", () => ({
 	useSettings: () => ({
-		settings: { claude: { model: "sonnet" } },
+		settings: { devin: { model: "default" }, claude: { model: "sonnet" } },
 		isOpen: settingsState.isOpen,
 		codexSettings: { model: "default" },
 	}),
@@ -40,7 +42,11 @@ const skill = {
 	defaultFor: ["codex"],
 };
 
-function Composer({ agent = "codex" }: { agent?: "codex" | "claude" }) {
+function Composer({
+	agent = "codex",
+}: {
+	agent?: "codex" | "claude" | "devin";
+}) {
 	const [value, onChange] = useState("Revisar alteração");
 	return (
 		<AgentComposer
@@ -62,6 +68,11 @@ beforeEach(() => {
 		verifiedRuntime: "test",
 	});
 	request.agentMcpList.mockResolvedValue([]);
+	request.devinGetAuthStatus.mockResolvedValue({
+		status: "authenticated",
+		isolated: true,
+	});
+	request.devinListModels.mockResolvedValue([]);
 	request.agentExtensionReview.mockResolvedValue([]);
 	request.agentExtensionCapabilities.mockResolvedValue([]);
 	request.agentExtensionCommands.mockResolvedValue([]);
@@ -483,4 +494,70 @@ describe("Compact agent composer", () => {
 			expect.objectContaining({ builtinCommandNames: ["debug"] }),
 		);
 	});
+});
+
+test("Devin offers only standalone MCP servers and clears its selection after creation", async () => {
+	const server = {
+		name: "Alfa",
+		id: "a",
+		defaults: { claude: true, codex: true },
+		transport: "http",
+		authentication: { ready: true },
+		connection: { state: "connected" },
+	};
+	request.agentMcpList.mockResolvedValue([
+		server,
+		{ ...server, id: "b", name: "Beta", authentication: { ready: false } },
+		{ ...server, id: "c", name: "Pacote", packageId: "pkg" },
+	]);
+	render(<Composer agent="devin" />);
+	expect(await screen.findByText("Conectado")).toBeVisible();
+	expect(screen.getByText("Uma pasta por conversa")).toBeVisible();
+	expect(screen.getByText("Ask · sem edição de código")).toBeVisible();
+	await userEvent.click(
+		screen.getByRole("button", { name: /Configurar recursos da conversa/ }),
+	);
+	const alfa = await screen.findByRole("checkbox", { name: "Usar Alfa" });
+	expect(alfa).not.toBeChecked();
+	expect(screen.getByRole("checkbox", { name: "Usar Beta" })).toBeDisabled();
+	expect(screen.queryByText("Pacote")).toBeNull();
+	await userEvent.click(alfa);
+	await apply();
+	await start();
+	expect(request.claudeCreateSession).toHaveBeenCalledExactlyOnceWith({
+		agent: "devin",
+		prompt: "Revisar alteração",
+		model: "default",
+		skillIds: [],
+		builtinCommandNames: [],
+		extensionSelections: [],
+		mcpServerIds: ["a"],
+	});
+	expect(request.claudeListSupportedModels).not.toHaveBeenCalled();
+	expect(request.codexListModels).not.toHaveBeenCalled();
+	expect(request.agentListSkills).not.toHaveBeenCalled();
+	expect(request.agentExtensionInventory).not.toHaveBeenCalled();
+	expect(request.agentExtensionCommands).not.toHaveBeenCalled();
+	expect(request.agentExtensionCapabilities).not.toHaveBeenCalled();
+	await userEvent.click(
+		screen.getByRole("button", { name: /Configurar recursos da conversa/ }),
+	);
+	expect(
+		await screen.findByRole("checkbox", { name: "Usar Alfa" }),
+	).not.toBeChecked();
+});
+test("Devin keeps the draft and blocks Enter when login is required", async () => {
+	request.devinGetAuthStatus.mockResolvedValue({
+		status: "not-authenticated",
+		isolated: true,
+	});
+	render(<Composer agent="devin" />);
+	expect(await screen.findByText("Login necessário")).toBeVisible();
+	const input = screen.getByRole("textbox", { name: "Mensagem para Devin" });
+	fireEvent.keyDown(input, { key: "Enter" });
+	expect(input).toHaveValue("Revisar alteração");
+	expect(
+		screen.getByRole("button", { name: "Iniciar conversa" }),
+	).toBeDisabled();
+	expect(request.claudeCreateSession).not.toHaveBeenCalled();
 });

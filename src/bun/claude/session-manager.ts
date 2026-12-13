@@ -16,6 +16,11 @@ import type {
 	SessionInfoPatch,
 	SessionStats,
 } from "@/shared/agent-protocol";
+import {
+	DEVIN_IMAGE_LIMIT,
+	type DevinImage,
+	devinTranscript,
+} from "@/shared/devin";
 import type {
 	ExtensionChoices,
 	SessionResourceConfiguration,
@@ -27,6 +32,8 @@ import { backupCorruptJson, writeJsonAtomic } from "../atomic-json";
 import { buildCodexEnv, findCodexCli } from "../codex/codex-cli";
 import { readCodexContextBreakdown } from "../codex/rollout-info";
 import { CodexSessionRuntime } from "../codex/session-runtime";
+import { removeDevinSession } from "../devin/profile";
+import { DevinSessionRuntime } from "../devin/session-runtime";
 import { prepareSessionExtensions } from "../extensions/activation";
 import { packageSummary } from "../extensions/catalog";
 import { extensionSelectionCapabilities } from "../extensions/inventory";
@@ -59,7 +66,7 @@ import {
 } from "../mcp/runtime";
 import { publicSessionMcp } from "../mcp/session-selection";
 import { alephDataDir } from "../paths";
-import { loadSettings } from "../settings";
+import { loadSettings, validDevinModel } from "../settings";
 import { assertSkillSelectionSupport } from "../skills/runtime-support";
 import { skillsStore } from "../skills/store";
 import {
@@ -271,6 +278,13 @@ let pendingNew: {
 let activeCodex: CodexSessionRuntime | null = null;
 
 /** Codex counterpart of `pendingNew`: first turn deferred until resume. */
+let activeDevin: DevinSessionRuntime | null = null;
+async function deactivateDevin() {
+	const previous = activeDevin;
+	activeDevin = null;
+	await previous?.close();
+}
+let pendingDevin: { id: string; prompt: string } | null = null;
 let pendingCodex: { id: string; prompt: string; cwd: string } | null = null;
 
 export function sessionAgent(meta: Pick<SessionMeta, "agent">): AgentKind {
@@ -797,6 +811,8 @@ async function prepareStoredSessionMcp(
 /** App shutdown owns both CLI runtimes, all gateways and pending prompt streams. */
 async function shutdownSessionsImpl(): Promise<void> {
 	discardPendingClaude("application shutdown");
+	pendingDevin = null;
+	await deactivateDevin();
 	await claudeExpansions.cancel();
 	pendingCodex = null;
 	await deactivateClaude("application shutdown");
@@ -860,7 +876,8 @@ async function createCodexRuntime(
 	});
 }
 
-async function createCodexSession(
+async function createDeferredSession(
+	agent: "codex" | "devin",
 	id: string,
 	prompt: string,
 	project: Project,
@@ -874,8 +891,8 @@ async function createCodexSession(
 	const now = new Date().toISOString();
 	const meta: StoredSessionMeta = {
 		id,
-		sdkSessionId: "", // filled in when Codex reports thread.started
-		agent: "codex",
+		sdkSessionId: "",
+		agent,
 		skills,
 		skillSelection,
 		mcpSelection,
@@ -883,7 +900,7 @@ async function createCodexSession(
 		title: generateTitle(prompt),
 		projectId: project.id,
 		projectPath: project.path,
-		model: model ?? settings.codex.model,
+		model: model ?? settings[agent].model,
 		createdAt: now,
 		updatedAt: now,
 		messageCount: 1,
@@ -899,13 +916,10 @@ async function createCodexSession(
 		timestamp: now,
 	});
 
-	discardPendingClaude("new Codex session created");
-	// Same deferred start as Claude: the first turn runs on the chat window's
-	// resumeSession, once its transport is wired.
-	pendingCodex = { id, prompt, cwd: project.path };
-	console.log(
-		`[codex:session] createSession done: id=${id} model=${meta.model}; first turn deferred until resumeSession`,
-	);
+	discardPendingClaude("new session created");
+	// Defer until the chat transport subscribes. No CLI runs at creation.
+	pendingCodex = agent === "codex" ? { id, prompt, cwd: project.path } : null;
+	pendingDevin = agent === "devin" ? { id, prompt } : null;
 	return id;
 }
 
@@ -929,6 +943,7 @@ export async function listSessions(): Promise<SessionMeta[]> {
 export async function getSessionCommands(sessionId: string) {
 	const meta = (await readIndex()).sessions.find((s) => s.id === sessionId);
 	if (!meta) throw Error("Conversa não encontrada.");
+	if (meta.agent === "devin") return [];
 	const commands = await selectedCommands(
 		meta.agent ?? "claude",
 		meta.extensionSelections ?? [],
@@ -948,6 +963,15 @@ export async function getSessionCommands(sessionId: string) {
 export async function getSessionResources(sessionId: string) {
 	const meta = (await readIndex()).sessions.find((s) => s.id === sessionId);
 	if (!meta) throw Error("Conversa não encontrada.");
+	if (meta.agent === "devin")
+		return {
+			legacy: false,
+			skillCount: 0,
+			componentCount: 0,
+			mcpCount: meta.mcpSelection?.servers.length ?? 0,
+			builtinCount: 0,
+			unavailableReasons: [],
+		};
 	const prepared = await prepareSessionExtensions(
 		"preview",
 		meta.projectPath,
@@ -1002,7 +1026,12 @@ async function createSessionImpl(
 ): Promise<string> {
 	const t0 = Date.now();
 	const id = crypto.randomUUID();
-	if (opts.agent && opts.agent !== "claude" && opts.agent !== "codex")
+	if (
+		opts.agent !== undefined &&
+		opts.agent !== "claude" &&
+		opts.agent !== "codex" &&
+		opts.agent !== "devin"
+	)
 		throw new Error("Agente inválido.");
 	if (
 		opts.model !== undefined &&
@@ -1019,10 +1048,38 @@ async function createSessionImpl(
 		selectionValidation.selections(opts.extensionSelections);
 	if (opts.builtinCommandNames !== undefined)
 		selectionValidation.ids(opts.builtinCommandNames);
+	if (opts.agent === "devin") {
+		if (
+			opts.projectId !== undefined ||
+			opts.skillIds?.length ||
+			opts.builtinCommandNames?.length ||
+			opts.extensionSelections?.length
+		)
+			throw Error(
+				"O Devin aceita apenas servidores MCP e uma pasta nova por conversa.",
+			);
+		if (opts.model !== undefined && !validDevinModel(opts.model))
+			throw Error("Modelo do Devin inválido.");
+		const selection = await mcpRegistry.snapshot(opts.mcpServerIds ?? []);
+		await validateStandaloneMcp(selection.servers.map((s) => s.id));
+		const project = await projectStore.create({ title: generateTitle(prompt) });
+		return createDeferredSession(
+			"devin",
+			id,
+			prompt,
+			project,
+			[],
+			{ nativePaths: [] },
+			selection,
+			[],
+			opts.model,
+		);
+	}
+	const agent = opts.agent ?? "claude";
 	const mcpSelection = await mcpRegistry.snapshot(
 		opts.mcpServerIds ??
 			(await mcpRegistry.list())
-				.filter((server) => server.defaults[opts.agent ?? "claude"])
+				.filter((server) => server.defaults[agent])
 				.map((server) => server.id),
 	);
 	await validateStandaloneMcp(mcpSelection.servers.map((s) => s.id));
@@ -1090,6 +1147,12 @@ async function createSessionImpl(
 	// scoped to it, guaranteeing isolation between conversations.
 	let project: Project;
 	if (opts.projectId) {
+		if (
+			(await readIndex()).sessions.some(
+				(s) => s.agent === "devin" && s.projectId === opts.projectId,
+			)
+		)
+			throw Error("Esta pasta pertence a uma conversa do Devin.");
 		const existing = await projectStore.get(opts.projectId);
 		if (!existing) {
 			throw new Error(`Project not found: ${opts.projectId}`);
@@ -1116,7 +1179,8 @@ async function createSessionImpl(
 
 	if (opts.agent === "codex") {
 		const skills = await snapshotSkills(SESSIONS_DIR, id, selectedSkills);
-		return createCodexSession(
+		return createDeferredSession(
+			"codex",
 			id,
 			prompt,
 			project,
@@ -1195,6 +1259,7 @@ async function createSessionImpl(
 		}
 	}
 	pendingCodex = null;
+	pendingDevin = null;
 	pendingNew = {
 		id,
 		prompt,
@@ -1234,6 +1299,9 @@ async function resumeSessionImpl(sessionId: string): Promise<boolean> {
 	await claudeExpansions.cancelExcept(sessionId);
 	console.log(`[claude:session] resumeSession start: id=${sessionId}`);
 
+	if (activeDevin?.sessionId === sessionId) return true;
+	await deactivateDevin();
+	if (pendingDevin?.id !== sessionId) pendingDevin = null;
 	// Codex: already live (deferred start fired, or resumed earlier).
 	if (activeCodex && activeCodex.sessionId === sessionId) {
 		return true;
@@ -1393,6 +1461,39 @@ async function resumeSessionImpl(sessionId: string): Promise<boolean> {
 		return false;
 	}
 
+	if (meta.agent === "devin") {
+		await deactivateClaude("switching to Devin");
+		await deactivateCodex("switching to Devin");
+		if (
+			!meta.mcpSelection ||
+			meta.mcpSelection.servers.some((s) => s.packageId)
+		)
+			throw Error("A seleção MCP do Devin não pôde ser confirmada.");
+		activeDevin = new DevinSessionRuntime({
+			id: sessionId,
+			projectId: meta.projectId,
+			projectPath: meta.projectPath,
+			sdkSessionId: meta.sdkSessionId,
+			model: meta.model,
+			snapshot: meta.mcpSelection,
+			gate: permissionGate,
+			emit: (event) => sender.sendEvent(sessionId, event),
+			persist: (message) => appendStoredMessageV2(sessionId, message),
+			saveId: (sdkId) =>
+				mutateIndex((index) => {
+					const entry = index.sessions.find((s) => s.id === sessionId);
+					if (!entry || entry.sdkSessionId)
+						throw Error("Sessão do Devin alterada.");
+					entry.sdkSessionId = sdkId;
+				}),
+		});
+		if (pendingDevin) {
+			const { prompt } = pendingDevin;
+			pendingDevin = null;
+			activeDevin.start(prompt);
+		}
+		return true;
+	}
 	if (sessionAgent(meta) === "codex") {
 		try {
 			await deactivateClaude("switching to Codex session");
@@ -1532,8 +1633,66 @@ async function resumeSessionImpl(sessionId: string): Promise<boolean> {
  */
 async function sendMessageImpl(
 	message: string,
-	opts: { modelOverride?: string } = {},
+	opts: {
+		modelOverride?: string;
+		devin?: { sessionId: string; images: DevinImage[] };
+	} = {},
 ): Promise<void> {
+	if (
+		opts.devin &&
+		(!activeDevin || activeDevin.sessionId !== opts.devin.sessionId)
+	)
+		throw Error("A conversa ativa mudou.");
+	if (activeDevin) {
+		const images = opts.devin ? opts.devin.images : [];
+		if (
+			typeof message !== "string" ||
+			!Array.isArray(images) ||
+			images.length > 8 ||
+			(!message.trim() && !images.length)
+		)
+			throw Error("Mensagem inválida.");
+		let total = 0;
+		const attachments = images.map(({ mimeType, data }) => {
+			if (
+				typeof mimeType !== "string" ||
+				!["image/png", "image/jpeg", "image/webp"].includes(mimeType) ||
+				typeof data !== "string" ||
+				!data ||
+				data.length > Math.ceil(DEVIN_IMAGE_LIMIT / 3) * 4 ||
+				Buffer.from(data, "base64").toString("base64") !== data
+			)
+				throw Error("Imagem inválida.");
+			total += Buffer.byteLength(data, "base64");
+			if (total > DEVIN_IMAGE_LIMIT)
+				throw Error("Imagens acima do limite de 5 MB.");
+			return { type: "image" as const, mimeType, data };
+		});
+		const runtime = activeDevin;
+		if (runtime.busy) throw Error("Aguarde o Devin terminar a resposta.");
+		if (
+			opts.modelOverride !== undefined &&
+			!validDevinModel(opts.modelOverride)
+		)
+			throw Error("Modelo do Devin inválido.");
+		await appendStoredMessageV2(runtime.sessionId, {
+			version: 2,
+			role: "user",
+			blocks: [{ type: "text", text: devinTranscript(message, images.length) }],
+			timestamp: new Date().toISOString(),
+			...(opts.modelOverride && { modelUsed: opts.modelOverride }),
+		});
+		runtime.start(
+			attachments.length
+				? [
+						...(message ? [{ type: "text" as const, text: message }] : []),
+						...attachments,
+					]
+				: message,
+			opts.modelOverride,
+		);
+		return;
+	}
 	if (activeCodex) {
 		const runtime = activeCodex;
 		console.log(
@@ -1662,6 +1821,7 @@ export async function stopGeneration(): Promise<boolean> {
 		`[claude:session] stopGeneration: activeId=${active?.sessionId ?? activeCodex?.sessionId ?? "null"}`,
 	);
 	const cancelledExpansion = claudeExpansions.abort();
+	if (activeDevin) return activeDevin.stop();
 	if (activeCodex) return activeCodex.stop();
 	if (!active) return cancelledExpansion;
 
@@ -1702,6 +1862,8 @@ export async function stopGeneration(): Promise<boolean> {
  */
 async function deleteSessionImpl(sessionId: string): Promise<boolean> {
 	await claudeExpansions.cancel(sessionId);
+	if (pendingDevin?.id === sessionId) pendingDevin = null;
+	if (activeDevin?.sessionId === sessionId) await deactivateDevin();
 	if (pendingNew?.id === sessionId) discardPendingClaude("session deleted");
 	console.log(`[claude:session] deleteSession start: id=${sessionId}`);
 	const index = await readIndex();
@@ -1715,6 +1877,7 @@ async function deleteSessionImpl(sessionId: string): Promise<boolean> {
 
 	const meta = index.sessions[idx];
 	const { projectId } = meta;
+	if (meta.agent === "devin") await removeDevinSession(sessionId);
 	clearSessionPermissionState(sessionId, "session deleted");
 
 	// If this is the active session, close it and drain its streaming loop
@@ -1767,7 +1930,10 @@ async function deleteSessionImpl(sessionId: string): Promise<boolean> {
 	// matters once multiple sessions share a project: a sibling session
 	// might be mid-flight and not yet persisted.
 	const activeSessionIdSnap =
-		active?.sessionId ?? activeCodex?.sessionId ?? null;
+		active?.sessionId ??
+		activeCodex?.sessionId ??
+		activeDevin?.sessionId ??
+		null;
 	const activeOnProject =
 		activeSessionIdSnap !== null
 			? removal.find((s) => s.id === activeSessionIdSnap)?.projectId ===
@@ -1801,7 +1967,12 @@ export async function getSessionMessages(
  * Returns the ID of the currently active session, or null.
  */
 export function getActiveSessionId(): string | null {
-	return active?.sessionId ?? activeCodex?.sessionId ?? null;
+	return (
+		active?.sessionId ??
+		activeCodex?.sessionId ??
+		activeDevin?.sessionId ??
+		null
+	);
 }
 
 /** Lists all known projects. Exposed for future project-picker UI. */
@@ -1822,7 +1993,13 @@ async function setSessionModelImpl(
 	const meta = index.sessions.find((s) => s.id === sessionId);
 	if (!meta) return { ok: false, reason: "session-not-found" };
 
-	if (sessionAgent(meta) === "codex") {
+	if (meta.agent === "devin" || sessionAgent(meta) === "codex") {
+		if (meta.agent === "devin") {
+			if (!validDevinModel(model))
+				return { ok: false, reason: "invalid-model" };
+			if (activeDevin?.sessionId === sessionId && activeDevin.busy)
+				return { ok: false, reason: "session-busy" };
+		}
 		// Codex builds thread options per turn, so the new model simply
 		// applies from the next turn on.
 		if (
@@ -1836,6 +2013,7 @@ async function setSessionModelImpl(
 			const latest = idx.sessions.find((s) => s.id === sessionId);
 			if (latest) latest.model = model;
 		});
+		if (activeDevin?.sessionId === sessionId) activeDevin.setModel(model);
 		notifySessionModelChanged(sessionId, model);
 		return { ok: true };
 	}
@@ -1881,6 +2059,11 @@ export async function getContextBreakdown(
 	const meta = (await readIndex()).sessions.find((s) => s.id === sessionId);
 	if (!meta) return { ok: false, reason: "Sessão não encontrada." };
 
+	if (meta.agent === "devin")
+		return {
+			ok: false,
+			reason: "Detalhes de contexto indisponíveis pelo Devin ACP.",
+		};
 	if (sessionAgent(meta) === "codex") {
 		if (!meta.sdkSessionId) {
 			return {
@@ -1956,13 +2139,16 @@ export function createSession(...args: Parameters<typeof createSessionImpl>) {
 	return resourceLifecycle.run(() => createSessionImpl(...args));
 }
 export function resumeSession(sessionId: string) {
+	if (activeDevin?.sessionId !== sessionId) activeDevin?.stop();
 	const cancelling = claudeExpansions.cancelExcept(sessionId);
 	return resourceLifecycle.run(async () => {
 		await cancelling;
 		if (blockedResourceSessions.has(sessionId))
 			throw Error("Revise a configuração da conversa antes de continuar.");
 		const first =
-			pendingNew?.id === sessionId || pendingCodex?.id === sessionId;
+			pendingNew?.id === sessionId ||
+			pendingCodex?.id === sessionId ||
+			pendingDevin?.id === sessionId;
 		if (first) resourceLifecycle.startTurn(sessionId);
 		try {
 			const ok = await resumeSessionImpl(sessionId);
@@ -1990,6 +2176,7 @@ export function sendMessage(...args: Parameters<typeof sendMessageImpl>) {
 	});
 }
 export function deleteSession(sessionId: string) {
+	if (activeDevin?.sessionId === sessionId) activeDevin.stop();
 	claudeExpansions.abort(sessionId);
 	return resourceLifecycle.run(async () => {
 		const result = await deleteSessionImpl(sessionId);
@@ -2004,6 +2191,7 @@ export function setSessionModel(
 	return resourceLifecycle.run(() => setSessionModelImpl(...args));
 }
 export function shutdownSessions() {
+	activeDevin?.stop();
 	claudeExpansions.abort();
 	return resourceLifecycle.run(shutdownSessionsImpl);
 }
@@ -2018,6 +2206,27 @@ async function readSessionConfiguration(
 ): Promise<SessionResourceConfiguration> {
 	const meta = (await readIndex()).sessions.find((s) => s.id === sessionId);
 	if (!meta) throw Error("Conversa não encontrada.");
+	if (meta.agent === "devin") {
+		const servers = await mcpRegistry.summarize(
+			meta.mcpSelection ?? { version: 1, servers: [] },
+		);
+		return {
+			agent: "devin",
+			capabilities: [],
+			revision: 0,
+			legacy: false,
+			busy: resourceLifecycle.busy(sessionId) || pendingDevin?.id === sessionId,
+			choices: {
+				skillIds: [],
+				extensionSelections: [],
+				builtinCommandNames: [],
+				mcpServerIds: servers.map((s) => s.id),
+			},
+			skills: [],
+			packages: [],
+			servers,
+		};
+	}
 	const location = await storedSkillLocation(meta);
 	const skills = await readSkillSnapshot(location.root, location.id);
 	const packages = await Promise.all(
@@ -2031,7 +2240,7 @@ async function readSessionConfiguration(
 	return {
 		agent: sessionAgent(meta),
 		capabilities: await extensionSelectionCapabilities(
-			sessionAgent(meta),
+			meta.agent ?? "claude",
 			meta.extensionSelections ?? [],
 			meta.mcpSelection,
 		).catch(() => []),
@@ -2072,6 +2281,10 @@ export function setSessionConfiguration(
 	return resourceLifecycle.run(async () => {
 		const meta = (await readIndex()).sessions.find((s) => s.id === sessionId);
 		if (!meta) throw Error("Conversa não encontrada.");
+		if (meta.agent === "devin")
+			throw Error(
+				"Para mudar os servidores MCP do Devin, inicie uma nova conversa.",
+			);
 		resourceLifecycle.assertEditable(
 			sessionId,
 			expectedRevision,
@@ -2086,13 +2299,14 @@ export function setSessionConfiguration(
 		const currentActive = getActiveSessionId();
 		if (
 			(currentActive && currentActive !== sessionId) ||
+			pendingDevin ||
 			(pendingNew && pendingNew.id !== sessionId) ||
 			(pendingCodex && pendingCodex.id !== sessionId)
 		)
 			throw Error(
 				"Conversa alterada. Abra a conversa desejada antes de aplicar a configuração.",
 			);
-		const agent = sessionAgent(meta);
+		const agent = meta.agent ?? "claude";
 		await assertSkillSelectionSupport(
 			agent,
 			agent === "claude" ? await findClaudeCli() : await findCodexCli(),

@@ -59,6 +59,7 @@ export function defaultChoices(
 	agent: AgentKind,
 	library: ResourceLibrary,
 ): ExtensionChoices {
+	if (agent === "devin") return emptyChoices();
 	return {
 		skillIds: library.skills
 			.filter((s) => s.defaultFor.includes(agent) && !s.unavailableReason)

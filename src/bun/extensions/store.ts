@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type {
 	ExtensionPackage,
 	ExtensionSelection,
@@ -36,7 +36,7 @@ interface ExtensionIndex {
 	installed: Record<string, string>;
 	defaults?: Partial<
 		Record<
-			AgentKind,
+			ExtensionAgent,
 			{ selections: ExtensionSelection[]; builtinCommandNames?: string[] }
 		>
 	>;
@@ -88,7 +88,7 @@ export class ExtensionsStore {
 		return structuredClone((await this.read()).sources);
 	}
 	async defaults(
-		agent: AgentKind,
+		agent: ExtensionAgent,
 	): Promise<
 		| { selections: ExtensionSelection[]; builtinCommandNames?: string[] }
 		| undefined
@@ -97,7 +97,7 @@ export class ExtensionsStore {
 		return structuredClone((await this.read()).defaults?.[agent]);
 	}
 	async setDefaults(
-		agent: AgentKind,
+		agent: ExtensionAgent,
 		selections: ExtensionSelection[],
 		builtinCommandNames?: string[],
 	): Promise<void> {
@@ -178,7 +178,7 @@ export class ExtensionsStore {
 		const pkg = await this.inspectItem(await this.read(), sourceId, itemId);
 		return packageSummary(pkg);
 	}
-	async inspectReview(sourceId: string, itemId: string, agent: AgentKind) {
+	async inspectReview(sourceId: string, itemId: string, agent: ExtensionAgent) {
 		await this.queue;
 		const pkg = await this.inspectItem(await this.read(), sourceId, itemId);
 		return {
@@ -224,7 +224,7 @@ export class ExtensionsStore {
 	}
 	/** Explicit snapshot import from metadata-only CLI inventory, never from arbitrary RPC paths. */
 	async importNative(
-		agent: AgentKind,
+		agent: ExtensionAgent,
 		plugin: NativePlugin,
 	): Promise<ExtensionSummary> {
 		if (!plugin.path?.startsWith("/"))

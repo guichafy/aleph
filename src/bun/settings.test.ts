@@ -325,3 +325,31 @@ describe("preferências da busca local e dos repositórios", () => {
 		).toEqual({ editor: "finder", scope: "stars" });
 	});
 });
+
+describe("Devin local", () => {
+	const base = {
+		version: 1,
+		plugins: {
+			enabledOrder: ["general", "github", "codex", "devin", "claude"],
+		},
+	};
+	it("preserva a ordem com cinco plugins e salva somente o modelo", () => {
+		const saved = validateSettings({
+			...base,
+			devin: { model: "devin-fast", key: "private", mcpServerIds: ["x"] },
+		}).value;
+		expect(saved?.plugins).toEqual(base.plugins);
+		expect(saved?.devin).toEqual({ model: "devin-fast" });
+	});
+	it("mantém o Devin inativo ao migrar e descarta modelos inválidos", () => {
+		for (const model of [null, "", "a".repeat(257), "a\n", false]) {
+			const saved = validateSettings({
+				version: 1,
+				plugins: { enabledOrder: ["claude"] },
+				devin: { model },
+			}).value;
+			expect(saved?.plugins.enabledOrder).toEqual(["claude"]);
+			expect(saved?.devin).toEqual({ model: "default" });
+		}
+	});
+});

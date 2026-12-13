@@ -11,8 +11,8 @@ test("all three schemas consume the same extension request contract and expose n
 		"src/chatview/rpc.ts",
 	]) {
 		const source = readFileSync(resolve(root, path), "utf8");
-		expect(source).toMatch(
-			/type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;/,
+		expect(source.replace(/\s+/g, " ")).toMatch(
+			/type SharedRequests = DevinRequests & ExtensionRequests & PaletteRequests & GitHubRequests;/,
 		);
 		expect(source).toMatch(/requests: SharedRequests &/);
 		expect(source).not.toMatch(/agent(?:List|Save)McpServers/);

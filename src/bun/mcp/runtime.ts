@@ -14,6 +14,7 @@ export interface CodexMcpServer {
 	bearer_token_env_var: string;
 }
 export interface PreparedSessionMcp {
+	devinServers?: import("../devin/acp").AcpMcpServer[];
 	servers: Record<string, McpServerConfig>;
 	codexConfig: Record<string, CodexMcpServer>;
 	/** Local gateway auth only. External credential bytes never enter this object. */
@@ -27,7 +28,7 @@ export async function prepareSessionMcp(
 	sessionId: string,
 	cwd: string,
 	snapshot: McpSnapshot,
-	_agent: AgentKind,
+	agent: AgentKind,
 	deps: { registry?: McpRegistry; oauth?: McpOAuthService } = {},
 ): Promise<PreparedSessionMcp> {
 	const registry = deps.registry ?? mcpRegistry;
@@ -69,6 +70,14 @@ export async function prepareSessionMcp(
 		servers,
 		codexConfig,
 		env: { [variable]: routes.token },
+		...(agent === "devin" && {
+			devinServers: routes.routes.map(({ id, name, url }) => ({
+				type: "http" as const,
+				name: /^[a-zA-Z0-9_-]+$/.test(name) ? name : mcpRuntimeName(id, name),
+				url,
+				headers: [{ name: "Authorization", value: `Bearer ${routes.token}` }],
+			})),
+		}),
 		dispose: async () => {
 			if (disposed) return;
 			disposed = true;

@@ -32,7 +32,7 @@ vi.mock("../providers/rpc", () => ({
 }));
 
 vi.mock("../providers/registry", () => ({
-	KNOWN_PLUGIN_IDS: ["general", "github", "claude", "codex"],
+	KNOWN_PLUGIN_IDS: ["general", "github", "claude", "codex", "devin"],
 	DEFAULT_ENABLED_ORDER: ["general", "github", "claude"],
 }));
 
@@ -74,6 +74,28 @@ describe("SettingsProvider", () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+	});
+
+	it("preserves all five plugins and saves Devin's model through the shared debounce", async () => {
+		const enabledOrder = ["general", "codex", "github", "claude", "devin"];
+		loadSettings.mockResolvedValue({
+			...defaultRemoteSettings(),
+			plugins: { enabledOrder },
+		});
+		const { result } = renderHook(() => useSettings(), { wrapper });
+		await waitFor(() =>
+			expect(result.current.enabledOrder).toEqual(enabledOrder),
+		);
+		expect(result.current.settings?.devin).toEqual({ model: "default" });
+		act(() => result.current.updateDevinModel("test-model"));
+		await waitFor(() =>
+			expect(saveSettings).toHaveBeenCalledWith(
+				expect.objectContaining({
+					plugins: { enabledOrder },
+					devin: { model: "test-model" },
+				}),
+			),
+		);
 	});
 
 	it("coalesces independent Claude, local, plugin and repository preferences", async () => {

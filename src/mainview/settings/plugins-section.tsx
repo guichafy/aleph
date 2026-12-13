@@ -32,7 +32,9 @@ import { useSettings } from "./settings-context";
 export function PluginToggle({ meta }: { meta: PluginMeta }) {
 	const { enabledOrder, updateEnabledOrder } = useSettings();
 	const active = enabledOrder.includes(meta.id);
-	const locked = active ? enabledOrder.length <= 1 : enabledOrder.length >= 4;
+	const locked = active
+		? enabledOrder.length <= 1
+		: enabledOrder.length >= PLUGIN_META.length;
 	const action = active ? "Desabilitar" : "Habilitar";
 	return (
 		<Switch
@@ -41,7 +43,7 @@ export function PluginToggle({ meta }: { meta: PluginMeta }) {
 				locked
 					? active
 						? "Pelo menos um plugin deve estar ativo"
-						: "Máximo de quatro plugins ativos"
+						: `Máximo de ${PLUGIN_META.length} plugins ativos`
 					: undefined
 			}
 			checked={active}

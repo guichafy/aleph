@@ -1,8 +1,7 @@
 /**
  * FIFO queue of pending tool-permission prompts. Rendered above the composer
  * while sessionState is `requires_action`. Each card shows the tool call, the
- * risk level, and the four user actions — Permitir, Permitir modificado,
- * Sempre permitir nesta sessão, Negar.
+ * risk level, and supported actions. Devin can only request one-time approval.
  */
 
 import { useState } from "react";
@@ -14,7 +13,7 @@ import {
 	ConfirmationHeader,
 	type ConfirmationRisk,
 } from "@/components/ai-elements/confirmation";
-import type { ApproveBehavior } from "@/shared/agent-protocol";
+import type { AgentKind, ApproveBehavior } from "@/shared/agent-protocol";
 import type { PendingPermission } from "../../hooks/agent-state";
 
 function formatArgs(args: unknown): string {
@@ -46,6 +45,8 @@ function riskFromHint(hint?: string): ConfirmationRisk {
 
 export interface ConfirmationQueueProps {
 	pending: PendingPermission[];
+	agent?: AgentKind;
+	projectId?: string | null;
 	onApprove: (
 		permissionId: string,
 		behavior: ApproveBehavior,
@@ -56,16 +57,20 @@ export interface ConfirmationQueueProps {
 
 export function ConfirmationQueue({
 	pending,
+	agent,
+	projectId,
 	onApprove,
 	onReject,
 }: ConfirmationQueueProps) {
 	if (pending.length === 0) return null;
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex max-h-[48vh] flex-col gap-2 overflow-y-auto">
 			{pending.map((permission) => (
 				<ConfirmationCard
 					key={permission.permissionId}
 					permission={permission}
+					once={agent === "devin"}
+					projectId={projectId}
 					onApprove={onApprove}
 					onReject={onReject}
 				/>
@@ -76,10 +81,14 @@ export function ConfirmationQueue({
 
 function ConfirmationCard({
 	permission,
+	once,
+	projectId,
 	onApprove,
 	onReject,
 }: {
 	permission: PendingPermission;
+	once: boolean;
+	projectId?: string | null;
 	onApprove: ConfirmationQueueProps["onApprove"];
 	onReject: ConfirmationQueueProps["onReject"];
 }) {
@@ -99,9 +108,10 @@ function ConfirmationCard({
 			}
 		};
 
-	const description =
-		permission.decisionReason ??
-		"O agente quer executar esta ferramenta. Aprove para continuar.";
+	const description = once
+		? "Revise a ação solicitada pelo Devin."
+		: (permission.decisionReason ??
+			"O agente quer executar esta ferramenta. Aprove para continuar.");
 
 	return (
 		<Confirmation risk={risk}>
@@ -109,7 +119,16 @@ function ConfirmationCard({
 				title={permission.toolName}
 				description={description}
 			/>
-			<ConfirmationBody>{formatArgs(permission.args)}</ConfirmationBody>
+			{once && (
+				<p className="break-all text-xs font-mono">
+					{projectId
+						? `projects/${projectId}`
+						: "Aguardando pasta da conversa…"}
+				</p>
+			)}
+			<ConfirmationBody className="max-h-[18vh] overflow-y-auto">
+				{formatArgs(permission.args)}
+			</ConfirmationBody>
 			{permission.blockedPath && (
 				<p className="text-[10.5px] text-destructive">
 					Caminho bloqueado: {permission.blockedPath}
@@ -119,11 +138,11 @@ function ConfirmationCard({
 				<ConfirmationAction
 					variant="default"
 					onClick={wrap(() => onApprove(permission.permissionId, "allow"))}
-					disabled={busy}
+					disabled={busy || (once && !projectId)}
 				>
-					Permitir
+					{once ? "Permitir uma vez" : "Permitir"}
 				</ConfirmationAction>
-				{risk !== "dangerous" && (
+				{!once && risk !== "dangerous" && (
 					<ConfirmationAction
 						variant="secondary"
 						onClick={wrap(() =>
@@ -141,7 +160,7 @@ function ConfirmationCard({
 					)}
 					disabled={busy}
 				>
-					Negar
+					{once ? "Recusar" : "Negar"}
 				</ConfirmationAction>
 			</ConfirmationActions>
 		</Confirmation>

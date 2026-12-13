@@ -29,7 +29,7 @@ import {
 } from "@/mainview/settings/agent-resources/use-resource-library";
 import { ResourceWorkspace } from "@/mainview/settings/agent-resources/workspace";
 import { errorText } from "@/mainview/settings/extensions-common";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type {
 	ExtensionChoices,
 	SessionResourceConfiguration,
@@ -38,7 +38,7 @@ import type {
 const pages = ["skills", "plugins", "mcp"] as const;
 const icons = { skills: BookOpen, plugins: Blocks, mcp: Plug };
 export interface ConversationConfigurationProps {
-	agent: AgentKind;
+	agent: ExtensionAgent;
 	scopeKey?: string;
 	configurationReady?: boolean;
 	library: ResourceLibrary;

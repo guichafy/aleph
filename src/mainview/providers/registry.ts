@@ -1,7 +1,8 @@
-import { BookMarked, Bot, SquareTerminal } from "lucide-react";
+import { BookMarked, Bot, Orbit, SquareTerminal } from "lucide-react";
 import { AlephIcon } from "@/components/aleph-icon";
 import { claudeProvider } from "./claude-provider";
 import { codexProvider } from "./codex-provider";
+import { devinProvider } from "./devin-provider";
 import { generalProvider } from "./general-provider";
 import { githubProvider } from "./github-provider";
 import type { IconComponent, SearchProvider } from "./types";
@@ -11,6 +12,7 @@ export const PLUGIN_REGISTRY: Record<string, SearchProvider> = {
 	github: githubProvider,
 	claude: claudeProvider,
 	codex: codexProvider,
+	devin: devinProvider,
 };
 
 export interface PluginMeta {
@@ -45,16 +47,21 @@ export const PLUGIN_META: PluginMeta[] = [
 		description: "Conversas e projetos com o Codex",
 		icon: SquareTerminal,
 	},
+	{
+		id: "devin",
+		label: "Devin",
+		description: "Conversas e projetos locais com o Devin CLI",
+		icon: Orbit,
+	},
 ];
 
 export const KNOWN_PLUGIN_IDS = PLUGIN_META.map((p) => p.id);
 
 /**
- * Plugins enabled on a fresh install. Codex is opt-in: it needs its own CLI
- * and sign-in, so it starts in the "available" list in Settings → Plugins.
+ * Plugins enabled on a fresh install. Codex and Devin require explicit opt-in.
  */
 export const DEFAULT_ENABLED_ORDER = KNOWN_PLUGIN_IDS.filter(
-	(id) => id !== "codex",
+	(id) => id !== "codex" && id !== "devin",
 );
 
 export function findPluginMeta(id: string): PluginMeta | undefined {

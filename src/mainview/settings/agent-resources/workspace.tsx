@@ -77,52 +77,54 @@ function ScopedResourceWorkspace(props: ResourceWorkspaceProps) {
 	return (
 		<section
 			className="flex min-h-0 flex-1 flex-col"
-			aria-label={`${label} do ${agent === "claude" ? "Claude" : "Codex"}`}
+			aria-label={`${label} do ${agent === "claude" ? "Claude" : agent === "devin" ? "Devin" : "Codex"}`}
 		>
-			<div
-				role="tablist"
-				aria-label={`Biblioteca de ${label}`}
-				className={cn(
-					"resource-tabs mb-3 flex shrink-0 gap-1",
-					props.preferences
-						? "w-fit rounded-xl bg-muted/60 p-1"
-						: "border-b pb-2",
-				)}
-			>
-				{(["installed", "marketplace"] as const).map((t) => (
-					<button
-						type="button"
-						role="tab"
-						aria-selected={tab === t}
-						aria-label={
-							props.preferences
+			{agent !== "devin" && (
+				<div
+					role="tablist"
+					aria-label={`Biblioteca de ${label}`}
+					className={cn(
+						"resource-tabs mb-3 flex shrink-0 gap-1",
+						props.preferences
+							? "w-fit rounded-xl bg-muted/60 p-1"
+							: "border-b pb-2",
+					)}
+				>
+					{(["installed", "marketplace"] as const).map((t) => (
+						<button
+							type="button"
+							role="tab"
+							aria-selected={tab === t}
+							aria-label={
+								props.preferences
+									? t === "installed"
+										? `Biblioteca de ${visibleLabel}`
+										: `Catálogo · Marketplace de ${label}`
+									: undefined
+							}
+							key={t}
+							disabled={busy}
+							onClick={() => setTab(t)}
+							className={cn(
+								"rounded-lg px-3 py-1.5 text-sm",
+								tab === t
+									? "bg-accent font-medium text-accent-foreground"
+									: "text-muted-foreground hover:bg-accent/50",
+							)}
+						>
+							{props.preferences
 								? t === "installed"
-									? `Biblioteca de ${visibleLabel}`
-									: `Catálogo · Marketplace de ${label}`
-								: undefined
-						}
-						key={t}
-						disabled={busy}
-						onClick={() => setTab(t)}
-						className={cn(
-							"rounded-lg px-3 py-1.5 text-sm",
-							tab === t
-								? "bg-accent font-medium text-accent-foreground"
-								: "text-muted-foreground hover:bg-accent/50",
-						)}
-					>
-						{props.preferences
-							? t === "installed"
-								? "Biblioteca"
-								: "Catálogo"
-							: t === "installed"
-								? page === "mcp"
-									? "Servidores configurados"
-									: "Instalados"
-								: `Marketplace de ${label}`}
-					</button>
-				))}
-			</div>
+									? "Biblioteca"
+									: "Catálogo"
+								: t === "installed"
+									? page === "mcp"
+										? "Servidores configurados"
+										: "Instalados"
+									: `Marketplace de ${label}`}
+						</button>
+					))}
+				</div>
+			)}
 			{tab === "installed" && (
 				<Input
 					aria-label={`Buscar ${visibleLabel}`}
@@ -137,7 +139,7 @@ function ScopedResourceWorkspace(props: ResourceWorkspaceProps) {
 				data-resource-scroll
 				ref={scrollRef}
 			>
-				{tab === "marketplace" ? (
+				{tab === "marketplace" && agent !== "devin" ? (
 					<ResourceMarketplace
 						key={page}
 						agent={agent}

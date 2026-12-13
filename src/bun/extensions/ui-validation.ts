@@ -1,4 +1,4 @@
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type { ExtensionChoices } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
 import type { McpEditableServer } from "@/shared/mcp";
@@ -22,7 +22,7 @@ export function text(value: unknown): asserts value is string {
 	)
 		throw Error("Identificador inválido.");
 }
-export function agent(value: unknown): asserts value is AgentKind {
+export function agent(value: unknown): asserts value is ExtensionAgent {
 	if (value !== "claude" && value !== "codex") throw Error("Agente inválido.");
 }
 export function ids(value: unknown): asserts value is string[] {
@@ -58,7 +58,7 @@ export function selections(
 }
 export function choices(
 	value: unknown,
-): asserts value is ExtensionChoices & { agent: AgentKind } {
+): asserts value is ExtensionChoices & { agent: ExtensionAgent } {
 	keys(value, [
 		"agent",
 		"skillIds",

@@ -8,6 +8,7 @@ import {
 	type LocalSettings,
 	type PaletteHotkey,
 } from "@/shared/local-settings";
+import { agentForProviderId } from "../providers/agent-sessions";
 import { PanelGroup, PanelRow } from "./panel-controls";
 import { useSettings } from "./settings-context";
 
@@ -50,9 +51,9 @@ export function LocalSection({ tab }: { tab: "sources" | "prefixes" }) {
 					name="sess"
 					label="sess · Retomar conversa"
 					hint={
-						enabledOrder.some((id) => id === "claude" || id === "codex")
+						enabledOrder.some(agentForProviderId)
 							? "Use “sess deploy” para buscar nos títulos dos agentes ativos."
-							: "Ative o Claude Code ou o Codex para usar este prefixo."
+							: "Ative o Claude Code, o Codex ou o Devin para usar este prefixo."
 					}
 				/>
 				<Option

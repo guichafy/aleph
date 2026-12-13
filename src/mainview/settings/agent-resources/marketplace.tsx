@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { resourceRpc as rpc } from "@/components/agents/resource-rpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { AgentKind } from "@/shared/agent-protocol";
+import type { ExtensionAgent } from "@/shared/agent-protocol";
 import type { ExtensionSource, ExtensionSummary } from "@/shared/extensions";
 import { componentKindLabel, errorText } from "../extensions-common";
 import { ResourceDetail, UninstallResource, useResourceDetail } from "./detail";
@@ -17,7 +17,7 @@ export function ResourceMarketplace({
 	onRemoved,
 	onShowInstalled,
 }: {
-	agent: AgentKind;
+	agent: ExtensionAgent;
 	page: ResourcePage;
 	onRefresh: () => void;
 	onBusyChange?: (busy: boolean) => void;

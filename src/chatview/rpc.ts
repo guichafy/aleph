@@ -9,6 +9,7 @@ import type {
 	ProtocolModelInfo,
 	SessionStats,
 } from "@/shared/agent-protocol";
+import type { DevinRequests } from "@/shared/devin";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
 import type { GitHubRequests } from "@/shared/github-rpc";
@@ -79,6 +80,7 @@ export interface Settings {
 	github: GitHubSettings;
 	analytics: AnalyticsSettings;
 	claude: ClaudeSettings;
+	devin: { model: string };
 }
 
 export type GitHubSubType =
@@ -212,7 +214,10 @@ export interface StoredMessage {
 	model?: string;
 }
 
-type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
+type SharedRequests = DevinRequests &
+	ExtensionRequests &
+	PaletteRequests &
+	GitHubRequests;
 
 interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -346,6 +351,7 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 		requests: {};
 		messages: {
 			openPreferences: { section?: SettingsSection };
+			devinOpenComposer: Record<string, never>;
 			githubConnectionChanged: { generation: number };
 			claudeOpenSession: { sessionId: string };
 			agentEvent: { sessionId: string; event: AgentEvent };
@@ -383,6 +389,7 @@ const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 	handlers: {
 		messages: {
 			openPreferences: () => {},
+			devinOpenComposer: () => {},
 			githubConnectionChanged: () => {},
 			claudeOpenSession: (args) => {
 				console.log(`[chat:rpc] openSession: sessionId=${args.sessionId}`);

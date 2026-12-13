@@ -5,7 +5,7 @@ import type { ExtensionCapability } from "@/shared/extension-rpc";
 import type { ExtensionSelection, ExtensionSummary } from "@/shared/extensions";
 import { errorText } from "../extensions-common";
 import type { ResourceLibrary } from "./model";
-export function useResourceLibrary(agent: AgentKind) {
+export function useResourceLibrary(agent: AgentKind | null) {
 	const [attempt, setAttempt] = useState(0);
 	const [library, setLibrary] = useState<ResourceLibrary>({
 		skills: [],
@@ -17,11 +17,12 @@ export function useResourceLibrary(agent: AgentKind) {
 	const refresh = useCallback(() => setAttempt((a) => a + 1), []);
 	useEffect(() => {
 		void attempt;
+		if (!agent) return;
 		let cancelled = false;
 		setLibrary((l) => ({ ...l, loading: true, error: null }));
 		Promise.allSettled([
-			rpc.request.agentListSkills({ agent }),
-			rpc.request.agentExtensionInventory({ agent }),
+			agent === "devin" ? [] : rpc.request.agentListSkills({ agent }),
+			agent === "devin" ? null : rpc.request.agentExtensionInventory({ agent }),
 			rpc.request.agentMcpList(),
 		]).then(([skills, inventory, servers]) => {
 			if (cancelled) return;
@@ -32,7 +33,10 @@ export function useResourceLibrary(agent: AgentKind) {
 				agent,
 				skills: skills.status === "fulfilled" ? skills.value : [],
 				inventory: inventory.status === "fulfilled" ? inventory.value : null,
-				servers: servers.status === "fulfilled" ? servers.value : [],
+				servers:
+					servers.status === "fulfilled"
+						? servers.value.filter((s) => agent !== "devin" || !s.packageId)
+						: [],
 				loading: false,
 				error: errors.join(" ") || null,
 			});
@@ -46,7 +50,7 @@ export function useResourceLibrary(agent: AgentKind) {
 			...library,
 			...(library.agent !== agent
 				? {
-						agent,
+						agent: agent ?? undefined,
 						skills: [],
 						inventory: null,
 						servers: [],
@@ -84,7 +88,7 @@ export function usePackageReview(
 		})),
 	);
 	useEffect(() => {
-		if (!enabled) {
+		if (!enabled || agent === "devin") {
 			setState({ capabilities: [], loading: false, error: null });
 			return;
 		}

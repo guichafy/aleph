@@ -55,7 +55,9 @@ export const Confirmation = forwardRef<HTMLDivElement, ConfirmationProps>(
 			>
 				<div className="flex items-center gap-2 font-medium">
 					{tokens.icon}
-					<span className="flex-1">{children}</span>
+					<div className="min-w-0 flex-1 space-y-2 [overflow-wrap:anywhere]">
+						{children}
+					</div>
 				</div>
 			</div>
 		);

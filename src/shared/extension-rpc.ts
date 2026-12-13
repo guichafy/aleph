@@ -1,4 +1,4 @@
-import type { AgentKind } from "./agent-protocol";
+import type { AgentKind, ExtensionAgent } from "./agent-protocol";
 import type {
 	ExtensionSelection,
 	ExtensionSource,
@@ -90,7 +90,7 @@ export type ExtensionRequests = {
 		response: ExtensionSummary[];
 	};
 	agentExtensionInspect: {
-		params: { sourceId: string; itemId: string; agent: AgentKind };
+		params: { sourceId: string; itemId: string; agent: ExtensionAgent };
 		response: {
 			summary: ExtensionSummary;
 			capabilities: ExtensionCapability[];
@@ -103,16 +103,16 @@ export type ExtensionRequests = {
 	agentExtensionInstalled: { params: void; response: ExtensionSummary[] };
 	agentExtensionRemove: { params: { id: string }; response: boolean };
 	agentExtensionInventory: {
-		params: { agent: AgentKind };
+		params: { agent: ExtensionAgent };
 		response: ExtensionInventory;
 	};
 	agentExtensionImportNative: {
-		params: { agent: AgentKind; id: string };
+		params: { agent: ExtensionAgent; id: string };
 		response: ExtensionSummary;
 	};
 	agentExtensionReview: {
 		params: {
-			agent: AgentKind;
+			agent: ExtensionAgent;
 			packageId: string;
 			revision: string;
 			trustedHookDigest?: string;
@@ -120,15 +120,15 @@ export type ExtensionRequests = {
 		response: ExtensionCapability[];
 	};
 	agentExtensionCapabilities: {
-		params: { agent: AgentKind; selections: ExtensionSelection[] };
+		params: { agent: ExtensionAgent; selections: ExtensionSelection[] };
 		response: ExtensionCapability[];
 	};
 	agentExtensionSetDefaults: {
-		params: ExtensionChoices & { agent: AgentKind };
+		params: ExtensionChoices & { agent: ExtensionAgent };
 		response: boolean;
 	};
 	agentExtensionCommands: {
-		params: { agent: AgentKind; selections: ExtensionSelection[] };
+		params: { agent: ExtensionAgent; selections: ExtensionSelection[] };
 		response: ExtensionCommandSummary[];
 	};
 	agentSessionResources: {

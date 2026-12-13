@@ -5,13 +5,17 @@ import { rpc, type SessionMeta } from "./rpc";
 import type { IconComponent, SearchProvider, SearchResult } from "./types";
 
 /**
- * Shared plumbing for the palette plugins backed by a coding agent (Claude
- * Code and Codex). Both share one session store in the backend; each plugin
+ * Shared plumbing for the palette plugins backed by a coding agent.
+ * All share one session store in the backend; each plugin
  * lists only its own agent's sessions and creates new ones for its agent.
  */
 
 /** Palette plugin id → agent. The plugin ids double as agent ids. */
-export const AGENT_PROVIDER_IDS: readonly AgentKind[] = ["claude", "codex"];
+export const AGENT_PROVIDER_IDS: readonly AgentKind[] = [
+	"claude",
+	"codex",
+	"devin",
+];
 
 export function agentForProviderId(id: string): AgentKind | null {
 	return (AGENT_PROVIDER_IDS as readonly string[]).includes(id)
@@ -45,7 +49,7 @@ export function sessionToResult(session: SessionMeta): SearchResult {
 	return {
 		id: session.id,
 		title: session.title,
-		subtitle: `${session.projectId} • ${timeAgo(session.updatedAt)}`,
+		subtitle: `${session.agent === "devin" ? "projects/" : ""}${session.projectId} • ${timeAgo(session.updatedAt)}`,
 		icon: createElement(MessageSquare, { size: 16 }),
 		primaryLabel: "Retomar",
 		copyTitle: true,
@@ -106,7 +110,16 @@ export function createAgentSessionProvider(
 							const { sessionId } = await rpc.request.claudeCreateSession(
 								agent === "claude"
 									? { prompt: query }
-									: { prompt: query, agent },
+									: agent === "devin"
+										? {
+												prompt: query,
+												agent,
+												skillIds: [],
+												extensionSelections: [],
+												builtinCommandNames: [],
+												mcpServerIds: [],
+											}
+										: { prompt: query, agent },
 							);
 							console.log(
 								`[${agent}] new session created from palette: sessionId=${sessionId}`,

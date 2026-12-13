@@ -3,6 +3,7 @@ import { readdir, readFile, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/main";
+import type { DevinRequests } from "@/shared/devin";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
 import type { GitHubRequests } from "@/shared/github-rpc";
@@ -103,7 +104,10 @@ export type SettingsSection =
 	| `agent:${"claude" | "codex"}:${"general" | "skills" | "plugins" | "mcp"}`
 	| `plugin:${string}`;
 
-type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
+type SharedRequests = DevinRequests &
+	ExtensionRequests &
+	PaletteRequests &
+	GitHubRequests;
 
 export interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -274,6 +278,7 @@ export interface AlephRPCSchema extends ElectrobunRPCSchema {
 		requests: {};
 		messages: {
 			openPreferences: { section?: SettingsSection };
+			devinOpenComposer: Record<string, never>;
 			claudeOpenSession: { sessionId: string };
 			claudeSessionsUpdate: { sessions: SessionMeta[] };
 			windowShown: { at: number };
@@ -526,6 +531,10 @@ async function loadAppIconBase64(appPath: string): Promise<string | null> {
 // (that would be a TDZ violation — `mainRpc` is created from these handlers).
 // Tests replace this to observe pushes without instantiating the Electrobun
 // transport.
+let openDevinPalette: (() => void) | undefined;
+export function setDevinPaletteCallback(show: () => void) {
+	openDevinPalette = show;
+}
 let sessionsUpdatePusher: ((args: { sessions: SessionMeta[] }) => void) | null =
 	null;
 
@@ -799,9 +808,13 @@ export const requestHandlers: BunRequestHandlers = {
 		setAnalyticsEnabled(consentGiven);
 		return true;
 	},
-	agentListSkills: async ({ agent }) => skillsStore.list(agent),
+	agentListSkills: async ({ agent }) => {
+		extensionValidation.agent(agent);
+		return skillsStore.list(agent);
+	},
 	agentImportSkill: async ({ url }) => skillsStore.importGithub(url),
 	agentSetDefaultSkills: async ({ agent, skillIds }) => {
+		extensionValidation.agent(agent);
 		await skillsStore.setDefaults(agent, skillIds);
 		return true;
 	},
@@ -905,6 +918,20 @@ export const requestHandlers: BunRequestHandlers = {
 		if (!openChatCallback) return false;
 		openChatCallback(sessionId);
 		return true;
+	},
+	devinSendMessage: async ({ sessionId, message, images }) =>
+		claudeSendMessage(message, { devin: { sessionId, images } }),
+	devinGetAuthStatus: async () =>
+		(await import("./devin/profile")).devinGetAuthStatus(),
+	devinOpenLogin: async () =>
+		(await import("./devin/profile")).devinOpenLogin(),
+	devinListModels: async () =>
+		(await import("./devin/profile")).devinListModels(),
+	devinOpenPalette: async ({ section }) => {
+		openDevinPalette?.();
+		if (section === "general")
+			mainRpc.send.openPreferences({ section: "plugin:devin:general" });
+		else mainRpc.send.devinOpenComposer({});
 	},
 	codexGetAuthStatus: async () => getCodexAuthStatus(),
 	codexOpenLogin: async () => openCodexLogin(),
