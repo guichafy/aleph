@@ -7,12 +7,14 @@ interface SearchInputProps {
 	placeholder: string;
 	value: string;
 	onChange: (value: string) => void;
+	onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
 }
 
 export function SearchInput({
 	placeholder,
 	value,
 	onChange,
+	onKeyDown,
 }: SearchInputProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
 
@@ -38,6 +40,7 @@ export function SearchInput({
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
 				onKeyDown={(e) => {
+					onKeyDown?.(e);
 					if (e.metaKey && e.key === "a") {
 						e.currentTarget.select();
 					}

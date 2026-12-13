@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as githubToken from "../github-token";
+
+vi.mock("./connection", () => ({
+	getConnection: vi.fn(async () => ({ token: "tok", generation: 1 })),
+}));
+
 import { githubFetchSearch } from "./github-fetch";
 import { invalidateAll as invalidateSearchCache } from "./search-cache";
 
@@ -7,7 +11,6 @@ const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
 	invalidateSearchCache();
-	vi.spyOn(githubToken, "getToken").mockResolvedValue("tok");
 });
 
 afterEach(() => {
@@ -16,6 +19,19 @@ afterEach(() => {
 });
 
 describe("githubFetchSearch", () => {
+	it("não propaga credenciais em falhas de rede", async () => {
+		globalThis.fetch = vi
+			.fn()
+			.mockRejectedValue(
+				new Error("proxy://user:secret@localhost"),
+			) as unknown as typeof fetch;
+		await expect(
+			githubFetchSearch({
+				subType: { kind: "native", type: "code" },
+				query: "x",
+			}),
+		).rejects.toThrow(/^Falha de rede ao consultar o GitHub\.$/);
+	});
 	it("repos nativo → /search/repositories", async () => {
 		const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
 			expect(String(url)).toContain("/search/repositories");

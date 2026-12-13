@@ -1,131 +1,128 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as githubToken from "./github-token";
-import { _resetCache } from "./github-token";
 
-const originalSpawn = (Bun as unknown as { spawn: typeof Bun.spawn }).spawn;
-
-function mockSpawn(
-	calls: Array<{
-		match: (cmd: string[]) => boolean;
-		stdout?: string;
-		exitCode?: number;
-	}>,
-) {
-	const seen: string[][] = [];
-	(Bun as unknown as { spawn: unknown }).spawn = ((...args: unknown[]) => {
-		const cmd = args[0] as string[];
-		seen.push(cmd);
-		const handler = calls.find((c) => c.match(cmd));
-		const stdout = handler?.stdout ?? "";
-		const exitCode = handler?.exitCode ?? 0;
-		return {
-			stdout: new Response(stdout).body,
-			stderr: new Response("").body,
-			exited: Promise.resolve(exitCode),
-			exitCode,
-		};
-	}) as typeof Bun.spawn;
-	return seen;
-}
-
-const originalFetch = globalThis.fetch;
+const key = {
+	service: "com.ptolomeu.app.github.pat",
+	name: process.env.USER ?? "ptolomeu",
+};
+const secrets = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
+const fetch = vi.fn();
+const spawn = vi.fn();
 
 beforeEach(() => {
-	_resetCache();
-	(Bun as unknown as { spawn: typeof Bun.spawn }).spawn = originalSpawn;
-	globalThis.fetch = originalFetch;
+	vi.resetAllMocks();
+	vi.stubGlobal("Bun", { secrets, spawn });
+	vi.stubGlobal("fetch", fetch);
+	fetch.mockImplementation(async () => Response.json({ id: 42, login: "ana" }));
 });
-
 afterEach(() => {
-	vi.restoreAllMocks();
-	(Bun as unknown as { spawn: typeof Bun.spawn }).spawn = originalSpawn;
-	globalThis.fetch = originalFetch;
+	vi.unstubAllGlobals();
 });
 
 describe("github-token", () => {
-	it("getToken retorna null quando security sai com erro", async () => {
-		mockSpawn([
-			{ match: (c) => c[0] === "security", exitCode: 44, stdout: "" },
-		]);
-		expect(await githubToken.getToken()).toBeNull();
-	});
-
-	it("getToken retorna token quando security devolve stdout", async () => {
-		mockSpawn([
-			{
-				match: (c) =>
-					c[0] === "security" && c.includes("find-generic-password"),
-				stdout: "ghp_abcdef\n",
-				exitCode: 0,
-			},
-		]);
+	it("consulta o serviço e a conta históricos sem guardar uma cópia obsoleta", async () => {
+		secrets.get.mockResolvedValueOnce("ghp_abcdef").mockResolvedValueOnce(null);
 		expect(await githubToken.getToken()).toBe("ghp_abcdef");
+		expect(await githubToken.getToken()).toBeNull();
+		expect(secrets.get).toHaveBeenCalledWith(key);
 	});
-
-	it("setToken chama security add-generic-password com -U e valida via GET /user", async () => {
-		const calls = mockSpawn([
-			{
-				match: (c) => c.includes("add-generic-password"),
-				exitCode: 0,
-			},
-		]);
-		globalThis.fetch = vi.fn(
-			async () =>
-				new Response(JSON.stringify({ login: "guichafy" }), { status: 200 }),
-		) as unknown as typeof fetch;
-		const result = await githubToken.setToken("ghp_new");
-		expect(result).toEqual({ ok: true, login: "guichafy" });
-		expect(
-			calls.some((c) => c.includes("add-generic-password") && c.includes("-U")),
-		).toBe(true);
-		expect(calls.some((c) => c.includes("ghp_new"))).toBe(true);
+	it("valida uma vez, grava no Chaves sem subprocessos e encaminha a identidade apenas ao Bun", async () => {
+		const saved = vi.fn();
+		const result = await githubToken.setToken(" ghp_new ", saved);
+		expect(result).toEqual({ ok: true, login: "ana" });
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(fetch).toHaveBeenCalledWith(
+			"https://api.github.com/user",
+			expect.objectContaining({
+				headers: expect.objectContaining({ Authorization: "Bearer ghp_new" }),
+				redirect: "error",
+			}),
+		);
+		expect(secrets.set).toHaveBeenCalledWith({ ...key, value: "ghp_new" });
+		expect(saved).toHaveBeenCalledWith({
+			id: 42,
+			login: "ana",
+			token: "ghp_new",
+		});
+		expect(saved).toHaveBeenCalledAfter(secrets.set);
+		expect(spawn).not.toHaveBeenCalled();
 	});
-
-	it("setToken não persiste quando GET /user devolve 401", async () => {
-		const calls = mockSpawn([]);
-		globalThis.fetch = vi.fn(
-			async () => new Response("", { status: 401 }),
-		) as unknown as typeof fetch;
-		const result = await githubToken.setToken("bad");
-		expect(result.ok).toBe(false);
-		expect(result.error).toBeDefined();
-		expect(calls.some((c) => c.includes("add-generic-password"))).toBe(false);
+	it.each(["", "  ", "bad\nheader", "a".repeat(5000)])(
+		"rejeita uma credencial malformada antes de enviar",
+		async (token) => {
+			expect(await githubToken.setToken(token)).toMatchObject({ ok: false });
+			expect(fetch).not.toHaveBeenCalled();
+			expect(secrets.set).not.toHaveBeenCalled();
+		},
+	);
+	it.each([
+		new Response("", { status: 401 }),
+		Response.json({ login: "ana" }),
+		Response.json({ id: 0, login: "ana" }),
+		Response.json({ id: 42, login: "\n" }),
+	])("não persiste sem confirmar a identidade", async (response) => {
+		fetch.mockResolvedValue(response);
+		const saved = vi.fn();
+		expect(await githubToken.setToken("ghp_new", saved)).toMatchObject({
+			ok: false,
+		});
+		expect(secrets.set).not.toHaveBeenCalled();
+		expect(saved).not.toHaveBeenCalled();
 	});
-
-	it("deleteToken chama security delete-generic-password", async () => {
-		const calls = mockSpawn([
-			{ match: (c) => c.includes("delete-generic-password"), exitCode: 0 },
-		]);
+	it("oculta mensagens do proxy e do Chaves", async () => {
+		const saved = vi.fn();
+		const failure = new Error("https://user:secret@proxy.example.com");
+		fetch.mockRejectedValueOnce(failure);
+		secrets.set.mockRejectedValueOnce(failure);
+		for (const reason of [/rede/, /Chaves/]) {
+			const result = await githubToken.setToken("ghp_new", saved);
+			expect(result).toMatchObject({
+				ok: false,
+				error: expect.stringMatching(reason),
+			});
+			expect(JSON.stringify(result)).not.toContain("secret");
+		}
+		expect(saved).not.toHaveBeenCalled();
+		secrets.get.mockRejectedValue(failure);
+		secrets.delete.mockRejectedValue(failure);
+		await expect(githubToken.getToken()).rejects.toThrow(
+			/^Não foi possível ler o token do Chaves\.$/,
+		);
+		await expect(githubToken.deleteToken()).rejects.toThrow(
+			/^Não foi possível remover o token do Chaves\.$/,
+		);
+	});
+	it("avisa quando o token foi salvo mas a conexão falhou, sem propagar dados internos", async () => {
+		const saved = vi.fn().mockRejectedValue(new Error("private-path-secret"));
+		const result = await githubToken.setToken("ghp_new", saved);
+		expect(result).toMatchObject({
+			ok: false,
+			error: expect.stringMatching(/salvo.*conectar/),
+		});
+		expect(JSON.stringify(result)).not.toContain("secret");
+	});
+	it("remove o token do Chaves e aceita uma segunda exclusão", async () => {
+		secrets.delete.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 		await githubToken.deleteToken();
-		expect(calls.some((c) => c.includes("delete-generic-password"))).toBe(true);
+		await githubToken.deleteToken();
+		expect(secrets.delete).toHaveBeenCalledWith(key);
 	});
-
-	it("getStatus retorna hasToken=false quando sem token", async () => {
-		mockSpawn([
-			{ match: (c) => c.includes("find-generic-password"), exitCode: 44 },
-		]);
-		const status = await githubToken.getStatus();
-		expect(status.hasToken).toBe(false);
-		expect(status.login).toBeUndefined();
-	});
-
-	it("getStatus retorna login quando GET /user responde ok", async () => {
-		mockSpawn([
-			{
-				match: (c) => c.includes("find-generic-password"),
-				stdout: "ghp_ok\n",
-				exitCode: 0,
-			},
-		]);
-		globalThis.fetch = vi.fn(
-			async () =>
-				new Response(JSON.stringify({ login: "guichafy" }), { status: 200 }),
-		) as unknown as typeof fetch;
-		const status = await githubToken.getStatus();
-		expect(status).toEqual({
+	it("informa a existência e o login sem retornar o segredo", async () => {
+		secrets.get.mockResolvedValueOnce(null).mockResolvedValue("ghp_ok");
+		expect(await githubToken.getStatus()).toEqual({
+			hasToken: false,
+			account: key.name,
+		});
+		expect(fetch).not.toHaveBeenCalled();
+		expect(await githubToken.getStatus()).toEqual({
 			hasToken: true,
-			account: process.env.USER ?? "ptolomeu",
-			login: "guichafy",
+			account: key.name,
+			login: "ana",
+		});
+		fetch.mockRejectedValueOnce(new Error("proxy-secret"));
+		expect(await githubToken.getStatus()).toEqual({
+			hasToken: true,
+			account: key.name,
 		});
 	});
 });

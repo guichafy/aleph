@@ -29,29 +29,36 @@ export function TokenField() {
 		setError(null);
 		setSaving(true);
 		try {
+			setValue("");
 			const result = await rpc.request.githubSetToken({ token: value });
 			if (!result.ok) {
 				setError(result.error ?? "Falha ao validar token");
 				return;
 			}
-			setValue("");
 			setEditing(false);
-			await refresh();
+			setStatus({ hasToken: true, login: result.login });
+		} catch {
+			setError("Não foi possível salvar o token. Tente novamente.");
 		} finally {
 			setSaving(false);
 		}
 	}
 
 	async function handleRemove() {
-		await rpc.request.githubDeleteToken();
-		await refresh();
+		try {
+			await rpc.request.githubDeleteToken();
+			setStatus({ hasToken: false });
+			setError(null);
+		} catch {
+			setError("Não foi possível remover o token do Chaves.");
+		}
 	}
 
 	const StatusIcon = status.hasToken ? CheckCircle2 : XCircle;
 
 	return (
 		<div className="flex flex-col gap-2.5">
-			<h3 className="text-sm font-semibold">Autenticação</h3>
+			<h3 className="text-sm font-semibold">Token manual</h3>
 			<div
 				className={cn(
 					"flex items-center gap-3 rounded-lg border p-3",
@@ -72,7 +79,7 @@ export function TokenField() {
 							<span className="text-sm">Token armazenado no Keychain</span>
 							<span className="text-xs text-muted-foreground">
 								{status.login
-									? `Logado como @${status.login}`
+									? `Token de @${status.login}`
 									: "Validação offline — revalide quando possível"}
 							</span>
 						</>
@@ -80,7 +87,7 @@ export function TokenField() {
 						<>
 							<span className="text-sm">Nenhum token configurado</span>
 							<span className="text-xs text-muted-foreground">
-								Sem token: 60 req/h. Com token: 5.000 req/h + Code search.
+								Você também pode conectar o GitHub CLI na busca de repositórios.
 							</span>
 						</>
 					)}
@@ -114,6 +121,11 @@ export function TokenField() {
 					</Button>
 				)}
 			</div>
+			{error && !editing && (
+				<p role="alert" className="text-xs text-destructive">
+					{error}
+				</p>
+			)}
 			{editing && (
 				<div className="flex flex-col gap-2.5 rounded-lg border border-border/50 bg-card/50 p-3">
 					<label

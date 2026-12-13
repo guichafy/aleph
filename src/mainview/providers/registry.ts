@@ -30,7 +30,7 @@ export const PLUGIN_META: PluginMeta[] = [
 	{
 		id: "github",
 		label: "GitHub",
-		description: "Repositórios públicos do GitHub",
+		description: "Buscar, clonar e abrir projetos no VS Code",
 		icon: BookMarked,
 	},
 	{

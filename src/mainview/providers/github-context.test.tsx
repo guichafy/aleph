@@ -37,46 +37,9 @@ describe("GitHubProvider", () => {
 		});
 	});
 
-	it("loads token status on mount", async () => {
-		githubGetTokenStatus.mockResolvedValue({
-			hasToken: true,
-			login: "guichafy",
-		});
-		const { result } = renderHook(() => useGitHub(), { wrapper });
-
-		await waitFor(() => {
-			expect(result.current.tokenStatus.hasToken).toBe(true);
-		});
-		expect(result.current.tokenStatus.login).toBe("guichafy");
-	});
-
-	it("falls back to hasToken=false when RPC rejects", async () => {
-		githubGetTokenStatus.mockRejectedValue(new Error("offline"));
-		const { result } = renderHook(() => useGitHub(), { wrapper });
-
-		await waitFor(() => {
-			expect(githubGetTokenStatus).toHaveBeenCalled();
-		});
-		expect(result.current.tokenStatus).toEqual({ hasToken: false });
-	});
-
-	it("refreshTokenStatus re-queries the backend", async () => {
-		githubGetTokenStatus.mockResolvedValue({ hasToken: false });
-		const { result } = renderHook(() => useGitHub(), { wrapper });
-
-		await waitFor(() => {
-			expect(result.current.tokenStatus.hasToken).toBe(false);
-		});
-
-		githubGetTokenStatus.mockResolvedValue({
-			hasToken: true,
-			login: "user2",
-		});
-		await act(async () => {
-			await result.current.refreshTokenStatus();
-		});
-
-		expect(result.current.tokenStatus.login).toBe("user2");
+	it("does not read the Keychain or contact GitHub when the palette mounts", () => {
+		renderHook(() => useGitHub(), { wrapper });
+		expect(githubGetTokenStatus).not.toHaveBeenCalled();
 	});
 
 	it("setSubType switches to a custom filter", () => {

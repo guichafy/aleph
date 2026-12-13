@@ -11,6 +11,7 @@ import type {
 } from "@/shared/agent-protocol";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
+import type { GitHubRequests } from "@/shared/github-rpc";
 import type { PaletteRequests } from "@/shared/palette-rpc";
 import type { SessionSkill, SkillSummary } from "@/shared/skills";
 import { AgentEventBuffer } from "./lib/agent-event-buffer";
@@ -209,7 +210,7 @@ export interface StoredMessage {
 	model?: string;
 }
 
-type SharedRequests = ExtensionRequests & PaletteRequests;
+type SharedRequests = ExtensionRequests & PaletteRequests & GitHubRequests;
 
 interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
@@ -343,6 +344,7 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 		requests: {};
 		messages: {
 			openPreferences: { section?: SettingsSection };
+			githubConnectionChanged: { generation: number };
 			claudeOpenSession: { sessionId: string };
 			agentEvent: { sessionId: string; event: AgentEvent };
 		};
@@ -379,6 +381,7 @@ const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 	handlers: {
 		messages: {
 			openPreferences: () => {},
+			githubConnectionChanged: () => {},
 			claudeOpenSession: (args) => {
 				console.log(`[chat:rpc] openSession: sessionId=${args.sessionId}`);
 				if (openSessionHandler) {

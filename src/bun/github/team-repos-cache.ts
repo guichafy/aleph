@@ -46,11 +46,21 @@ export async function fetchAllTeamRepos(
 	)}/teams/${encodeURIComponent(team)}/repos?per_page=100`;
 	const all: TeamRepo[] = [];
 	while (url) {
-		const res = await fetchWithProxy(url, { headers });
+		if (new URL(url).origin !== "https://api.github.com")
+			throw new Error("Página inválida do GitHub.");
+		const res = await fetchWithProxy(url, {
+			headers,
+			redirect: "error",
+			signal: AbortSignal.timeout(12000),
+		}).catch(() => {
+			throw new Error("Falha de rede ao consultar o GitHub.");
+		});
 		if (!res.ok) {
-			throw new Error(`GitHub ${res.status}: ${res.statusText}`);
+			throw new Error(`O GitHub respondeu com erro ${res.status}.`);
 		}
-		const data = (await res.json()) as GithubTeamRepo[];
+		const data = (await res.json().catch(() => {
+			throw new Error("Resposta inválida do GitHub.");
+		})) as GithubTeamRepo[];
 		for (const r of data) {
 			all.push({
 				id: r.id,

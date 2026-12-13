@@ -42,6 +42,16 @@ vi.mock("./settings", () => ({
 	loadSettings: loadSettingsMock,
 	saveSettings: saveSettingsMock,
 }));
+vi.mock("./github/connection", () => ({
+	tokenChanged: vi.fn(),
+	onConnectionChange: vi.fn(),
+	getConnection: vi.fn(async () => ({
+		generation: 1,
+		mode: "public",
+		token: null,
+	})),
+	verifyConnection: vi.fn(),
+}));
 vi.mock("./github-token", () => ({
 	getStatus: getGithubTokenStatusMock,
 	setToken: setGithubTokenMock,
@@ -157,6 +167,13 @@ describe("rpc.requestHandlers", () => {
 			"saveManualProxy",
 			"clearManualProxy",
 			"testProxyConnection",
+			"githubConnection",
+			"githubRepositories",
+			"githubChoices",
+			"githubPreview",
+			"githubProject",
+			"githubConfirmProject",
+			"githubCloneState",
 			"githubGetTokenStatus",
 			"githubSetToken",
 			"githubDeleteToken",

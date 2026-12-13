@@ -41,6 +41,12 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |
 
+### GitHub repositories
+
+Open **GitHub** and select **Conectar** to use the active GitHub CLI account on github.com. A token saved in Settings remains available. Public search and cloning also work without signing in. Filter by organization, Stars, a GitHub list, or local projects. Use ↑ and ↓ to preview the repository and its README.
+
+Press Enter to choose a parent folder, then confirm the destination. Cloning requires Git. Use **Já tenho um clone** to link an existing checkout by its origin. Enter opens a linked folder in Visual Studio Code for macOS, including offline. Use ⌘K for the browser, Finder, copy and unlink actions. Unlinking keeps the files. Disconnecting in Aleph leaves the CLI signed in and keeps local links.
+
 ## Agent Skills and extensions
 
 Claude and Codex use a compact AI Elements composer with one **Configure** button: a resource summary opens the shared Skills, Plugins and MCP configuration modal. Choose resources before the first message or change an existing conversation between turns, preserving its history and workspace. Apply and Cancel control the conversation draft; saving defaults is a separate action for each agent. Explicit empty selections disable managed resources. Frozen revisions remain available after removing an installation; older sessions keep legacy behavior until explicitly configured.

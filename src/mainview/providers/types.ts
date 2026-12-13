@@ -17,7 +17,12 @@ export interface SearchResult {
 	icon?: ReactNode;
 	badge?: string;
 	onSelect: ResultAction["run"];
-	primaryLabel?: "Abrir" | "Copiar valor" | "Retomar";
+	primaryLabel?:
+		| "Abrir"
+		| "Copiar valor"
+		| "Retomar"
+		| "Clonar…"
+		| "Abrir no VS Code";
 	actions?: ResultAction[];
 	copyTitle?: boolean;
 	usageId?: string;

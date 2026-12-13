@@ -1,34 +1,74 @@
 import { fetchWithProxy } from "./net/proxy";
 
-const SERVICE = "com.ptolomeu.app.github.pat";
-const ACCOUNT = process.env.USER ?? "ptolomeu";
-
-let cachedToken: string | null | undefined;
-
-async function readStdout(
-	stream: ReadableStream<Uint8Array> | null,
-): Promise<string> {
-	if (!stream) return "";
-	return new Response(stream).text();
-}
+// Same generic password service and account as the legacy security CLI entries.
+// The native API keeps the PAT out of process arguments. The active connection
+// owns the only cache so reopening always reads the current Keychain value.
+const key = {
+	service: "com.ptolomeu.app.github.pat",
+	name: process.env.USER ?? "ptolomeu",
+};
+const unavailable = "GitHub indisponível. Tente novamente.";
 
 export async function getToken(): Promise<string | null> {
-	if (cachedToken !== undefined) return cachedToken;
-	const proc = Bun.spawn(
-		["security", "find-generic-password", "-a", ACCOUNT, "-s", SERVICE, "-w"],
-		{ stdout: "pipe", stderr: "pipe" },
-	);
-	const [stdout, code] = await Promise.all([
-		readStdout(proc.stdout),
-		proc.exited,
-	]);
-	if (code !== 0) {
-		cachedToken = null;
-		return null;
+	try {
+		return (await Bun.secrets.get(key))?.trim() || null;
+	} catch {
+		throw new Error("Não foi possível ler o token do Chaves.");
 	}
-	const token = stdout.trim();
-	cachedToken = token || null;
-	return cachedToken;
+}
+
+export type Identity = { id: number; login: string; token: string };
+export type Check = { identity?: Identity; notice?: string };
+
+export async function identify(token: string): Promise<Check> {
+	if (typeof token !== "string" || !/^[a-zA-Z0-9_-]{1,4096}$/.test(token))
+		return { notice: "Token inválido." };
+	try {
+		const response = await fetchWithProxy("https://api.github.com/user", {
+			headers: {
+				Authorization: `Bearer ${token}`,
+				Accept: "application/vnd.github+json",
+				"User-Agent": "Aleph",
+			},
+			redirect: "error",
+			signal: AbortSignal.timeout(6000),
+		});
+		if (response.status === 401)
+			return {
+				notice: "Credencial inválida ou expirada. Autentique-se novamente.",
+			};
+		if (
+			response.status === 429 ||
+			(response.status === 403 &&
+				(response.headers.get("x-ratelimit-remaining") === "0" ||
+					response.headers.has("retry-after")))
+		)
+			return {
+				notice: "Limite de requisições do GitHub atingido. Tente mais tarde.",
+			};
+		if (response.status === 403)
+			return {
+				notice: "Sem permissão. Confira o acesso da conta e da organização.",
+			};
+		if (!response.ok) return { notice: unavailable };
+		const { id, login } = (await response.json()) as {
+			id: number;
+			login: string;
+		};
+		if (
+			!Number.isSafeInteger(id) ||
+			id <= 0 ||
+			typeof login !== "string" ||
+			!/^[a-zA-Z0-9_-]{1,100}$/.test(login)
+		)
+			return { notice: unavailable };
+		return { identity: { id, login, token } };
+	} catch {
+		return {
+			notice:
+				"Não foi possível verificar a conta do GitHub. Confira a rede e o proxy.",
+		};
+	}
 }
 
 export interface SetTokenResult {
@@ -37,65 +77,38 @@ export interface SetTokenResult {
 	error?: string;
 }
 
-async function validateTokenViaApi(token: string): Promise<SetTokenResult> {
+export async function setToken(
+	token: string,
+	onSaved?: (identity: Identity) => Promise<void>,
+): Promise<SetTokenResult> {
+	const trimmed = typeof token === "string" ? token.trim() : "";
+	if (!trimmed) return { ok: false, error: "Token vazio" };
+	const { identity, notice } = await identify(trimmed);
+	if (!identity) return { ok: false, error: notice };
 	try {
-		const res = await fetchWithProxy("https://api.github.com/user", {
-			headers: {
-				Authorization: `Bearer ${token}`,
-				Accept: "application/vnd.github+json",
-				"User-Agent": "Aleph",
-			},
-		});
-		if (res.status === 401) {
-			return { ok: false, error: "Token inválido (401)" };
-		}
-		if (!res.ok) {
-			return { ok: false, error: `GitHub respondeu ${res.status}` };
-		}
-		const data = (await res.json()) as { login?: string };
-		return { ok: true, login: data.login };
-	} catch (err) {
+		await Bun.secrets.set({ ...key, value: trimmed });
+	} catch {
+		return { ok: false, error: "Não foi possível salvar o token no Chaves." };
+	}
+	// Only this backend callback receives the credential and the verified ID.
+	try {
+		await onSaved?.(identity);
+	} catch {
 		return {
 			ok: false,
-			error: err instanceof Error ? err.message : "Erro de rede",
+			error:
+				"Token salvo no Chaves. Não foi possível conectar a conta no Aleph.",
 		};
 	}
-}
-
-export async function setToken(token: string): Promise<SetTokenResult> {
-	const trimmed = token.trim();
-	if (!trimmed) return { ok: false, error: "Token vazio" };
-	const validation = await validateTokenViaApi(trimmed);
-	if (!validation.ok) return validation;
-	const proc = Bun.spawn(
-		[
-			"security",
-			"add-generic-password",
-			"-U",
-			"-a",
-			ACCOUNT,
-			"-s",
-			SERVICE,
-			"-w",
-			trimmed,
-		],
-		{ stdout: "pipe", stderr: "pipe" },
-	);
-	const code = await proc.exited;
-	if (code !== 0) {
-		return { ok: false, error: "Falha ao gravar no keychain" };
-	}
-	cachedToken = trimmed;
-	return validation;
+	return { ok: true, login: identity.login };
 }
 
 export async function deleteToken(): Promise<void> {
-	const proc = Bun.spawn(
-		["security", "delete-generic-password", "-a", ACCOUNT, "-s", SERVICE],
-		{ stdout: "pipe", stderr: "pipe" },
-	);
-	await proc.exited;
-	cachedToken = null;
+	try {
+		await Bun.secrets.delete(key);
+	} catch {
+		throw new Error("Não foi possível remover o token do Chaves.");
+	}
 }
 
 export interface TokenStatus {
@@ -106,14 +119,8 @@ export interface TokenStatus {
 
 export async function getStatus(): Promise<TokenStatus> {
 	const token = await getToken();
-	if (!token) return { hasToken: false, account: ACCOUNT };
-	const validation = await validateTokenViaApi(token);
-	if (!validation.ok) {
-		return { hasToken: true, account: ACCOUNT };
-	}
-	return { hasToken: true, account: ACCOUNT, login: validation.login };
-}
-
-export function _resetCache() {
-	cachedToken = undefined;
+	const status = { hasToken: !!token, account: key.name };
+	if (!token) return status;
+	const { identity } = await identify(token);
+	return identity ? { ...status, login: identity.login } : status;
 }

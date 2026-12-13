@@ -8,15 +8,12 @@ import {
 	useState,
 } from "react";
 import { useSettings } from "../settings/settings-context";
-import type { CustomFilter, GitHubSubType, TokenStatus } from "./github/types";
-import { rpc } from "./rpc";
+import type { CustomFilter, GitHubSubType } from "./github/types";
 
 interface GitHubContextValue {
 	activeSubType: GitHubSubType;
 	setSubType: (s: GitHubSubType) => void;
 	customFilters: CustomFilter[];
-	tokenStatus: TokenStatus;
-	refreshTokenStatus: () => Promise<void>;
 	lastSearchCached: boolean | null;
 	setLastSearchCached: (cached: boolean | null) => void;
 }
@@ -33,25 +30,9 @@ export function GitHubProvider({ children }: { children: ReactNode }) {
 	);
 	const [activeSubType, setActiveSubType] =
 		useState<GitHubSubType>(DEFAULT_SUBTYPE);
-	const [tokenStatus, setTokenStatus] = useState<TokenStatus>({
-		hasToken: false,
-	});
 	const [lastSearchCached, setLastSearchCached] = useState<boolean | null>(
 		null,
 	);
-
-	const refreshTokenStatus = useCallback(async () => {
-		try {
-			const status = await rpc.request.githubGetTokenStatus();
-			setTokenStatus(status);
-		} catch {
-			setTokenStatus({ hasToken: false });
-		}
-	}, []);
-
-	useEffect(() => {
-		refreshTokenStatus();
-	}, [refreshTokenStatus]);
 
 	// Se o filtro ativo foi deletado, volta ao default
 	useEffect(() => {
@@ -72,8 +53,6 @@ export function GitHubProvider({ children }: { children: ReactNode }) {
 				activeSubType,
 				setSubType,
 				customFilters,
-				tokenStatus,
-				refreshTokenStatus,
 				lastSearchCached,
 				setLastSearchCached,
 			}}

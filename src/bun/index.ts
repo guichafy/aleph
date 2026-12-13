@@ -1,4 +1,4 @@
-import { dlopen, FFIType, JSCallback } from "bun:ffi";
+import { CString, dlopen, FFIType, JSCallback, type Pointer } from "bun:ffi";
 import { join } from "node:path";
 import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/main";
 import { initAnalytics, shutdownAnalytics, trackEvent } from "./analytics";
@@ -6,6 +6,8 @@ import {
 	listSessions as claudeListSessions,
 	shutdownSessions,
 } from "./claude/session-manager";
+import { onConnectionChange } from "./github/connection";
+import { setProjectPicker, shutdownProjects } from "./github/service";
 import { ensureMcpCutover } from "./mcp/cutover";
 import { mcpOAuthService } from "./mcp/oauth";
 import { initProxy } from "./net/proxy";
@@ -36,6 +38,11 @@ await ensureMcpCutover().catch(() =>
 // The dylib is copied to Resources/app/native/ via electrobun.config.ts
 const dylibPath = join(import.meta.dir, "..", "native", "liboverlay.dylib");
 const overlaySymbols = {
+	chooseProjectDirectory: {
+		args: [FFIType.ptr, FFIType.ptr, FFIType.ptr],
+		returns: FFIType.void,
+	},
+	freeProjectDirectory: { args: [FFIType.ptr], returns: FFIType.void },
 	configureWindowMaterial: {
 		args: [FFIType.ptr, FFIType.i32],
 		returns: FFIType.void,
@@ -207,6 +214,41 @@ const mainWindow = new BrowserWindow({
 
 overlayLib.symbols.configureWindowMaterial(mainWindow.ptr, 1);
 setMainWindow(mainWindow);
+// A background clone can discover a new account even while the palette is open.
+onConnectionChange((generation) => {
+	try {
+		void Promise.resolve(
+			mainRpc.send.githubConnectionChanged({ generation }),
+		).catch(() => {});
+	} catch {
+		// A suspended webview checks the current account again on windowShown.
+	}
+});
+let resolveDirectory: ((path: string | null) => void) | undefined;
+const directoryCallback = new JSCallback(
+	(path: Pointer | null) => {
+		const resolve = resolveDirectory;
+		resolveDirectory = undefined;
+		try {
+			resolve?.(path ? new CString(path).toString() : null);
+		} finally {
+			if (path) overlayLib.symbols.freeProjectDirectory(path);
+		}
+	},
+	{ args: [FFIType.ptr], returns: FFIType.void, threadsafe: true },
+);
+setProjectPicker(async (start) => {
+	if (resolveDirectory)
+		throw new Error("Já existe um seletor de pastas aberto.");
+	return new Promise((resolve) => {
+		resolveDirectory = resolve;
+		overlayLib.symbols.chooseProjectDirectory(
+			mainWindow.ptr,
+			Buffer.from(`${start}\0`),
+			directoryCallback.ptr,
+		);
+	});
+});
 setMainWindowVisibilityChecker(
 	() => overlayLib.symbols.isMainWindowVisible() !== 0,
 );
@@ -282,6 +324,7 @@ tray.on("tray-clicked", (event: any) => {
 		trackEvent("app_quit");
 		Promise.allSettled([
 			shutdownAnalytics(),
+			shutdownProjects(),
 			shutdownSessions().finally(() => mcpOAuthService.dispose()),
 		]).finally(() => {
 			tray.remove();
@@ -345,6 +388,7 @@ overlayLib.symbols.setWindowShowCallback(windowShowCallback.ptr);
 
 process.on("exit", () => {
 	try {
+		void shutdownProjects();
 		overlayLib.symbols.unregisterHotkey();
 	} catch {
 		// Native cleanup is best-effort during process teardown.
