@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aleph · Configurações interativas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="window">
+  <aside>
+    <div class="lights"><button title="Voltar à paleta" data-do="palette"></button><button title="Recolher barra lateral" data-do="menu"></button><button title="Alternar tamanho" data-do="zoom"></button></div>
+    <div id="brand"></div>
+    <div id="searchbox"></div>
+    <nav aria-label="Configurações"></nav>
+    <div id="tools"></div>
+  </aside>
+  <button id="shade" aria-label="Fechar menu" data-do="menu"></button>
+  <main>
+    <header></header>
+    <article tabindex="-1"></article>
+  </main>
+</div>
+<dialog aria-labelledby="modalTitle"></dialog>
+<div role="status" id="toast"></div>
+<script src="icons.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>
