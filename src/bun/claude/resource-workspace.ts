@@ -87,7 +87,7 @@ export async function expectedResourceWorkspace(
 			Buffer.from(
 				JSON.stringify(
 					{
-						name: "ptolemy",
+						name: "aleph",
 						version: "1.0.0",
 						description: "Skills selecionadas para esta conversa",
 					},
@@ -96,7 +96,7 @@ export async function expectedResourceWorkspace(
 				),
 			),
 		);
-		roots.set(".ptolemy/claude-harness", harness);
+		roots.set(".aleph/claude-harness", harness);
 	}
 	for (const pkg of packages) {
 		const selection = selections.find(
@@ -105,7 +105,7 @@ export async function expectedResourceWorkspace(
 		if (!selection?.componentIds.length) continue;
 		const components = effectiveComponents(pkg, selection.componentIds, agent);
 		const name = extensionNamespace(pkg.id);
-		const root = `.ptolemy/extensions/${name}-${pkg.revision}`;
+		const root = `.aleph/extensions/${name}-${pkg.revision}`;
 		const files = new Map(
 			pkg.files.map((f) => [
 				f.path,
@@ -126,7 +126,7 @@ export async function expectedResourceWorkspace(
 					.replace(/\$\{(?:CLAUDE_)?PLUGIN_(ROOT|DATA)\}/g, (_token, kind) =>
 						join(
 							cwd,
-							kind === "ROOT" ? root : `.ptolemy/extensions/${name}-data`,
+							kind === "ROOT" ? root : `.aleph/extensions/${name}-data`,
 						),
 					),
 			);
@@ -184,7 +184,7 @@ export async function expectedResourceWorkspace(
 					}),
 				),
 			);
-			roots.set(`.ptolemy/extensions/${name}-claude`, plugin);
+			roots.set(`.aleph/extensions/${name}-claude`, plugin);
 		}
 	}
 	for (const name of [
@@ -192,7 +192,7 @@ export async function expectedResourceWorkspace(
 			? "claude-managed-skills.json"
 			: "codex-managed-skills.json",
 	]) {
-		const rel = `.ptolemy/${name}`;
+		const rel = `.aleph/${name}`;
 		const file = await safe(cwd, rel);
 		const bytes = await readFile(file).catch((e) => {
 			if (e.code === "ENOENT") return null;

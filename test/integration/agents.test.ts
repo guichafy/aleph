@@ -364,7 +364,7 @@ function scenario(agent: ExtensionAgent, other: ExtensionAgent) {
 				expectCleanTurn(turn, OK_REASON[agent]);
 				const skillRoot =
 					agent === "claude"
-						? ".ptolemy/claude-harness/skills"
+						? ".aleph/claude-harness/skills"
 						: ".agents/skills";
 				expect(
 					await readFile(

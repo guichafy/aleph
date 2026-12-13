@@ -90,7 +90,7 @@ export async function prepareSessionMcp(
 }
 /** Codex tables merge inherited fields; use a separate stable namespace per logical server. */
 export function mcpRuntimeName(id: string, name: string): string {
-	return `ptolemy_${createHash("sha256").update(id).digest("hex").slice(0, 16)}_${
+	return `aleph_${createHash("sha256").update(id).digest("hex").slice(0, 16)}_${
 		name
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, "_")

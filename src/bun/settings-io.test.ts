@@ -62,14 +62,68 @@ describe("settings I/O", () => {
 		await rm(fakeHome.path, { recursive: true, force: true });
 	});
 
-	it("keeps legacy settings accessible and gives current settings priority", async () => {
-		const { getSettingsPath } = await import("./settings");
-		const legacy = settingsPath().replace("com.aleph.app", "com.ptolomeu.app");
-		for (const path of [legacy, settingsPath()]) {
-			await mkdir(join(path, ".."), { recursive: true });
-			await writeFile(path, "{}");
-			expect(getSettingsPath()).toBe(path);
-		}
+	async function writeLegacySettings(content?: string): Promise<string> {
+		const { loadSettings, getLegacySettingsPath } = await import("./settings");
+		const legacy = getLegacySettingsPath();
+		const defaults = await loadSettings();
+		await rm(settingsPath());
+		await mkdir(join(legacy, ".."), { recursive: true });
+		const migrated = {
+			...defaults,
+			plugins: { enabledOrder: ["github", "general"] },
+		};
+		await writeFile(legacy, content ?? JSON.stringify(migrated));
+		return legacy;
+	}
+
+	it("always reads and writes settings in the Aleph location", async () => {
+		const { getSettingsPath, getLegacySettingsPath } = await import(
+			"./settings"
+		);
+		expect(getSettingsPath()).toBe(settingsPath());
+		expect(getLegacySettingsPath()).toBe(
+			settingsPath().replace("com.aleph.app", "com.ptolomeu.app"),
+		);
+	});
+
+	it("migrates legacy settings once and leaves the legacy file untouched", async () => {
+		const legacy = await writeLegacySettings();
+		const before = await readFile(legacy, "utf8");
+		const { loadSettings, saveSettings } = await import("./settings");
+
+		const loaded = await loadSettings();
+		expect(loaded.plugins.enabledOrder).toEqual(["github", "general"]);
+		expect(
+			JSON.parse(await readFile(settingsPath(), "utf8")).plugins.enabledOrder,
+		).toEqual(["github", "general"]);
+
+		await saveSettings({ ...loaded, plugins: { enabledOrder: ["general"] } });
+		expect(
+			JSON.parse(await readFile(settingsPath(), "utf8")).plugins.enabledOrder,
+		).toEqual(["general"]);
+		expect(await readFile(legacy, "utf8")).toBe(before);
+	});
+
+	it("gives current settings priority over legacy settings", async () => {
+		await writeLegacySettings();
+		const { loadSettings, saveSettings } = await import("./settings");
+		const loaded = await loadSettings();
+		await saveSettings({ ...loaded, plugins: { enabledOrder: ["claude"] } });
+
+		expect((await loadSettings()).plugins.enabledOrder).toEqual(["claude"]);
+	});
+
+	it("falls back to defaults when legacy settings are corrupt", async () => {
+		const legacy = await writeLegacySettings("{ not json");
+		const { loadSettings } = await import("./settings");
+
+		const loaded = await loadSettings();
+		expect(loaded.plugins.enabledOrder).toEqual([
+			"general",
+			"github",
+			"claude",
+		]);
+		expect(await readFile(legacy, "utf8")).toBe("{ not json");
 	});
 
 	it("creates a defaults file when settings.json does not exist", async () => {

@@ -59,7 +59,7 @@ describe("conversation Skills", () => {
 			await snapshotSkills(snapshots, "second", [bundle("debug")]);
 			const skillsDir = join(
 				cwd,
-				agent === "claude" ? ".ptolemy/claude-harness" : ".agents",
+				agent === "claude" ? ".aleph/claude-harness" : ".agents",
 				"skills",
 			);
 			const personal = join(
@@ -129,9 +129,7 @@ describe("conversation Skills", () => {
 			await mkdir(cwd);
 			await activateSkills(root, "native-session", cwd, agent);
 			const target =
-				agent === "claude"
-					? ".ptolemy/claude-harness/skills"
-					: ".agents/skills";
+				agent === "claude" ? ".aleph/claude-harness/skills" : ".agents/skills";
 			expect(
 				await readFile(join(cwd, target, "review/SKILL.md"), "utf8"),
 			).toContain("name: review");
@@ -147,7 +145,7 @@ describe("conversation Skills", () => {
 		).toString("base64");
 		await snapshotSkills(root, "first", [skill]);
 		await activateSkills(root, "first", cwd, "claude");
-		const plugin = join(cwd, ".ptolemy/claude-harness");
+		const plugin = join(cwd, ".aleph/claude-harness");
 		await mkdir(join(plugin, "hooks"));
 		await writeFile(
 			join(plugin, "hooks/hooks.json"),

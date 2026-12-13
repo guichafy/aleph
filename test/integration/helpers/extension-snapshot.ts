@@ -229,7 +229,7 @@ try {
 		const meta = (await sm.listSessions()).find((s) => s.id === id)!;
 		const asset = join(
 			meta.projectPath,
-			".ptolemy",
+			".aleph",
 			"extensions",
 			`${extensionNamespace(pkg.id)}-${pkg.revision}`,
 			"assets/value.txt",
@@ -290,7 +290,7 @@ try {
 	await sm.shutdownSessions();
 	for (const { id, agent, cwd } of sessions) {
 		// Discard the writable mirror to require reconstruction from the archived revision.
-		await rm(join(cwd, ".ptolemy/extensions"), {
+		await rm(join(cwd, ".aleph/extensions"), {
 			recursive: true,
 			force: true,
 		});

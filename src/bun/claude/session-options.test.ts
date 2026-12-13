@@ -14,7 +14,7 @@ describe("buildQueryOptions", () => {
 	test("loads Skills through a local plugin without enabling filesystem settings or bypassing the tool gate", () => {
 		const opts = buildQueryOptions(baseArgs);
 		expect(opts.plugins).toEqual([
-			{ type: "local", path: "/tmp/proj/.ptolemy/claude-harness" },
+			{ type: "local", path: "/tmp/proj/.aleph/claude-harness" },
 		]);
 		expect(opts.settingSources).toBeUndefined();
 		expect(opts.canUseTool).toBe(baseArgs.canUseTool);

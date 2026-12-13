@@ -19,7 +19,7 @@ import { writeJsonAtomic } from "../atomic-json";
 import { validateBundle } from "./validation";
 
 export function claudeSkillsPlugin(cwd: string): string {
-	return join(cwd, ".ptolemy", "claude-harness");
+	return join(cwd, ".aleph", "claude-harness");
 }
 
 function snapshotPath(root: string, sessionId: string): string {
@@ -126,7 +126,7 @@ async function activateClaude(
 	cwd: string,
 	bundles: SkillBundle[],
 ): Promise<void> {
-	const managedRoot = join(cwd, ".ptolemy");
+	const managedRoot = join(cwd, ".aleph");
 	const plugin = claudeSkillsPlugin(cwd);
 	const ownership = join(managedRoot, "claude-managed-skills.json");
 	await checkPath(cwd, plugin);
@@ -140,7 +140,7 @@ async function activateClaude(
 	try {
 		await writeBundles(join(stage, "new", "skills"), bundles);
 		await writeJsonAtomic(join(stage, "new", ".claude-plugin", "plugin.json"), {
-			name: "ptolemy",
+			name: "aleph",
 			version: "1.0.0",
 			description: "Skills selecionadas para esta conversa",
 		});
@@ -174,7 +174,7 @@ export async function activateSkills(
 ): Promise<void> {
 	const bundles = await readSkillSnapshot(root, sessionId);
 	if (agent === "claude") return activateClaude(cwd, bundles);
-	const managedRoot = join(cwd, ".ptolemy");
+	const managedRoot = join(cwd, ".aleph");
 	const targetRoot = join(cwd, ".agents");
 	const target = join(targetRoot, "skills");
 	const manifestPath = join(managedRoot, `${agent}-managed-skills.json`);
