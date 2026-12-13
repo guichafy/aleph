@@ -26,7 +26,7 @@ let cli: string;
 const id = "bbbd6c99-77fd-494e-8386-c8b37281260d";
 beforeEach(() => {
 	home = realpathSync(mkdtempSync(join(tmpdir(), "aleph-devin-")));
-	cwd = join(home, ".ptolomeu", "projects", "demo-00babc");
+	cwd = join(home, ".aleph", "projects", "demo-00babc");
 	cli = join(home, "devin");
 	mkdirSync(cwd, { recursive: true });
 	vi.stubEnv("HOME", home);
@@ -52,7 +52,7 @@ it("rejects traversal, arbitrary roots", async () => {
 });
 it("rejects a symlinked private profile", async () => {
 	fake("exit 0");
-	symlinkSync(home, join(home, ".ptolomeu", "devin"));
+	symlinkSync(home, join(home, ".aleph", "devin"));
 	await expect(devinCommand(id, cwd)).rejects.toThrow();
 });
 

@@ -15,7 +15,7 @@ export -n APPLE_P12_BASE64 APPLE_P12_PASSWORD APPLE_TEAM_ID
 app="${RUNNER_TEMP:?}/input/Aleph.app"
 info="$app/Contents/Info.plist"
 [[ -z "$(find "$app" -type l -print -quit)" ]] || fail "Unexpected symlink in bundle"
-[[ "$(plutil -extract CFBundleIdentifier raw "$info")" == com.ptolomeu.app ]] || fail "Unexpected bundle ID"
+[[ "$(plutil -extract CFBundleIdentifier raw "$info")" == com.aleph.app ]] || fail "Unexpected bundle ID"
 [[ "$(plutil -extract CFBundleExecutable raw "$info")" == launcher ]] || fail "Unexpected launcher"
 [[ "$(plutil -extract CFBundleVersion raw "$info")" == "$ALEPH_RELEASE_VERSION" ]] || fail "App version does not match plan"
 

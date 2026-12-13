@@ -46,7 +46,7 @@ function settingsPath(): string {
 		fakeHome.path,
 		"Library",
 		"Application Support",
-		"com.ptolomeu.app",
+		"com.aleph.app",
 		"settings.json",
 	);
 }
@@ -60,6 +60,16 @@ describe("settings I/O", () => {
 
 	afterEach(async () => {
 		await rm(fakeHome.path, { recursive: true, force: true });
+	});
+
+	it("keeps legacy settings accessible and gives current settings priority", async () => {
+		const { getSettingsPath } = await import("./settings");
+		const legacy = settingsPath().replace("com.aleph.app", "com.ptolomeu.app");
+		for (const path of [legacy, settingsPath()]) {
+			await mkdir(join(path, ".."), { recursive: true });
+			await writeFile(path, "{}");
+			expect(getSettingsPath()).toBe(path);
+		}
 	});
 
 	it("creates a defaults file when settings.json does not exist", async () => {

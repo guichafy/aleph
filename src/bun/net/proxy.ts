@@ -14,10 +14,10 @@
  * resolvido via `scutil`, e expõe um wrapper `fetchWithProxy`.
  */
 
-import { getPassword } from "../keychain";
+import { getPassword, PROXY_KEYCHAIN_SERVICE } from "../keychain";
 import type { ManualProxySettings, ProxyMode } from "../settings";
 
-export const PROXY_KEYCHAIN_SERVICE = "com.ptolomeu.app.proxy";
+export { PROXY_KEYCHAIN_SERVICE };
 
 export function manualAccountId(m: ManualProxySettings): string {
 	return `${m.protocol}://${m.host}:${m.port}`;

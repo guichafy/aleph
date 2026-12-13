@@ -87,7 +87,7 @@ try {
 		);
 		await sm.deleteSession(initial);
 		const active = await sm.createSession("Hello", options);
-		const indexPath = join(root, ".ptolomeu", "sessions", "index.json");
+		const indexPath = join(root, ".aleph", "sessions", "index.json");
 		async function oldBuiltinUniverse() {
 			if (agent !== "claude") return;
 			const index = JSON.parse(await readFile(indexPath, "utf8"));

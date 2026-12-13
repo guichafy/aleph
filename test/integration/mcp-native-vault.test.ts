@@ -28,3 +28,28 @@ test.skipIf(!enabled)(
 		}
 	},
 );
+
+test.skipIf(!enabled)(
+	"renames legacy Keychain items without replacing newer credentials",
+	async () => {
+		const { migrateCredential } = await import(
+			"../../src/bun/native/credential-migration"
+		);
+		const name = `smoke:${crypto.randomUUID()}`;
+		const old = { service: "com.ptolomeu.app.github.pat", name };
+		const current = { service: "com.aleph.app.github.pat", name };
+		try {
+			await Bun.secrets.set({ ...old, value: "first" });
+			await migrateCredential("github.pat", name, name, false);
+			expect(await Bun.secrets.get(current)).toBe("first");
+			expect(await Bun.secrets.get(old)).toBeNull();
+			await Bun.secrets.set({ ...old, value: "stale" });
+			await migrateCredential("github.pat", name, name, false);
+			expect(await Bun.secrets.get(current)).toBe("first");
+			await migrateCredential("github.pat", name, name, true);
+			expect(await Bun.secrets.get(old)).toBeNull();
+		} finally {
+			await Promise.all([Bun.secrets.delete(old), Bun.secrets.delete(current)]);
+		}
+	},
+);

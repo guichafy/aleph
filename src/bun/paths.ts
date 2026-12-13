@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -14,7 +15,15 @@ export function alephHome(): string {
 	return process.env.ALEPH_HOME || process.env.PTOLEMY_HOME || homedir();
 }
 
-/** `~/.ptolomeu` (legacy spelling kept on purpose, see AGENTS.md). */
+// Keep existing absolute workspace paths stable for cold resumes.
+export function dataDirectoryName() {
+	const home = alephHome();
+	return !existsSync(join(home, ".aleph")) &&
+		existsSync(join(home, ".ptolomeu"))
+		? ".ptolomeu"
+		: ".aleph";
+}
+
 export function alephDataDir(): string {
-	return join(alephHome(), ".ptolomeu");
+	return join(alephHome(), dataDirectoryName());
 }

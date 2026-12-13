@@ -413,7 +413,7 @@ async function readIndexRaw(): Promise<SessionIndex> {
 			return parsed as SessionIndex;
 		}
 		// Legacy (v1 or malformed) — start fresh. Old session folders remain on
-		// disk but are not listed; users can `rm -rf ~/.ptolomeu/sessions`
+		// disk but are not listed; users can `rm -rf ~/.aleph/sessions`
 		// manually if they care about reclaiming the space.
 		await backupCorruptJson(INDEX_PATH);
 		return { version: 2, sessions: [] };

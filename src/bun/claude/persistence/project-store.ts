@@ -2,7 +2,7 @@
  * Per-conversation project storage.
  *
  * Each Claude conversation is isolated inside its own directory under
- * `~/.ptolomeu/projects/<projectId>/`. The directory is the agent's cwd —
+ * `~/.aleph/projects/<projectId>/`. The directory is the agent's cwd —
  * every Write/Edit/Bash call is scoped to it. A single project can host
  * multiple sessions in the future (shared files/memory across sessions),
  * so sessions reference a project by id rather than by path.
@@ -36,7 +36,7 @@ interface ProjectIndex {
 }
 
 export interface ProjectStoreOptions {
-	/** Override the projects root (tests). Defaults to `~/.ptolomeu/projects`. */
+	/** Override the projects root (tests). Defaults to `~/.aleph/projects`. */
 	root?: string;
 }
 

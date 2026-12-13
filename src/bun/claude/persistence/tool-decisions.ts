@@ -4,7 +4,7 @@
  * can later review what was allowed, rejected, or auto-decided.
  *
  * File layout mirrors the rest of chatview persistence:
- *   ~/.ptolomeu/sessions/<sessionId>/tool-decisions.json
+ *   ~/.aleph/sessions/<sessionId>/tool-decisions.json
  * holding a JSON array of `StoredToolDecision` entries sorted by time.
  */
 
@@ -34,7 +34,7 @@ export interface StoredToolDecision {
 }
 
 export interface ToolDecisionStoreOptions {
-	/** Override the sessions root (tests). Defaults to `~/.ptolomeu/sessions`. */
+	/** Override the sessions root (tests). Defaults to `~/.aleph/sessions`. */
 	sessionsRoot?: string;
 }
 

@@ -324,18 +324,45 @@ void quitApp(void) {
 #import <Security/Security.h>
 #include <string.h>
 
-static NSMutableDictionary *mcpSecretQuery(const char *account) {
-    if (!account) return nil;
+// Rename metadata in place, retaining the secret and its access controls.
+// A newer credential wins on collision. Explicit deletion removes both names
+// so a later lookup cannot bring an old credential back.
+int32_t migrateCredential(const char *suffix, const char *account, const char *previous, int32_t deleting) {
+    @autoreleasepool {
+        NSString *kind = [NSString stringWithUTF8String:suffix];
+        NSString *name = [NSString stringWithUTF8String:account];
+        NSString *oldName = [NSString stringWithUTF8String:previous];
+        if (!kind.length || !name.length || !oldName.length) return -2;
+        NSString *service = [@"com.aleph.app." stringByAppendingString:kind];
+        NSDictionary *query = @{
+            (__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+            (__bridge id)kSecAttrService: [@"com.ptolomeu.app." stringByAppendingString:kind],
+            (__bridge id)kSecAttrAccount: oldName
+        };
+        NSDictionary *changes = @{
+            (__bridge id)kSecAttrService: service,
+            (__bridge id)kSecAttrLabel: service,
+            (__bridge id)kSecAttrAccount: name
+        };
+        OSStatus status = deleting ? SecItemDelete((__bridge CFDictionaryRef)query)
+            : SecItemUpdate((__bridge CFDictionaryRef)query, (__bridge CFDictionaryRef)changes);
+        return status == errSecSuccess || status == errSecItemNotFound ||
+            (!deleting && status == errSecDuplicateItem) ? 0 : -2;
+    }
+}
+
+static NSMutableDictionary *mcpSecretQuery(const char *account, BOOL deleting) {
+    if (!account || migrateCredential("mcp", account, account, deleting) != 0) return nil;
     NSString *name = [NSString stringWithUTF8String:account];
     if (!name) return nil;
     return [@{(__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
-              (__bridge id)kSecAttrService: @"com.ptolomeu.app.mcp",
+              (__bridge id)kSecAttrService: @"com.aleph.app.mcp",
               (__bridge id)kSecAttrAccount: name} mutableCopy];
 }
 
 int32_t mcpReadSecret(const char *account, void *output, uint32_t capacity) {
     @autoreleasepool {
-        NSMutableDictionary *query = mcpSecretQuery(account);
+        NSMutableDictionary *query = mcpSecretQuery(account, NO);
         if (!query || !output) return -2;
         query[(__bridge id)kSecReturnData] = @YES;
         query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
@@ -352,7 +379,7 @@ int32_t mcpReadSecret(const char *account, void *output, uint32_t capacity) {
 
 int32_t mcpWriteSecret(const char *account, const void *bytes, uint32_t length) {
     @autoreleasepool {
-        NSMutableDictionary *query = mcpSecretQuery(account);
+        NSMutableDictionary *query = mcpSecretQuery(account, NO);
         if (!query || (!bytes && length > 0) || length > 1024 * 1024) return -2;
         NSData *data = [NSData dataWithBytes:bytes length:length];
         NSDictionary *attributes = @{(__bridge id)kSecValueData: data};
@@ -368,7 +395,7 @@ int32_t mcpWriteSecret(const char *account, const void *bytes, uint32_t length) 
 
 int32_t mcpDeleteSecret(const char *account) {
     @autoreleasepool {
-        NSMutableDictionary *query = mcpSecretQuery(account);
+        NSMutableDictionary *query = mcpSecretQuery(account, YES);
         if (!query) return -2;
         OSStatus status = SecItemDelete((__bridge CFDictionaryRef)query);
         return status == errSecSuccess || status == errSecItemNotFound ? 0 : -2;

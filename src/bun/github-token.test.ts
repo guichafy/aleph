@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as githubToken from "./github-token";
 
+const migrate = vi.hoisted(() => vi.fn());
+vi.mock("./native/credential-migration", () => ({
+	migrateCredential: migrate,
+}));
 const key = {
-	service: "com.ptolomeu.app.github.pat",
-	name: process.env.USER ?? "ptolomeu",
+	service: "com.aleph.app.github.pat",
+	name: process.env.USER ?? "aleph",
 };
 const secrets = { get: vi.fn(), set: vi.fn(), delete: vi.fn() };
 const fetch = vi.fn();
@@ -20,10 +24,17 @@ afterEach(() => {
 });
 
 describe("github-token", () => {
-	it("consulta o serviço e a conta históricos sem guardar uma cópia obsoleta", async () => {
+	it("consulta o serviço do Aleph sem guardar uma cópia obsoleta", async () => {
 		secrets.get.mockResolvedValueOnce("ghp_abcdef").mockResolvedValueOnce(null);
 		expect(await githubToken.getToken()).toBe("ghp_abcdef");
 		expect(await githubToken.getToken()).toBeNull();
+		expect(migrate).toHaveBeenCalledWith(
+			"github.pat",
+			key.name,
+			process.env.USER ?? "ptolomeu",
+			false,
+		);
+
 		expect(secrets.get).toHaveBeenCalledWith(key);
 	});
 	it("valida uma vez, grava no Chaves sem subprocessos e encaminha a identidade apenas ao Bun", async () => {
@@ -105,6 +116,12 @@ describe("github-token", () => {
 		secrets.delete.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
 		await githubToken.deleteToken();
 		await githubToken.deleteToken();
+		expect(migrate).toHaveBeenCalledWith(
+			"github.pat",
+			key.name,
+			process.env.USER ?? "ptolomeu",
+			true,
+		);
 		expect(secrets.delete).toHaveBeenCalledWith(key);
 	});
 	it("informa a existência e o login sem retornar o segredo", async () => {

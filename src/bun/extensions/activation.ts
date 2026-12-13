@@ -18,7 +18,7 @@ import type {
 	ExtensionPackage,
 	ExtensionSelection,
 } from "@/shared/extensions";
-import { alephHome } from "../paths";
+import { alephHome, dataDirectoryName } from "../paths";
 import { withoutToolGrants } from "../skills/workspace";
 import type { ExtensionAgent } from "./agents";
 import { type ComponentCapability, componentCapability } from "./capabilities";
@@ -278,7 +278,7 @@ export async function prepareSessionExtensions(
 					)
 				: join(
 						await canonicalLocation(resolve(alephHome())),
-						".ptolomeu",
+						dataDirectoryName(),
 						"extensions",
 						"execution",
 						sessionId,
