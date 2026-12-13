@@ -1,3 +1,10 @@
+## [0.21.1](https://github.com/guichafy/aleph/compare/v0.21.0...v0.21.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **github:** integrate repository preferences with the new settings panel ([21b2ea4](https://github.com/guichafy/aleph/commit/21b2ea4903a6811d57ea261116e76620404fe4c2))
+
 # [0.21.0](https://github.com/guichafy/aleph/compare/v0.20.0...v0.21.0) (2026-12-13)
 
 

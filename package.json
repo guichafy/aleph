@@ -1,6 +1,6 @@
 {
 	"name": "aleph",
-	"version": "0.21.0",
+	"version": "0.21.1",
 	"description": "Aleph is a lightweight command palette for macOS. Choose your plugins and access your tools with one keyboard shortcut.",
 	"packageManager": "bun@1.4.4",
 	"homepage": "https://guichafy.github.io/aleph/",
