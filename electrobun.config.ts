@@ -7,7 +7,7 @@ export default {
 	app: {
 		name: "Aleph",
 		identifier: "com.ptolomeu.app",
-		version: "0.21.2",
+		version: "0.21.3",
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,

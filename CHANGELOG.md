@@ -1,3 +1,10 @@
+## [0.21.3](https://github.com/guichafy/aleph/compare/v0.21.2...v0.21.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **aleph:** align app copy, guides and macOS downloads ([35b35d2](https://github.com/guichafy/aleph/commit/35b35d2689ce97a28d6371a4f8451331ba947548))
+
 ## [0.21.2](https://github.com/guichafy/aleph/compare/v0.21.1...v0.21.2) (2026-12-13)
 
 
