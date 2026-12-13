@@ -66,7 +66,7 @@ Registry in `registry.ts` (`PLUGIN_REGISTRY`, `PLUGIN_META`); the active plugin 
 
 ### Settings
 
-`src/mainview/settings/` is a dialog with three sections: **Plugins** (per-plugin enable, with per-plugin config nested as sub-items, e.g. GitHub token, Claude auth/model and per-agent Skills, Plugins and MCP libraries/marketplaces), **Rede** (proxy mode + manual proxy with a Keychain-backed password) and **Geral** (analytics consent, etc.). State lives in `SettingsContext` with debounced RPC persistence to `~/Library/Application Support/com.ptolomeu.app/settings.json`. Plugin reordering and custom GitHub filters use `@dnd-kit` drag-drop. Main-process IO lives in `src/bun/settings.ts` + `settings-io.ts`.
+`src/mainview/settings/` shares `SettingsPanel` between the palette tab and the preferences dialog. `settings-pages.tsx` defines pages, deep links and search targets. The sidebar always lists each configurable plugin, including disabled ones. The Plugins page controls palette order and activation. Agent tabs are Preferências, Skills, Extensões, MCP and Sessões. General preferences, shortcuts, network and opt-in Spotlight scopes are independent app pages. The palette theme is a webview preference. `palette-hotkey.ts` records successful Carbon changes in `hotkey.json`. `local-files.ts` checks the selected Documents/Downloads roots for every `arq` query and revalidates the result before opening it. State lives in `SettingsContext` with debounced RPC persistence to `~/Library/Application Support/com.ptolomeu.app/settings.json`. Plugin reordering and custom GitHub filters use `@dnd-kit` drag-drop. Main-process IO lives in `src/bun/settings.ts` + `settings-io.ts`.
 
 ### State management
 
@@ -102,7 +102,7 @@ Skills, Plugins and MCP pages live inside each agent in Settings. `mainview/sett
 
 - `configureWindowMaterial(NSWindow*, int)`: one native glass/vibrancy host, preserving content and resize; live appearance and reduced-transparency fallback in `window-material.m`
 - `makeWindowOverlay(NSWindow*)`: fullscreen overlay with a custom `NSWindowDelegate` that hides instead of closing
-- `registerHotkey(NSWindow*)` / `unregisterHotkey()`: global `⌘+Shift+Space` via Carbon `RegisterEventHotKey`; registration failure is surfaced as a disabled tray menu item
+- `registerHotkey(void*, UInt32)` / `unregisterHotkey()`: configurable global shortcut (default `⌘+Shift+Space`) via Carbon `RegisterEventHotKey`; registration failure is surfaced as a disabled tray menu item
 - `setWindowShowCallback(JSCallback)`: direct callback when the hotkey transitions the window from hidden to visible (bypasses the unreliable delegate chain so the bun side can refresh the Claude session list)
 - `isMainWindowVisible()`: visibility probe used by the show/hide toggle
 - `setTrayLength(uint32 trayId, double)`: sets the menu bar slot width of the Electrobun tray. Electrobun 2 exposes trays by id only, so it finds the status bar button whose `StatusItemTarget` carries that `trayId` and resizes its `NSStatusItem`
@@ -133,7 +133,7 @@ Built on `@anthropic-ai/claude-agent-sdk` using the stable `query()` API. Authen
 - **agentEvent buffer** (`src/chatview/lib/agent-event-buffer.ts`): the streaming loop can start before the chat window's React tree mounts, and early `text-start`/`text-delta` events would be lost without this buffer, so every new subscriber first drains pending events. Change carefully; it has a dedicated suite in `agent-event-buffer.test.ts`.
 - **Permission gate** (`permission-gate.ts`) + **risk classifier** (`risk-classifier.ts`): every `canUseTool` call creates a pending request; the renderer approves/rejects via `agentApproveTool`/`agentRejectTool`. Low-risk tools are auto-whitelisted, there is a per-session whitelist, and decisions are audited via `persistence/tool-decisions.ts`.
 - **Workspace jail** (`workspace-jail.ts`): hard pre-check that rejects Write/Edit/NotebookEdit/Bash invocations whose target path escapes the project workspace, *before* the permission gate sees them. `cwd` alone is not sufficient because the SDK accepts absolute paths.
-- **MCP**: shared v2 registry/gateway in `src/bun/mcp/`, edited inside each agent in **Preferences → Plugins → Claude/Codex → MCP**. The legacy v1 file `~/.ptolomeu/mcp-servers.json` is only read by the cutover in `mcp/registry.ts`/`cutover.ts`. The repo's `.mcp.json` is for agents working on this codebase.
+- **MCP**: shared v2 registry/gateway in `src/bun/mcp/`, edited inside each agent in **Preferences → Claude/Codex → MCP**. The legacy v1 file `~/.ptolomeu/mcp-servers.json` is only read by the cutover in `mcp/registry.ts`/`cutover.ts`. The repo's `.mcp.json` is for agents working on this codebase.
 - **Auth** (`auth.ts`): reports CLI status (`not-installed` / `not-authenticated` / `authenticated`), opens the CLI login flow, and stores Bedrock config (endpoint, profile, region) in `~/.ptolomeu/auth/bedrock.json`.
 
 ### Codex integration (`src/bun/codex/`)
@@ -146,7 +146,7 @@ Built on `@openai/codex-sdk`, which spawns the user's Codex CLI (`codex exec --e
 - **Safety**: there is no per-tool HITL (the SDK runs `codex exec` with `approvalPolicy: "never"`). Workspace isolation comes from the Codex sandbox: `workingDirectory` is always the conversation's project and the sandbox is `workspace-write` or `read-only`. `danger-full-access` is intentionally not exposed; keep it that way.
 - **Models** (`models.ts`): static catalog (the SDK has no listing API). The `"default"` sentinel (`constants.ts`) means "use the CLI's configured model"; `codexListModels` annotates it with `resolvesTo` read from `$CODEX_HOME/config.toml`.
 - **Session info** (`rollout-info.ts`): the JSONL stream only reports thread-cumulative usage, so after each turn the runner reads the thread's rollout (`$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*-<threadId>.jsonl`) for the last `turn_context.model` and `token_count` (`last_token_usage`, `model_context_window`), then emits `session-info` before `finish`. It also counts `compacted` items, and `estimateCodexBreakdown` sizes the history items since the last compaction for the context details dialog (an estimate: Codex reports only totals). OpenAI's `input_tokens` includes cached tokens; the parser subtracts them so input and cache never double count. Best-effort: missing or compressed rollouts just mean no context gauge.
-- **Settings**: `settings.codex` (`model`, `sandboxMode`, `reasoningEffort`), validated field by field in `src/bun/settings.ts`; edited in **Plugins → Codex** through `updateCodexSettings` in `SettingsContext`.
+- **Settings**: `settings.codex` (`model`, `sandboxMode`, `reasoningEffort`), validated field by field in `src/bun/settings.ts`; edited in **Configurações → Codex** through `updateCodexSettings` in `SettingsContext`.
 
 ### Shared agent extensions (`src/bun/extensions/`, `src/bun/skills/`, `src/bun/mcp/`)
 

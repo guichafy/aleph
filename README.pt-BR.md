@@ -10,7 +10,7 @@ Aleph é um app de menu bar para macOS construído com [Electrobun](https://elec
 
 🇺🇸 [Read in English](README.md)
 
-[Guia de uso](https://guichafy.github.io/aleph/pt-br/docs/) · Busque pelas iniciais em Geral, use `⌘K` no resultado para ver mais ações e controle o aprendizado local em Settings → Geral.
+[Guia de uso](https://guichafy.github.io/aleph/pt-br/docs/) · Busque pelas iniciais em Busca local, use `⌘K` no resultado para ver mais ações e controle o aprendizado local em Configurações → Geral.
 
 ## Instalação
 
@@ -36,10 +36,18 @@ O primeiro `bun install` precisa de rede: ele roda `electrobun sync`, que baixa 
 
 | Plugin | Descrição |
 |--------|-----------|
-| **Geral** | Buscar apps do macOS, calcular expressões e abrir favoritos do Google Chrome. |
+| **Busca local** | Buscar apps do macOS, calcular expressões e abrir favoritos do Google Chrome. |
 | **GitHub** | Buscar repositórios, código, issues e usuários. Visualizar e clonar projetos ou abri-los no VS Code. Inclui filtros personalizados, construtor de qualificadores e repositórios de equipes. |
 | **Claude Code** | Conversar com o Claude em uma janela dedicada: respostas em streaming, sessões persistentes, seletor de modelo, aprovação de ferramentas e servidores MCP. Cada conversa roda em um workspace isolado. |
 | **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. Roda no sandbox do Codex, restrito ao workspace da conversa. Opcional. |
+
+### Configurações
+
+Abra **Configurações** e use `⌘F` para localizar um ajuste. Experimente digitar `esforço` e pressionar Enter para ir ao Codex, mesmo quando ele estiver inativo. Em **Plugins**, arraste as abas, confira a prévia e selecione **Testar paleta**. Em **Atalhos**, escolha uma das seis combinações para abrir o Aleph.
+
+Em **Busca local**, escolha as fontes e os prefixos. `gh aleph` seguido de Enter abre a consulta no GitHub. `sess deploy` busca nos títulos de conversas dos agentes ativos. Para usar `arq orçamento`, ative **Arquivos e pastas** e escolha Documentos, Downloads ou ambos. A busca por nome usa o índice do Spotlight.
+
+Em **Configurações → GitHub → Repositórios**, defina a origem inicial, a pasta para clonar e se os projetos devem abrir no Finder ou no Visual Studio Code. Em um resultado de pull request, use `⌘K` para preparar uma revisão com um agente ativo. Confira o rascunho e envie quando quiser.
 
 ### Repositórios do GitHub
 
@@ -47,7 +55,7 @@ Abra **GitHub → Repositórios** e escolha **Conectar** para usar a conta ativa
 
 1. Escolha uma organização, **Stars** ou uma coleção em **Listas**. Digite para filtrar e use ↑ e ↓ para conferir a prévia de cada repositório e seu README.
 2. Pressione `Enter` para escolher a pasta pai e confirme o destino em **Clonar**. A clonagem requer Git. Já tem um clone? Selecione **Já tenho um clone** e escolha a pasta raiz do projeto. O Aleph verifica a origem do Git.
-3. Em **Locais**, pressione `Enter` para abrir o projeto vinculado no Visual Studio Code para macOS, inclusive offline. Use `⌘K` para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos.
+3. Em **Locais**, pressione `Enter` para abrir o projeto vinculado no editor escolhido (Visual Studio Code por padrão), inclusive offline. Use `⌘K` para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos.
 
 Desconectar do Aleph preserva a sessão da CLI e os vínculos locais. Consulte o [guia do plugin do GitHub](https://guichafy.github.io/aleph/pt-br/docs/#github) para ver opções de conta, filtros e atalhos.
 
@@ -55,7 +63,7 @@ Desconectar do Aleph preserva a sessão da CLI e os vínculos locais. Consulte o
 
 Claude e Codex usam um composer AI Elements compacto com um botão **Configurar**: o resumo de recursos abre o modal compartilhado de Skills, Plugins e MCP. Escolha os recursos antes da primeira mensagem ou altere uma conversa existente entre turnos, preservando histórico e workspace. Aplicar e Cancelar controlam o rascunho da conversa; salvar padrões é uma ação separada para cada agente. Seleções explicitamente vazias desabilitam recursos gerenciados. Revisões congeladas permanecem disponíveis após remover uma instalação; sessões antigas mantêm o comportamento legado até receber configuração explícita.
 
-Em **Configurações → Plugins do aplicativo → Claude Code ou Codex**, gerencie páginas dedicadas de **Skills / Plugins / MCP**, com biblioteca e descoberta próprias. Explore os catálogos públicos Anthropic Skills, plugins Claude e plugins OpenAI, adicione fontes GitHub, examine componentes antes de instalar e habilite apenas os compatíveis. Os detalhes das Skills mostram o CLI responsável ou a origem na biblioteca compartilhada, com ações explícitas de instalação/remoção e retorno à lista. Arquivos nativos do CLI continuam gerenciados pelo harness. skills.sh abre como descoberta externa; a instalação usa GitHub público. Comandos preservam argumentos e expansão dinâmica; agentes compatíveis delegam pelo runtime nativo. Hooks exigem autorização explícita para a revisão instalada exata.
+Em **Configurações → Claude Code ou Codex**, gerencie páginas dedicadas de **Skills / Extensões / MCP**, com biblioteca e descoberta próprias. Explore os catálogos públicos Anthropic Skills, plugins Claude e plugins OpenAI, adicione fontes GitHub, examine componentes antes de instalar e habilite apenas os compatíveis. Os detalhes das Skills mostram o CLI responsável ou a origem na biblioteca compartilhada, com ações explícitas de instalação/remoção e retorno à lista. Arquivos nativos do CLI continuam gerenciados pelo harness. skills.sh abre como descoberta externa; a instalação usa GitHub público. Comandos preservam argumentos e expansão dinâmica; agentes compatíveis delegam pelo runtime nativo. Hooks exigem autorização explícita para a revisão instalada exata.
 
 O cadastro MCP é compartilhado pelos dois agentes e suporta stdio e HTTP, credenciais mascaradas no Keychain, salvar explícito e OAuth pelo navegador com refresh. Configurado significa disponível para selecionar; não significa conectado ou testado. O Codex pode executar ferramentas MCP selecionadas sem confirmação por chamada. O Claude mantém seu permission gate. Ambos mantêm o limite do workspace da conversa. Hooks executáveis e comandos dinâmicos leem um snapshot protegido do pacote no backend; escritas pertencem a `PLUGIN_DATA`, dentro da conversa.
 

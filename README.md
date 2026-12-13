@@ -10,7 +10,7 @@ Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev
 
 🇧🇷 [Leia em Português](README.pt-BR.md)
 
-[User guide](https://guichafy.github.io/aleph/docs/) · Search by initials in General, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
+[User guide](https://guichafy.github.io/aleph/docs/) · Search by initials in Local Search, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
 
 ## Install
 
@@ -36,10 +36,18 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 
 | Plugin | Description |
 |--------|-------------|
-| **General** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
+| **Local Search (Busca local)** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
 | **GitHub** | Search repositories, code, issues and users. Preview and clone projects or open them in VS Code. Includes custom filters, a qualifier builder and team repositories. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |
+
+### Settings
+
+Open **Configurações** and press `⌘F` to find a setting. Try `esforço` and press Enter to reach Codex reasoning effort, even with Codex disabled. Drag active plugins in **Plugins**, check the preview and select **Testar paleta**. In **Atalhos**, choose one of six shortcuts to open Aleph.
+
+In **Busca local**, choose which sources and prefixes to use. Type `gh aleph` and press Enter to search GitHub. Use `sess deploy` to search conversation titles for enabled agents. To use `arq orçamento`, opt in under **Arquivos e pastas** and select Documents, Downloads or both. Aleph searches names in the Spotlight index.
+
+Under **Configurações → GitHub → Repositórios**, choose the initial scope, clone folder and whether to open projects in Finder or Visual Studio Code. On a pull request result, press `⌘K` to prepare a review with an enabled agent. Edit the draft and send it when ready.
 
 ### GitHub repositories
 
@@ -47,7 +55,7 @@ Open **GitHub → Repositórios** and select **Conectar** to use your active Git
 
 1. Choose an organization, **Stars** or a star list under **Listas**. Type to filter and use ↑ and ↓ to preview each repository and its README.
 2. Press `Enter` to choose a parent folder and confirm the destination with **Clonar**. Cloning requires Git. Already have a clone? Select **Já tenho um clone** and choose its root folder. Aleph verifies the Git remote.
-3. In **Locais**, press `Enter` to open a linked project in Visual Studio Code for macOS, even offline. Use `⌘K` to reveal it in Finder or unlink it without deleting files.
+3. In **Locais**, press `Enter` to open a linked project in your chosen app (Visual Studio Code by default), even offline. Use `⌘K` to reveal it in Finder or unlink it without deleting files.
 
 Disconnecting in Aleph leaves the CLI signed in and keeps local links. See the [GitHub plugin guide](https://guichafy.github.io/aleph/docs/#github) for account options, filters and shortcuts.
 
@@ -55,7 +63,7 @@ Disconnecting in Aleph leaves the CLI signed in and keeps local links. See the [
 
 Claude and Codex use a compact AI Elements composer with one **Configure** button: a resource summary opens the shared Skills, Plugins and MCP configuration modal. Choose resources before the first message or change an existing conversation between turns, preserving its history and workspace. Apply and Cancel control the conversation draft; saving defaults is a separate action for each agent. Explicit empty selections disable managed resources. Frozen revisions remain available after removing an installation; older sessions keep legacy behavior until explicitly configured.
 
-In **Settings → App plugins → Claude Code or Codex**, manage dedicated **Skills / Plugins / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
+In **Settings → Claude Code or Codex**, manage dedicated **Skills / Extensions / MCP** pages with their own library and discovery views. Browse the public Anthropic Skills, Claude plugins and OpenAI plugins catalogs, add GitHub sources, inspect components before installation and enable only compatible components. Skill details show CLI ownership or the shared-library origin, with explicit installation/removal actions and a return to the list. Native CLI files stay managed by their harness. skills.sh opens as external discovery; installation uses public GitHub. Commands preserve arguments and dynamic expansion; supported agents delegate through the native runtime. Hooks require explicit authorization for the exact installed revision.
 
 MCP registration is shared by both agents and supports stdio and HTTP, masked Keychain credentials, explicit save and browser OAuth with refresh. Configured means available to select; it does not mean connected or tested. Codex may execute selected MCP tools without per-call confirmation. Claude retains its tool approval gate. Both retain the conversation workspace boundary. Executable hooks and dynamic commands read a protected backend package snapshot; writes belong in `PLUGIN_DATA`, inside the conversation.
 

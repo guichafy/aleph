@@ -208,3 +208,15 @@ clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework S
 Acrescente `-DALEPH_FORCE_VIBRANCY` à compilação para exercitar o fallback no macOS 26+. O teste exige uma sessão macOS com AppKit disponível e verifica content view, resize, idempotência, janela transparente e alternância de aparência da janela, sem mudar o tema do sistema.
 
 O Appium pode receber `ALEPH_E2E_HOME` para iniciar o app com dados descartáveis e `ALEPH_E2E_SCREENSHOTS_DIR` para capturas fora do repositório; o app precisa estar fechado para o ambiente de lançamento ser aplicado. Não use uma execução que encerre uma instância pessoal com trabalho ativo. Nesta verificação local, Mac2 falhou ao iniciar o WebDriverAgent antes de abrir o aplicativo; o controle alternativo de UI retornou timeout/cgWindowNotFound. As capturas de vidro sobre o desktop e as transições nativas completas continuam exigindo uma sessão de automação funcional.
+
+### Configurações no Chromium e no WebKit
+
+A suíte abaixo usa as telas React e o CSS do aplicativo, com respostas RPC simuladas. Ela verifica a prévia de plugins, a busca por teclado e clique, o foco, os painéis de agentes e GitHub, o tema e os escopos do Spotlight em uma janela estreita. Defina `ALEPH_UI_SCREENSHOTS` para guardar capturas em um diretório específico.
+
+```sh
+bunx playwright install chromium webkit
+bun test --timeout 90000 test/e2e-extensions
+ALEPH_UI_BROWSER=webkit bun test --timeout 90000 test/e2e-extensions
+```
+
+A automação da janela nativa, o atalho global e o acesso ao índice do macOS exigem validação adicional no Mac.

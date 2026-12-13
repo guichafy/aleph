@@ -47,24 +47,26 @@ const keys = [
 				<div class="example">
 					<div class="chord" aria-label={t("Command, Shift and Space", "Command, Shift e Espaço")}><kbd>⌘</kbd><kbd>⇧</kbd><kbd>{t("Space", "Espaço")}</kbd></div>
 					<p>{pt ? (
-					<>Pressione o atalho, digite <code>2 + 3 * 4</code> em <strong>Geral</strong> e aperte <kbd>Enter</kbd>. Cole em uma nota para conferir o resultado <strong>14</strong>.</>
+					<>Pressione o atalho, digite <code>2 + 3 * 4</code> em <strong>Busca local</strong> e aperte <kbd>Enter</kbd>. Cole em uma nota para conferir o resultado <strong>14</strong>.</>
 				) : (
-					<>Press the shortcut, type <code>2 + 3 * 4</code> in <strong>General (Geral)</strong> and press <kbd>Enter</kbd>. Paste into a note to check that you get <strong>14</strong>.</>
+					<>Press the shortcut, type <code>2 + 3 * 4</code> in <strong>Local Search (Busca local)</strong> and press <kbd>Enter</kbd>. Paste into a note to check that you get <strong>14</strong>.</>
 				)}</p>
 				</div>
 				<p>{pt ? (
-					<>Na aba <strong>Settings → Plugins do aplicativo</strong>, ative os plugins que usa e arraste o mais frequente para o início da lista.</>
+					<>Na aba <strong>Configurações → Plugins</strong>, ative os plugins que usa e arraste o mais frequente para o início da lista.</>
 				) : (
-					<>In <strong>Settings → Plugins do aplicativo</strong>, enable the plugins you use and drag your favorite to the top of the list.</>
+					<>In <strong>Configurações → Plugins</strong>, enable the plugins you use and drag your favorite to the top of the list.</>
 				)}</p>
+				<p>{t("Press ⌘F in Configurações to find a setting. Try esforço to reach Codex reasoning effort. In Atalhos, choose a shortcut to open Aleph.", "Use ⌘F em Configurações para buscar um ajuste. Tente esforço para chegar ao raciocínio do Codex. Em Atalhos, escolha uma combinação para abrir o Aleph.")}</p>
+				<p>{t("In Busca local, use gh aleph then Enter to search GitHub, or sess deploy to find conversations by title. To search file names with Spotlight, enable arq under Arquivos e pastas, choose Documents or Downloads and try arq orçamento.", "Em Busca local, use gh aleph e Enter para buscar no GitHub ou sess deploy para encontrar conversas pelo título. Para buscar nomes pelo Spotlight, ative arq em Arquivos e pastas, escolha Documentos ou Downloads e teste arq orçamento.")}</p>
 			</section>
 
 			<section id="busca">
 				<h2>{topics.busca}</h2>
 				<p>{pt ? (
-					<>Em <strong>Geral</strong>, tente <code>gc</code> para Google Chrome ou <code>vsc</code> para Visual Studio Code se estiverem instalados. Você pode omitir acentos, como em <code>calendario</code>. Os favoritos do Chrome aparecem pelo título ou por um trecho da URL.</>
+					<>Em <strong>Busca local</strong>, tente <code>gc</code> para Google Chrome ou <code>vsc</code> para Visual Studio Code se estiverem instalados. Você pode omitir acentos, como em <code>calendario</code>. Os favoritos do Chrome aparecem pelo título ou por um trecho da URL.</>
 				) : (
-					<>In <strong>General</strong>, try <code>gc</code> for Google Chrome or <code>vsc</code> for Visual Studio Code if installed. You can skip accents, as in <code>calendario</code> for Calendário. Search Chrome bookmarks by title or part of the URL.</>
+					<>In <strong>Local Search</strong>, try <code>gc</code> for Google Chrome or <code>vsc</code> for Visual Studio Code if installed. You can skip accents, as in <code>calendario</code> for Calendário. Search Chrome bookmarks by title or part of the URL.</>
 				)}</p>
 				<p>{pt ? (
 					<>Use parênteses, ponto decimal e os operadores <code>+ - * / %</code> para calcular. Digite <code>17 % 5</code> para obter o resto da divisão, que é 2. A conta aparece primeiro, mesmo enquanto os favoritos carregam.</>
@@ -127,9 +129,9 @@ const keys = [
 					<>Cloning requires Git. Press <kbd>Enter</kbd> on a repository, choose the parent folder, review the new project path and select <strong>Clonar</strong>. If the project is already on your Mac, choose <strong>Já tenho um clone</strong>, select its root folder and confirm with <strong>Vincular</strong>. Aleph checks that the Git remote matches the repository.</>
 				)}</p>
 				<p>{pt ? (
-					<>Em <strong>Locais</strong>, pressione <kbd>Enter</kbd> para abrir o projeto no Visual Studio Code, inclusive offline. Use <kbd>⌘</kbd> <kbd>K</kbd> para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos. <strong>Desconectar do Aleph</strong> mantém os vínculos locais e a sessão do GitHub CLI.</>
+					<>Em <strong>Locais</strong>, pressione <kbd>Enter</kbd> para abrir o projeto no Visual Studio Code ou Finder, inclusive offline. Use <kbd>⌘</kbd> <kbd>K</kbd> para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos. <strong>Desconectar do Aleph</strong> mantém os vínculos locais e a sessão do GitHub CLI.</>
 				) : (
-					<>Under <strong>Locais</strong>, press <kbd>Enter</kbd> to open the project in Visual Studio Code, even offline. Use <kbd>⌘</kbd> <kbd>K</kbd> to show the folder in Finder or unlink it without deleting files. <strong>Desconectar do Aleph</strong> keeps local links and leaves the GitHub CLI signed in.</>
+					<>Under <strong>Locais</strong>, press <kbd>Enter</kbd> to open the project in Visual Studio Code or Finder, even offline. Use <kbd>⌘</kbd> <kbd>K</kbd> to show the folder in Finder or unlink it without deleting files. <strong>Desconectar do Aleph</strong> keeps local links and leaves the GitHub CLI signed in.</>
 				)}</p>
 				<p>{pt ? (
 					<>Escolha <strong>Issues</strong>, digite <code>repo:oven-sh/bun is:pr is:open</code> e pressione <kbd>Enter</kbd> para pesquisar. Com um resultado selecionado, pressione <kbd>Enter</kbd> de novo para abrir o PR ou use <strong>Ações → Copiar URL</strong>.</>
@@ -137,18 +139,19 @@ const keys = [
 					<>Choose <strong>Issues</strong>, type <code>repo:oven-sh/bun is:pr is:open</code> and press <kbd>Enter</kbd> to search. Select a result and press <kbd>Enter</kbd> again to open the PR or use <strong>Ações → Copiar URL</strong>.</>
 				)}</p>
 				<p>{pt ? (
-					<>As buscas remotas são enviadas ao GitHub. Em <strong>Settings → Plugins do aplicativo → GitHub</strong>, você pode configurar um token ou salvar filtros. Use ⌘ com 5, 6, 7, 8, 9 e 0 para os seis primeiros filtros.</>
+					<>As buscas remotas são enviadas ao GitHub. Em <strong>Configurações → GitHub</strong>, você pode configurar um token ou salvar filtros. Use ⌘ com 5, 6, 7, 8, 9 e 0 para os seis primeiros filtros.</>
 				) : (
-					<>Aleph sends remote searches to GitHub. In <strong>Settings → Plugins do aplicativo → GitHub</strong>, you can configure a token or save filters. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six filters.</>
+					<>Aleph sends remote searches to GitHub. In <strong>Configurações → GitHub</strong>, you can configure a token or save filters. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six filters.</>
 				)}</p>
+				<p>{t("Set the initial scope, clone folder and preferred app in Configurações → GitHub → Repositórios. On a pull request, use ⌘K to draft a review with an enabled agent. You choose when to send it.", "Escolha a origem inicial, a pasta de clonagem e o aplicativo em Configurações → GitHub → Repositórios. Em um pull request, use ⌘K para preparar uma revisão com um agente ativo. Você decide quando enviar.")}</p>
 			</section>
 
 			<section id="agentes">
 				<h2>{topics.agentes}</h2>
 				<p>{pt ? (
-					<>Em <strong>Settings → Plugins do aplicativo</strong>, abra o agente e confira a instalação e o login da ferramenta de linha de comando. O Claude também aceita um perfil AWS Bedrock. Para usar Codex, ative o plugin primeiro.</>
+					<>Em <strong>Configurações</strong>, abra o agente e confira a instalação e o login da ferramenta de linha de comando. O Claude também aceita um perfil AWS Bedrock. Para usar Codex, ative o plugin primeiro.</>
 				) : (
-					<>In <strong>Settings → Plugins do aplicativo</strong>, select your agent and check that its command-line tool is installed and signed in. Claude also supports an AWS Bedrock profile. Enable the Codex plugin before using it.</>
+					<>In <strong>Configurações</strong>, select your agent and check that its command-line tool is installed and signed in. Claude also supports an AWS Bedrock profile. Enable the Codex plugin before using it.</>
 				)}</p>
 				<p>{pt ? (
 					<>Na aba do agente, escolha o modelo, escreva a mensagem e pressione <kbd>Enter</kbd>. Para revisar um PR, cole a URL que copiou e inclua o trecho relevante caso o agente não tenha acesso ao repositório.</>
@@ -166,9 +169,9 @@ const keys = [
 			<section id="recursos">
 				<h2>{topics.recursos}</h2>
 				<p>{pt ? (
-					<>Nas configurações de cada agente, use <strong>Skills</strong> para instruções reutilizáveis, <strong>Plugins</strong> para pacotes de recursos e <strong>MCP</strong> para conectar ferramentas de outros serviços.</>
+					<>Nas configurações de cada agente, use <strong>Skills</strong> para instruções reutilizáveis, <strong>Extensões</strong> para pacotes de recursos e <strong>MCP</strong> para conectar ferramentas de outros serviços.</>
 				) : (
-					<>In each agent’s settings, use <strong>Skills</strong> for reusable instructions, <strong>Plugins</strong> for bundles of capabilities and <strong>MCP</strong> to connect tools from other services.</>
+					<>In each agent’s settings, use <strong>Skills</strong> for reusable instructions, <strong>Extensões</strong> for bundles of capabilities and <strong>MCP</strong> to connect tools from other services.</>
 				)}</p>
 				<p>{t("Before sending a message, open the conversation settings, select resources and apply your changes. Adjust your selection between messages. Saving defaults affects new conversations.", "Antes de enviar, abra a configuração da conversa, selecione os recursos e aplique. Você também pode ajustar a seleção entre mensagens. Salvar como padrão afeta novas conversas.")}</p>
 				<p>{pt ? (
@@ -187,9 +190,9 @@ const keys = [
 				)}</p>
 				<p>{t("Learning stays on this Mac. History stores identifiers and timestamps and omits raw queries, paths and URLs. Copying titles, opening conversations and searching GitHub leave this history unchanged.", "O aprendizado fica neste Mac. O histórico registra identificadores e horários, sem gravar os textos originais das buscas, caminhos ou URLs. Copiar um título, abrir uma conversa ou pesquisar no GitHub não alimenta esse histórico.")}</p>
 				<p>{pt ? (
-					<>Em <strong>Settings → Geral</strong>, escolha <strong>Limpar histórico de escolhas</strong> para recomeçar. Desativar <strong>Aprendizado local</strong> também apaga as escolhas. A opção <strong>Análise de uso</strong> controla separadamente o envio de métricas.</>
+					<>Em <strong>Configurações → Geral</strong>, escolha <strong>Limpar histórico de escolhas</strong> para recomeçar. Desativar <strong>Aprendizado local</strong> também apaga as escolhas. A opção <strong>Análise de uso</strong> controla separadamente o envio de métricas.</>
 				) : (
-					<>In <strong>Settings → Geral</strong>, choose <strong>Limpar histórico de escolhas</strong> to start over. Turning off <strong>Aprendizado local</strong> also clears your choices. <strong>Análise de uso</strong> separately controls analytics.</>
+					<>In <strong>Configurações → Geral</strong>, choose <strong>Limpar histórico de escolhas</strong> to start over. Turning off <strong>Aprendizado local</strong> also clears your choices. <strong>Análise de uso</strong> separately controls analytics.</>
 				)}</p>
 			</section>
 
@@ -199,9 +202,9 @@ const keys = [
 				<details><summary>{t("A new app or bookmark is missing", "Um app ou favorito novo ainda não aparece")}</summary><p>{t("Wait 30 seconds and search again. Check that the app is in Applications or that the bookmark was saved in a Google Chrome profile.", "Aguarde 30 segundos e refaça a busca. Confira se o app está em Aplicativos ou se o favorito foi salvo em um perfil do Google Chrome.")}</p></details>
 				<details><summary>{t("Opening or copying failed", "A abertura ou a cópia falhou")}</summary><p>{t("Your query stays available for another attempt. Check that the app still exists or the URL opens normally. To copy, return to Aleph and repeat the action with the window in focus.", "A consulta fica disponível para tentar outra vez. Confira se o app ainda existe ou se o endereço abre normalmente. Para copiar, volte ao Aleph e repita a ação com a janela em foco.")}</p></details>
 				<details><summary>{t("GitHub or the agent can’t connect", "O GitHub ou o agente não conecta")}</summary><p>{pt ? (
-					<>No menu da conta do GitHub, escolha <strong>Atualizar conta</strong> e confira o login da CLI ou o token salvo. Para um agente, confira o login dele. Se sua rede exige proxy, abra <strong>Settings → Rede</strong>, revise o modo e teste a conexão.</>
+					<>No menu da conta do GitHub, escolha <strong>Atualizar conta</strong> e confira o login da CLI ou o token salvo. Para um agente, confira o login dele. Se sua rede exige proxy, abra <strong>Configurações → Rede</strong>, revise o modo e teste a conexão.</>
 				) : (
-					<>In the GitHub account menu, select <strong>Atualizar conta</strong> and check the CLI sign-in or saved token. For an agent, check its sign-in. If your network requires a proxy, open <strong>Settings → Rede</strong>, review the mode and test the connection.</>
+					<>In the GitHub account menu, select <strong>Atualizar conta</strong> and check the CLI sign-in or saved token. For an agent, check its sign-in. If your network requires a proxy, open <strong>Configurações → Rede</strong>, review the mode and test the connection.</>
 				)}</p></details>
 			</section>
 		</article>

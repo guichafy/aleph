@@ -64,7 +64,7 @@ function createContent(pt: boolean) {
 	const PLUGINS = [
 		{
 			id: "general",
-			name: t("General", "Geral"),
+			name: t("Local Search", "Busca local"),
 			description: t(
 				"Launch apps, run calculations and search Chrome bookmarks.",
 				"Abra apps, faça contas e busque favoritos do Chrome.",
@@ -204,8 +204,8 @@ function createContent(pt: boolean) {
 				"Preciso saber programar para usar?",
 			),
 			a: t(
-				"No. Download Aleph, drag it to Applications and press ⌘ + Shift + Space. The General tab lets you open apps, run calculations and search Chrome bookmarks.",
-				"Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Na aba Geral você pode abrir apps, fazer contas e buscar favoritos do Chrome.",
+				"No. Download Aleph, drag it to Applications and press ⌘ + Shift + Space. The Local Search tab lets you open apps, run calculations and search Chrome bookmarks.",
+				"Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Na aba Busca local você pode abrir apps, fazer contas e buscar favoritos do Chrome.",
 			),
 		},
 		{
@@ -358,7 +358,7 @@ function createContent(pt: boolean) {
 				"One shortcut opens the palette over any app",
 				"Um atalho abre a paleta por cima de qualquer app",
 			),
-			plugin: t("General", "Geral"),
+			plugin: t("Local Search", "Busca local"),
 		},
 		{
 			src: "busca-apps.png",
@@ -370,7 +370,7 @@ function createContent(pt: boolean) {
 				"Find an app and a Chrome bookmark in one search",
 				"A mesma busca encontra o app e um favorito do Chrome",
 			),
-			plugin: t("General", "Geral"),
+			plugin: t("Local Search", "Busca local"),
 		},
 		{
 			src: "calculadora.png",
@@ -382,7 +382,7 @@ function createContent(pt: boolean) {
 				"See calculation results as you type",
 				"Calculadora: o resultado aparece enquanto você digita",
 			),
-			plugin: t("General", "Geral"),
+			plugin: t("Local Search", "Busca local"),
 		},
 		{
 			src: "busca-github.png",

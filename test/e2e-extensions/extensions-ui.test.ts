@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium, type Page } from "playwright";
+import { chromium, type Page, webkit } from "playwright";
 
 async function openResources(page: Page, section: "Skills" | "MCP") {
 	await page
@@ -71,7 +71,8 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 			}
 		},
 	});
-	const browser = await chromium.launch({ headless: true });
+	const engine = process.env.ALEPH_UI_BROWSER === "webkit" ? webkit : chromium;
+	const browser = await engine.launch({ headless: true });
 	try {
 		const page = await browser.newPage({
 			viewport: { width: 1120, height: 800 },
@@ -83,7 +84,10 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 		const nav = page.getByRole("navigation");
 		await nav.getByRole("button", { name: "Plugins", exact: true }).waitFor();
 		await page.getByText("3 de 4 ativos").waitFor();
-		await page.screenshot({ path: join(screenshots, "settings-plugins.png") });
+		await page.screenshot({
+			animations: "disabled",
+			path: join(screenshots, "settings-plugins.png"),
+		});
 		await page.getByRole("switch", { name: "Habilitar Codex" }).click();
 		await page.getByRole("button", { name: "Prévia de Codex" }).click();
 		await page
@@ -104,7 +108,44 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 		await nav.getByRole("button", { name: "GitHub", exact: true }).click();
 		await page.getByRole("button", { name: "Repositórios do GitHub" }).click();
 		await page.getByLabel("Abrir projetos com").selectOption("finder");
-		await page.screenshot({ path: join(screenshots, "settings-github.png") });
+		await page.screenshot({
+			animations: "disabled",
+			path: join(screenshots, "settings-github.png"),
+		});
+		await nav.getByRole("button", { name: "Geral", exact: true }).click();
+		await page.getByLabel("Aparência").selectOption("light");
+		expect(
+			await page.evaluate(() => document.documentElement.style.colorScheme),
+		).toBe("light");
+		await page.setViewportSize({ width: 700, height: 580 });
+		await nav.waitFor({ state: "hidden" });
+		await page.keyboard.press("Meta+f");
+		await search.waitFor();
+		await search.fill("esforco");
+		await page.getByRole("option", { name: /Esforço de raciocínio/ }).click();
+		expect(
+			await page
+				.getByLabel("Esforço de raciocínio")
+				.evaluate((el) => el === document.activeElement),
+		).toBe(true);
+		await page.keyboard.press("Meta+f");
+		await search.fill("spotlight");
+		await search.press("Enter");
+		const files = page.getByRole("switch", { name: "Ativar o prefixo arq" });
+		expect(await files.isChecked()).toBe(false);
+		await files.click();
+		expect(await files.isChecked()).toBe(true);
+		const downloads = page.getByRole("switch", { name: "Downloads" });
+		await downloads.click();
+		expect(await downloads.isChecked()).toBe(false);
+		expect(
+			await page.getByRole("switch", { name: "Documentos" }).isChecked(),
+		).toBe(true);
+		await page.screenshot({
+			animations: "disabled",
+			path: join(screenshots, "settings-files.png"),
+		});
+		await page.setViewportSize({ width: 1120, height: 800 });
 		await page.goto(server.url.href);
 		await page
 			.getByRole("heading", { name: "Plugins do Claude", exact: true })
