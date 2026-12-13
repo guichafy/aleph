@@ -10,7 +10,7 @@ Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev
 
 🇧🇷 [Leia em Português](README.pt-BR.md)
 
-[User guide in Portuguese](https://guichafy.github.io/aleph/docs/) · Search by initials in General, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
+[User guide](https://guichafy.github.io/aleph/docs/) · Search by initials in General, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
 
 ## Install
 
@@ -37,15 +37,19 @@ The first `bun install` needs network access: it runs `electrobun sync`, which d
 | Plugin | Description |
 |--------|-------------|
 | **General** | Search macOS apps, evaluate math expressions and open Google Chrome bookmarks. |
-| **GitHub** | Search repos, code, issues and users. Custom filters, qualifier builder, team repos. |
+| **GitHub** | Search repositories, code, issues and users. Preview and clone projects or open them in VS Code. Includes custom filters, a qualifier builder and team repositories. |
 | **Claude Code** | Chat with Claude in a dedicated window: streaming responses, persistent sessions, model picker, tool approval and MCP servers. Each conversation runs in its own isolated workspace. |
 | **Codex** | Chat with OpenAI Codex in the same chat window, via the Codex SDK and your Codex CLI: persistent sessions, model and reasoning effort picker, live commands, file changes and plan. Runs inside the Codex sandbox, confined to the conversation's workspace. Opt-in. |
 
 ### GitHub repositories
 
-Open **GitHub** and select **Conectar** to use the active GitHub CLI account on github.com. A token saved in Settings remains available. Public search and cloning also work without signing in. Filter by organization, Stars, a GitHub list, or local projects. Use ↑ and ↓ to preview the repository and its README.
+Open **GitHub → Repositórios** and select **Conectar** to use your active GitHub CLI account on github.com. If you already use a saved token, open the account menu to switch. You can search and clone public repositories without signing in.
 
-Press Enter to choose a parent folder, then confirm the destination. Cloning requires Git. Use **Já tenho um clone** to link an existing checkout by its origin. Enter opens a linked folder in Visual Studio Code for macOS, including offline. Use ⌘K for the browser, Finder, copy and unlink actions. Unlinking keeps the files. Disconnecting in Aleph leaves the CLI signed in and keeps local links.
+1. Choose an organization, **Stars** or a star list under **Listas**. Type to filter and use ↑ and ↓ to preview each repository and its README.
+2. Press `Enter` to choose a parent folder and confirm the destination with **Clonar**. Cloning requires Git. Already have a clone? Select **Já tenho um clone** and choose its root folder. Aleph verifies the Git remote.
+3. In **Locais**, press `Enter` to open a linked project in Visual Studio Code for macOS, even offline. Use `⌘K` to reveal it in Finder or unlink it without deleting files.
+
+Disconnecting in Aleph leaves the CLI signed in and keeps local links. See the [GitHub plugin guide](https://guichafy.github.io/aleph/docs/#github) for account options, filters and shortcuts.
 
 ## Agent Skills and extensions
 
