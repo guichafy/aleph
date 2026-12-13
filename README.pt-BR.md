@@ -247,7 +247,7 @@ O site do projeto fica em `site/` (Astro). Rode com `bun run dev:site`; o deploy
 
 ## Releases
 
-Os releases são automatizados com semantic-release na `main`, a partir dos Conventional Commits. Cada release publica `aleph-<versão>-macos-arm64.zip` no GitHub Releases, espelha o arquivo no GitHub Pages e atualiza o [`CHANGELOG.md`](CHANGELOG.md).
+Os releases são automatizados com semantic-release na `main`, a partir dos Conventional Commits. Cada release publica `aleph-<versão>-macos-arm64.zip` no GitHub Releases, espelha o arquivo no GitHub Pages e abre um pull request para atualizar a versão e o [`CHANGELOG.md`](CHANGELOG.md). O mantenedor faz o merge desse PR manualmente após a CI passar.
 
 ## Contribuindo
 
