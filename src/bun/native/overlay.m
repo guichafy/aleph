@@ -46,6 +46,21 @@ void freeProjectDirectory(char *path) {
     free(path);
 }
 
+static void hideOverlay(NSWindow *window) {
+    // End WebKit's text-input session before orderOut, otherwise a focused
+    // input can leave a stale compositor layer on screen.
+    [window makeFirstResponder:nil];
+    [window setAlphaValue:0.0];
+    [window orderOut:nil];
+}
+
+void hideWindowOverlay(void *nsWindowPtr) {
+    NSWindow *window = (__bridge NSWindow *)nsWindowPtr;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!choosingProjectDirectory && window.isVisible) hideOverlay(window);
+    });
+}
+
 @implementation OverlayWindowDelegate
 
 - (BOOL)windowShouldClose:(NSWindow *)sender {
@@ -59,9 +74,7 @@ void freeProjectDirectory(char *path) {
     if (choosingProjectDirectory) return;
     NSWindow *window = notification.object;
     NSLog(@"[Delegate] windowDidResignKey. before isVisible=%d alpha=%.2f firstResp=%@", [window isVisible], [window alphaValue], NSStringFromClass([[window firstResponder] class]));
-    [window makeFirstResponder:nil];
-    [window setAlphaValue:0.0];
-    [window orderOut:nil];
+    hideOverlay(window);
     NSLog(@"[Delegate] windowDidResignKey. after  isVisible=%d alpha=%.2f", [window isVisible], [window alphaValue]);
 }
 
@@ -127,19 +140,7 @@ static OSStatus hotkeyHandler(EventHandlerCallRef nextHandler, EventRef event, v
         NSLog(@"[Hotkey] fired. isVisible=%d isKey=%d", visible, key);
         if (visible) {
             NSLog(@"[Hotkey] -> hide path");
-            dispatch_async(dispatch_get_main_queue(), ^{
-                NSLog(@"[Hotkey] hide dispatch: before isVisible=%d alpha=%.2f firstResp=%@", [registeredWindow isVisible], [registeredWindow alphaValue], NSStringFromClass([[registeredWindow firstResponder] class]));
-                // Resign first responder before orderOut. When the WKWebView's
-                // <input> is focused with typed content + an active caret, the
-                // WebKit text-input session keeps the compositor layer "live"
-                // — orderOut + alpha=0 alone leave a stale visual on screen.
-                // makeFirstResponder:nil ends the text-input session so the
-                // subsequent orderOut actually removes the visual.
-                [registeredWindow makeFirstResponder:nil];
-                [registeredWindow setAlphaValue:0.0];
-                [registeredWindow orderOut:nil];
-                NSLog(@"[Hotkey] hide dispatch: after  isVisible=%d alpha=%.2f", [registeredWindow isVisible], [registeredWindow alphaValue]);
-            });
+            hideWindowOverlay((__bridge void *)registeredWindow);
         } else {
             NSLog(@"[Hotkey] -> show path");
             // windowShowCallback is invoked from windowDidBecomeKey: in the

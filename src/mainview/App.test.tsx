@@ -24,6 +24,7 @@ const { request, settings, openDialog } = vi.hoisted(() => ({
 		openApp: vi.fn(),
 		openUrl: vi.fn(),
 		listChromeBookmarks: vi.fn(),
+		hidePalette: vi.fn(),
 		resizeWindow: vi.fn(),
 		githubGetTokenStatus: vi.fn(),
 		githubFetchSearch: vi.fn(),
@@ -99,6 +100,7 @@ beforeEach(() => {
 	request.getAppIcon.mockResolvedValue({ icon: null });
 	request.openUrl.mockResolvedValue(true);
 	request.listChromeBookmarks.mockResolvedValue({ bookmarks: [] });
+	request.hidePalette.mockResolvedValue(true);
 	request.resizeWindow.mockResolvedValue(true);
 	request.githubGetTokenStatus.mockResolvedValue({ hasToken: false });
 	request.githubConnection.mockResolvedValue({ mode: "public", generation: 1 });
@@ -144,6 +146,29 @@ afterEach(() => {
 });
 
 describe("Palette keyboard navigation", () => {
+	test("Escape hides the empty palette and ignores composition and modifiers", async () => {
+		render(<App />);
+		const input = screen.getByRole("textbox");
+		input.focus();
+		fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+		fireEvent.keyDown(input, { key: "Escape", metaKey: true });
+		expect(request.hidePalette).not.toHaveBeenCalled();
+		await userEvent.keyboard("{Escape}");
+		expect(request.hidePalette).toHaveBeenCalledTimes(1);
+	});
+
+	test.each(["Busca local", "GitHub"])(
+		"Escape hides %s without clearing the query",
+		async (name) => {
+			render(<App />);
+			await userEvent.click(screen.getByRole("tab", { name }));
+			const input = screen.getByRole("textbox");
+			await userEvent.type(input, "sa{Escape}");
+			expect(request.hidePalette).toHaveBeenCalledTimes(1);
+			expect(input).toHaveValue("sa");
+		},
+	);
+
 	test("reaches Devin with all five plugins and resumes the selected local conversation", async () => {
 		settings.plugins.enabledOrder.push("devin");
 		request.devinGetAuthStatus.mockResolvedValue({
@@ -502,6 +527,7 @@ describe("Palette keyboard navigation", () => {
 		expect(await screen.findByRole("dialog")).toBeInTheDocument();
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(input).toHaveFocus());
+		expect(request.hidePalette).not.toHaveBeenCalled();
 		expect(input).toHaveValue("sa");
 		await userEvent.click(screen.getByRole("button", { name: /Ações/ }));
 		const filter = await screen.findByRole("combobox");
