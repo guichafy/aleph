@@ -12,7 +12,7 @@ import type {
 	ResolvedMcpServer,
 } from "../../shared/mcp";
 import { writeJsonAtomic } from "../atomic-json";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import { mcpSecretVault, type SecretVault } from "./secrets";
 
 interface RegistryFile {
@@ -201,9 +201,9 @@ export class McpRegistry {
 		| ((id: string) => Promise<McpConnectionStatus>)
 		| undefined;
 	constructor(options: McpRegistryOptions = {}) {
-		this.path = options.path ?? join(ptolemyDataDir(), "mcp-registry.json");
+		this.path = options.path ?? join(alephDataDir(), "mcp-registry.json");
 		this.legacyPath =
-			options.legacyPath ?? join(ptolemyDataDir(), "mcp-servers.json");
+			options.legacyPath ?? join(alephDataDir(), "mcp-servers.json");
 		this.vault = options.vault ?? mcpSecretVault;
 	}
 	setStatusProvider(

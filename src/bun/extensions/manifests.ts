@@ -390,7 +390,7 @@ function normalizeManifest(
 						ds.push(
 							report(
 								"embedded-secret",
-								"MCP contém credencial literal; use uma referência de ambiente e configure a credencial no Ptolemy.",
+								"MCP contém credencial literal; use uma referência de ambiente e configure a credencial no Aleph.",
 								loaded.path,
 								"error",
 							),

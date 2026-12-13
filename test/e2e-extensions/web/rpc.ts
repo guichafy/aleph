@@ -56,6 +56,11 @@ const pkg = {
 		},
 	],
 };
+const candidate = {
+	...pkg,
+	id: `extension:${"e".repeat(64)}`,
+	url: "https://github.com/example/tools/tree/main/candidate",
+};
 let installed = [pkg];
 let oauth = "disconnected";
 let draft: McpEditableServer = {
@@ -116,10 +121,13 @@ const request: Record<string, (args?: any) => Promise<any>> = {
 	agentExtensionAddSource: async () => sources[0],
 	agentExtensionRemoveSource: async () => true,
 	agentExtensionInstalled: async () => installed,
-	agentExtensionBrowse: async () => [pkg],
+	agentExtensionBrowse: async () => [candidate],
 	agentExtensionInspect: async () => ({
-		summary: pkg,
-		capabilities: capabilities(),
+		summary: candidate,
+		capabilities: capabilities().map((c) => ({
+			...c,
+			packageId: candidate.id,
+		})),
 	}),
 	agentExtensionInstall: async () => {
 		throw Error(
@@ -178,7 +186,10 @@ const request: Record<string, (args?: any) => Promise<any>> = {
 						]
 					: [],
 			defaults: {
-				selections: [],
+				selections:
+					args.agent === "codex"
+						? [{ packageId, revision, componentIds: ["command"] }]
+						: [],
 				builtinCommandNames: args.agent === "claude" ? ["debug"] : [],
 			},
 			verifiedRuntime: "0.166.0",
@@ -191,7 +202,7 @@ const request: Record<string, (args?: any) => Promise<any>> = {
 	agentExtensionCommands: async () => [
 		{ name: "ferramentas:review", description: "Revisar com argumentos" },
 	],
-	agentListSkills: async () => [
+	agentListSkills: async ({ agent }) => [
 		{
 			id: "imported",
 			name: "Revisão importada",
@@ -207,9 +218,9 @@ const request: Record<string, (args?: any) => Promise<any>> = {
 			id: "skill",
 			name: "Revisão local",
 			description: "Revisar código e testes",
-			source: { kind: "harness", agent: "codex" },
+			source: { kind: "harness", agent },
 			origin: "local",
-			defaultFor: ["codex", "claude"],
+			defaultFor: [agent],
 		},
 	],
 	agentSetDefaultSkills: async () => true,

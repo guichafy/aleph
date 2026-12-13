@@ -7,7 +7,7 @@ const context = vi.hoisted(() => ({
 	root: "",
 	saved: undefined as string[] | undefined,
 }));
-vi.mock("../paths", () => ({ ptolemyDataDir: () => context.root }));
+vi.mock("../paths", () => ({ alephDataDir: () => context.root }));
 vi.mock("../skills/store", () => ({
 	skillsStore: { savedDefaults: async () => context.saved },
 }));
@@ -34,7 +34,7 @@ vi.mock("./store", () => ({
 }));
 const { extensionRequestHandlers } = await import("./ui-service");
 beforeEach(async () => {
-	context.root = await mkdtemp(join(tmpdir(), "ptolemy-default-projection-"));
+	context.root = await mkdtemp(join(tmpdir(), "aleph-default-projection-"));
 });
 afterEach(async () => {
 	await rm(context.root, { recursive: true, force: true });

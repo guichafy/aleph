@@ -4,7 +4,7 @@ import { expect, test } from "bun:test";
 import { KeychainSecretVault } from "../../src/bun/mcp/secrets";
 
 const enabled =
-	process.platform === "darwin" && process.env.PTOLEMY_IT_NATIVE_VAULT === "1";
+	process.platform === "darwin" && process.env.ALEPH_IT_NATIVE_VAULT === "1";
 test.skipIf(!enabled)(
 	"native MCP vault atomically replaces fresh empty, Unicode, empty and nonempty values",
 	async () => {

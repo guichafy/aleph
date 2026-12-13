@@ -208,7 +208,7 @@ export interface StoredMessage {
 	model?: string;
 }
 
-interface PtolemyRPCSchema extends ElectrobunRPCSchema {
+interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
 		requests: ExtensionRequests & {
 			listApps: { params: void; response: { name: string; path: string }[] };
@@ -376,7 +376,7 @@ export function onAgentEvent(listener: AgentEventListener): () => void {
 	return agentEventBuffer.subscribe(listener);
 }
 
-const rpcInstance = Electroview.defineRPC<PtolemyRPCSchema>({
+const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 	maxRequestTime: 90_000,
 	handlers: {
 		messages: {

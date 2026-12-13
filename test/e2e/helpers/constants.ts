@@ -6,14 +6,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PROJECT_ROOT = path.resolve(__dirname, "..", "..", "..");
 
 export const SCREENSHOTS_DIR =
-	process.env.PTOLEMY_E2E_SCREENSHOTS_DIR ??
+	process.env.ALEPH_E2E_SCREENSHOTS_DIR ??
 	path.join(PROJECT_ROOT, "docs", "screenshots");
 
 export const APP_PATH = path.join(
 	PROJECT_ROOT,
 	"build",
 	"dev-macos-arm64",
-	"ptolemy-dev.app",
+	"Aleph-dev.app",
 );
 
 export const APPIUM_HOST = "127.0.0.1";

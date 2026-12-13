@@ -108,7 +108,7 @@ function openChatWindow(sessionId?: string) {
 
 	console.log("[main] openChatWindow: creating new chat window");
 	chatWindow = new BrowserWindow({
-		title: "Ptolemy — Chat",
+		title: "Aleph — Chat",
 		url: "views://chatview/index.html",
 		hidden: false,
 		titleBarStyle: "default",
@@ -158,7 +158,7 @@ Utils.setDockIconVisible(false);
 // dock icon hidden, NSApp.mainMenu still participates in the responder chain.
 ApplicationMenu.setApplicationMenu([
 	{
-		label: "Ptolemy",
+		label: "Aleph",
 		submenu: [],
 	},
 	{
@@ -184,7 +184,7 @@ ApplicationMenu.setApplicationMenu([
 const url = "views://mainview/index.html";
 
 const mainWindow = new BrowserWindow({
-	title: "Ptolemy",
+	title: "Aleph",
 	url,
 	hidden: true,
 	titleBarStyle: "hidden",
@@ -301,14 +301,14 @@ if (!hotkeyOk) {
 }
 
 const baseMenu = [
-	{ type: "normal" as const, label: "Abrir", action: "open-window" },
+	{ type: "normal" as const, label: "Abrir Aleph", action: "open-window" },
 	{
 		type: "normal" as const,
 		label: "Configurações...",
 		action: "open-preferences",
 	},
 	{ type: "separator" as const },
-	{ type: "normal" as const, label: "Sair", action: "quit" },
+	{ type: "normal" as const, label: "Sair do Aleph", action: "quit" },
 ];
 
 tray.setMenu(

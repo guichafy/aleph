@@ -5,8 +5,8 @@
 import { spawn } from "node:child_process";
 
 try {
-	const raw = process.env.PTOLEMY_MCP_STDIO;
-	delete process.env.PTOLEMY_MCP_STDIO;
+	const raw = process.env.ALEPH_MCP_STDIO;
+	delete process.env.ALEPH_MCP_STDIO;
 	if (!raw) throw Error();
 	const config = JSON.parse(raw);
 	const child = spawn(config.command, config.args, {

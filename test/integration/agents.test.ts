@@ -13,16 +13,16 @@
  * - live (`bun run test:integration:live`): the `claude` and `codex` CLIs
  *   installed and signed in on this machine, against the real services.
  *
- * Ptolemy's own data (settings, sessions, projects) always goes to a
- * throwaway PTOLEMY_HOME. In live mode the agents keep the real $HOME, which
+ * Aleph's own data (settings, sessions, projects) always goes to a
+ * throwaway ALEPH_HOME. In live mode the agents keep the real $HOME, which
  * is where their sign-ins live.
  *
  * Environment knobs (inline, or in a git-ignored .env.test.local):
- *   PTOLEMY_IT_MODE=local|live      (the scripts set this)
- *   PTOLEMY_IT_AGENTS=claude,codex  (run only some agents)
- *   PTOLEMY_IT_CLAUDE_MODEL=haiku   (live: Claude model alias)
- *   PTOLEMY_IT_CODEX_MODEL=...      (live: Codex model; default = CLI config)
- *   PTOLEMY_CLAUDE_PATH / PTOLEMY_CODEX_PATH (force a CLI binary)
+ *   ALEPH_IT_MODE=local|live      (the scripts set this)
+ *   ALEPH_IT_AGENTS=claude,codex  (run only some agents)
+ *   ALEPH_IT_CLAUDE_MODEL=haiku   (live: Claude model alias)
+ *   ALEPH_IT_CODEX_MODEL=...      (live: Codex model; default = CLI config)
+ *   ALEPH_CLAUDE_PATH / ALEPH_CODEX_PATH (force a CLI binary)
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -45,17 +45,17 @@ import { skillListed } from "./helpers/skill-catalog";
 // imported: some of them resolve their data paths at import time.
 // ---------------------------------------------------------------------------
 
-const MODE = process.env.PTOLEMY_IT_MODE === "live" ? "live" : "local";
+const MODE = process.env.ALEPH_IT_MODE === "live" ? "live" : "local";
 const LIVE = MODE === "live";
 const WANTED = new Set(
-	(process.env.PTOLEMY_IT_AGENTS ?? "claude,codex")
+	(process.env.ALEPH_IT_AGENTS ?? "claude,codex")
 		.split(",")
 		.map((s) => s.trim())
 		.filter(Boolean),
 );
 
-const TMP = await mkdtemp(join(tmpdir(), "ptolemy-it-"));
-process.env.PTOLEMY_HOME = TMP;
+const TMP = await mkdtemp(join(tmpdir(), "aleph-it-"));
+process.env.ALEPH_HOME = TMP;
 
 // When the suite itself runs inside a Claude Code session, a spawned
 // `claude` would inherit that session's id and resume the wrong transcript.
@@ -72,7 +72,7 @@ if (!LIVE) {
 }
 
 // Only isolated local CLI configuration is changed; never write to real user Skills.
-const nativeNames = ["ptolemy-native-selected", "ptolemy-native-disabled"];
+const nativeNames = ["aleph-native-selected", "aleph-native-disabled"];
 if (!LIVE) {
 	for (const agent of ["claude", "codex"])
 		for (const name of nativeNames) {
@@ -80,7 +80,7 @@ if (!LIVE) {
 			await mkdir(directory, { recursive: true });
 			await writeFile(
 				join(directory, "SKILL.md"),
-				`---\nname: ${name}\ndescription: PTOLEMY_NATIVE_${name.endsWith("selected") ? "SELECTED" : "DISABLED"}_SENTINEL\n---\nOnly an offline fixture.`,
+				`---\nname: ${name}\ndescription: ALEPH_NATIVE_${name.endsWith("selected") ? "SELECTED" : "DISABLED"}_SENTINEL\n---\nOnly an offline fixture.`,
 			);
 		}
 }
@@ -98,19 +98,19 @@ const sm = await import("../../src/bun/claude/session-manager");
 const { loadSettings, saveSettings } = await import("../../src/bun/settings");
 const { SkillsStore } = await import("../../src/bun/skills/store");
 let integrationSkillId = "";
-const SKILL_NAME = "ptolemy-integration-review";
+const SKILL_NAME = "aleph-integration-review";
 
 const CLAUDE_MODEL = LIVE
-	? (process.env.PTOLEMY_IT_CLAUDE_MODEL ?? "haiku")
+	? (process.env.ALEPH_IT_CLAUDE_MODEL ?? "haiku")
 	: "haiku";
-const CODEX_MODEL = LIVE ? process.env.PTOLEMY_IT_CODEX_MODEL : undefined;
+const CODEX_MODEL = LIVE ? process.env.ALEPH_IT_CODEX_MODEL : undefined;
 
 // ---------------------------------------------------------------------------
 // Which agents can run here
 // ---------------------------------------------------------------------------
 
 async function claudeSkipReason(): Promise<string | null> {
-	if (!WANTED.has("claude")) return "fora de PTOLEMY_IT_AGENTS";
+	if (!WANTED.has("claude")) return "fora de ALEPH_IT_AGENTS";
 	try {
 		const { findClaudeCli } = await import("../../src/bun/claude/claude-cli");
 		const path = await findClaudeCli();
@@ -122,7 +122,7 @@ async function claudeSkipReason(): Promise<string | null> {
 }
 
 async function codexSkipReason(): Promise<string | null> {
-	if (!WANTED.has("codex")) return "fora de PTOLEMY_IT_AGENTS";
+	if (!WANTED.has("codex")) return "fora de ALEPH_IT_AGENTS";
 	const { getCodexAuthStatus } = await import("../../src/bun/codex/auth");
 	const status = await getCodexAuthStatus();
 	if (status.cliStatus === "not-installed") return "Codex CLI não instalado";
@@ -239,7 +239,7 @@ beforeAll(async () => {
 				"Review code when explicitly asked to perform a code review.",
 			source: {
 				kind: "github",
-				url: "https://github.com/ptolemy/test-fixture",
+				url: "https://github.com/aleph/test-fixture",
 				commit: "a".repeat(40),
 			},
 			files: [
@@ -268,7 +268,7 @@ beforeAll(async () => {
 			expect(nativeIds[agent]).toBeTruthy();
 		}
 	integrationSkillId = (
-		await catalog.importGithub("https://github.com/ptolemy/test-fixture")
+		await catalog.importGithub("https://github.com/aleph/test-fixture")
 	).id;
 	const settings = await loadSettings();
 	await saveSettings({
@@ -387,15 +387,15 @@ function scenario(agent: AgentKind, other: AgentKind) {
 					expect(
 						skillListed(
 							JSON.stringify(requests),
-							"ptolemy-native-selected",
-							"PTOLEMY_NATIVE_SELECTED_SENTINEL",
+							"aleph-native-selected",
+							"ALEPH_NATIVE_SELECTED_SENTINEL",
 						),
 					).toBe(true);
 					expect(
 						skillListed(
 							JSON.stringify(requests),
-							"ptolemy-native-disabled",
-							"PTOLEMY_NATIVE_DISABLED_SENTINEL",
+							"aleph-native-disabled",
+							"ALEPH_NATIVE_DISABLED_SENTINEL",
 						),
 					).toBe(false);
 					// The selected session model must reach the first API request.
@@ -557,15 +557,15 @@ for (const agent of ["codex", "claude"] as const) {
 			expect(
 				skillListed(
 					effective,
-					"ptolemy-native-selected",
-					"PTOLEMY_NATIVE_SELECTED_SENTINEL",
+					"aleph-native-selected",
+					"ALEPH_NATIVE_SELECTED_SENTINEL",
 				),
 			).toBe(false);
 			expect(
 				skillListed(
 					effective,
-					"ptolemy-native-disabled",
-					"PTOLEMY_NATIVE_DISABLED_SENTINEL",
+					"aleph-native-disabled",
+					"ALEPH_NATIVE_DISABLED_SENTINEL",
 				),
 			).toBe(false);
 			expect(effective).not.toContain(SKILL_NAME);

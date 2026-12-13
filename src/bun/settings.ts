@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { backupCorruptJson, writeJsonAtomic } from "./atomic-json";
 import { CODEX_DEFAULT_MODEL } from "./codex/constants";
-import { ptolemyHome } from "./paths";
+import { alephHome } from "./paths";
 
 export const KNOWN_PLUGIN_IDS = [
 	"general",
@@ -56,7 +56,7 @@ export interface ClaudeSettings {
 }
 
 /**
- * Codex sandbox modes Ptolemy exposes. `danger-full-access` is intentionally
+ * Codex sandbox modes Aleph exposes. `danger-full-access` is intentionally
  * absent: every conversation runs inside its own project directory and the
  * sandbox is what keeps Codex's writes there.
  */
@@ -421,7 +421,7 @@ export function validateSettings(value: unknown): ValidateResult {
 
 export function getSettingsPath(): string {
 	return join(
-		ptolemyHome(),
+		alephHome(),
 		"Library",
 		"Application Support",
 		"com.ptolomeu.app",

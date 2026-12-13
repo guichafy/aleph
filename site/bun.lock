@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "site",
+      "name": "aleph-site",
       "dependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "astro": "^7.5.1",

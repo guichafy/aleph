@@ -41,10 +41,10 @@ jobs:
       - run: bun run build:native
       - name: Verify native material contract
         run: |
-          clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/ptolemy-material-smoke"
-          "$RUNNER_TEMP/ptolemy-material-smoke"
-          clang -DPTOLEMY_FORCE_VIBRANCY=1 -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/ptolemy-vibrancy-smoke"
-          "$RUNNER_TEMP/ptolemy-vibrancy-smoke"
+          clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/aleph-material-smoke"
+          "$RUNNER_TEMP/aleph-material-smoke"
+          clang -DALEPH_FORCE_VIBRANCY=1 -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o "$RUNNER_TEMP/aleph-vibrancy-smoke"
+          "$RUNNER_TEMP/aleph-vibrancy-smoke"
       - run: bun run build:vite
       - run: bun run test:coverage
       # Agent integration tests (local mode): real SDKs and CLIs for Claude
@@ -116,11 +116,11 @@ jobs:
               if not root.exists():
                   continue
               for report in root.rglob("*"):
-                  if report.is_file() and report.suffix in {".ips", ".crash"} and any(name in report.name.lower() for name in ["bun", "ptolemy", "launcher"]):
+                  if report.is_file() and report.suffix in {".ips", ".crash"} and any(name in report.name.lower() for name in ["bun", "aleph", "launcher"]):
                       shutil.copy2(report, destination / report.name)
           PYDIAGNOSTICS
-          log show --style compact --last 10m --predicate 'process == "bun" OR process == "launcher" OR process == "ptolemy-dev"' > docs/screenshots/diagnostics/native-system.log 2>&1 || true
-          pgrep -lf 'bun|ptolemy|launcher' > docs/screenshots/diagnostics/processes.log || true
+          log show --style compact --last 10m --predicate 'process == "bun" OR process == "launcher" OR process == "Aleph-dev"' > docs/screenshots/diagnostics/native-system.log 2>&1 || true
+          pgrep -lf 'bun|Aleph|launcher' > docs/screenshots/diagnostics/processes.log || true
 
       - name: Upload screenshots
         if: always()

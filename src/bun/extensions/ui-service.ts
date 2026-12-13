@@ -6,7 +6,7 @@ import type { McpEditableServer } from "@/shared/mcp";
 import { ensureMcpCutover } from "../mcp/cutover";
 import { mcpOAuthService } from "../mcp/oauth";
 import { mcpRegistry } from "../mcp/registry";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import { skillsStore } from "../skills/store";
 import { effectiveComponents, prepareSessionExtensions } from "./activation";
 import { componentCapability } from "./capabilities";
@@ -31,7 +31,7 @@ type Handlers = {
 		params: ExtensionRequests[K]["params"],
 	) => Promise<ExtensionRequests[K]["response"]>;
 };
-const cwd = () => join(ptolemyDataDir(), "projects");
+const cwd = () => join(alephDataDir(), "projects");
 export async function selectedCommands(
 	agent: "claude" | "codex",
 	selections: ExtensionSelection[],

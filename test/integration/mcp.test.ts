@@ -7,7 +7,7 @@ test("both real offline CLIs call selected MCP via the shared runtime without ex
 		{
 			stdout: "pipe",
 			stderr: "pipe",
-			env: { ...process.env, PTOLEMY_IT_MODE: "local" },
+			env: { ...process.env, ALEPH_IT_MODE: "local" },
 		},
 	);
 	const [code, out, err] = await Promise.all([

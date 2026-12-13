@@ -9,7 +9,7 @@ import { githubFixture, skill } from "./test-fixtures";
 
 const roots: string[] = [];
 async function fixture(files: Record<string, string>) {
-	const cwd = await mkdtemp(join(tmpdir(), "ptolemy-extension-"));
+	const cwd = await mkdtemp(join(tmpdir(), "aleph-extension-"));
 	roots.push(cwd, join(cwd, "..", `backend-${cwd.split("/").pop()}`));
 	const store = new ExtensionsStore({
 		root: join(cwd, "library"),
@@ -136,7 +136,7 @@ test("hooks require final revision trust and unsupported metadata is specific", 
 });
 
 test("native snapshots retain old revisions and distinguish enabled installation from cache", async () => {
-	const cwd = await mkdtemp(join(tmpdir(), "ptolemy-native-extension-"));
+	const cwd = await mkdtemp(join(tmpdir(), "aleph-native-extension-"));
 	roots.push(cwd, join(cwd, "..", `backend-${cwd.split("/").pop()}`));
 	const local = join(cwd, "native");
 	await mkdir(join(local, "skills", "one"), { recursive: true });

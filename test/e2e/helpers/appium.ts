@@ -99,10 +99,10 @@ export async function createDriver() {
 			"appium:noReset": true,
 			"appium:skipAppKill": false,
 			"appium:newCommandTimeout": 120,
-			...(process.env.PTOLEMY_E2E_HOME
+			...(process.env.ALEPH_E2E_HOME
 				? {
 						"appium:environment": {
-							PTOLEMY_HOME: process.env.PTOLEMY_E2E_HOME,
+							ALEPH_HOME: process.env.ALEPH_E2E_HOME,
 						},
 					}
 				: {}),
@@ -303,7 +303,7 @@ case "prepare":
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String:Any]] ?? []
     var found = false
     for window in windows {
-        guard (window["kCGWindowOwnerName"] as? String) == "ptolemy-dev",
+        guard (window["kCGWindowOwnerName"] as? String) == "Aleph-dev",
               (window["kCGWindowAlpha"] as? Double ?? 0) > 0,
               let bounds = window["kCGWindowBounds"] as? [String:Any],
               let x = bounds["X"] as? Double, let y = bounds["Y"] as? Double,
@@ -332,8 +332,8 @@ case "click":
 case "bounds":
     let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String:Any]] ?? []
     for w in list {
-        if (w["kCGWindowOwnerName"] as? String) == "ptolemy-dev",
-           (w["kCGWindowName"] as? String) == "Ptolemy",
+        if (w["kCGWindowOwnerName"] as? String) == "Aleph-dev",
+           (w["kCGWindowName"] as? String) == "Aleph",
            let b = w["kCGWindowBounds"] as? [String:Any] {
             let x = b["X"] as? Int ?? 0
             let y = b["Y"] as? Int ?? 0

@@ -150,7 +150,7 @@ export async function executeRestricted(
 				"/bin/sh",
 				"-c",
 				spec.command,
-				"ptolemy-extension",
+				"aleph-extension",
 				...(spec.args ?? []),
 			],
 			{ cwd, env, detached: true, stdio: ["pipe", "pipe", "pipe"] },

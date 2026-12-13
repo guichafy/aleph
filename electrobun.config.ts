@@ -1,11 +1,11 @@
 import type { ElectrobunConfig } from "electrobun";
 
 const plainDevWatchIgnore =
-	process.env.PTOLEMY_DEV_MODE === "plain" ? ["dist/**", "dist-chat/**"] : [];
+	process.env.ALEPH_DEV_MODE === "plain" ? ["dist/**", "dist-chat/**"] : [];
 
 export default {
 	app: {
-		name: "ptolemy",
+		name: "Aleph",
 		identifier: "com.ptolomeu.app",
 		version: "0.18.1",
 	},
@@ -36,7 +36,7 @@ export default {
 		watchIgnore: ["src/bun/tray-icon.png", ...plainDevWatchIgnore],
 		mac: {
 			bundleCEF: false,
-			icons: "ptolemy.iconset",
+			icons: "aleph.iconset",
 		},
 		linux: {
 			bundleCEF: false,

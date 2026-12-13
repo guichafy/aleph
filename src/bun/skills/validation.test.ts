@@ -50,7 +50,7 @@ describe("Agent Skills specification", () => {
 			validateSkill(
 				valid.replace(
 					"description: Review code changes.",
-					"description: >\n  Review code changes.\nmetadata:\n  author: Ptolemy",
+					"description: >\n  Review code changes.\nmetadata:\n  author: Aleph",
 				),
 				"code-review",
 			),
@@ -114,7 +114,7 @@ describe("Agent Skills specification", () => {
 	])("rejects malformed metadata", (text) => {
 		expect(() => validateSkill(text, "code-review")).toThrow();
 	});
-	test("does not turn allowed-tools into Ptolemy permissions", () => {
+	test("does not turn allowed-tools into Aleph permissions", () => {
 		expect(
 			validateSkill(
 				valid.replace(

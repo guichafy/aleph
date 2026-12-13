@@ -25,7 +25,7 @@ export default defineConfig({
 	plugins: [swap, tailwindcss(), react()],
 	resolve: { alias: { "@": path.join(repo, "src") } },
 	build: {
-		outDir: process.env.PTOLEMY_UI_DIST ?? "/tmp/ptolemy-extension-ui-dist",
+		outDir: process.env.ALEPH_UI_DIST ?? "/tmp/aleph-extension-ui-dist",
 		emptyOutDir: true,
 		chunkSizeWarningLimit: 4000,
 	},

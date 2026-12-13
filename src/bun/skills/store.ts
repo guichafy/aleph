@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import type { AgentKind } from "@/shared/agent-protocol";
 import type { SkillBundle, SkillSummary } from "@/shared/skills";
 import { writeJsonAtomic } from "../atomic-json";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import { downloadGithubSkill } from "./github";
 import { readNativeDocument, readNativeFiles } from "./native";
 import { validateBundle, validateSkill } from "./validation";
@@ -41,7 +41,7 @@ export class SkillsStore {
 	private readonly harnessRoots: Record<AgentKind, string[]>;
 	private queue: Promise<void> = Promise.resolve();
 	constructor(options: StoreOptions = {}) {
-		this.root = options.root ?? join(ptolemyDataDir(), "skills");
+		this.root = options.root ?? join(alephDataDir(), "skills");
 		this.download = options.download ?? downloadGithubSkill;
 		const codexHome = process.env.CODEX_HOME || join(homedir(), ".codex");
 		this.harnessRoots = options.harnessRoots ?? {

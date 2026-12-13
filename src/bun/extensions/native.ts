@@ -143,7 +143,7 @@ export async function inventoryClaudePlugins(
 export async function inventoryClaudeBuiltins(
 	cli: string,
 ): Promise<BuiltinCommand[]> {
-	const config = await mkdtemp(join(tmpdir(), "ptolemy-cli-inventory-"));
+	const config = await mkdtemp(join(tmpdir(), "aleph-cli-inventory-"));
 	const { query } = await import("@anthropic-ai/claude-agent-sdk");
 	// /clear is a local command: it emits init.skills without a model request.
 	// The disposable config and disabled hooks prevent inventory from activating globals.

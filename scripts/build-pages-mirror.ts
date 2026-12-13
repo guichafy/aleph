@@ -1,16 +1,12 @@
 #!/usr/bin/env bun
 import { copyFile, mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { $ } from "bun";
 
-// Public URL of the GitHub Pages site. Explicit PAGES_BASE wins; in Actions it is
-// derived from GITHUB_REPOSITORY (owner.github.io/<repo>), matching the site's
-// `base` in astro.config.mjs, so a repo rename needs no code change here.
+import { pagesOrigin, pagesPath } from "../site/repository.mjs";
+
 const PAGES_BASE = (
-	process.env.PAGES_BASE ??
-	(process.env.GITHUB_REPOSITORY
-		? `https://${process.env.GITHUB_REPOSITORY.split("/")[0].toLowerCase()}.github.io/${process.env.GITHUB_REPOSITORY.split("/")[1]}`
-		: "https://guichafy.github.io/ptolemy")
+	process.env.PAGES_BASE ?? `${pagesOrigin}${pagesPath}`
 ).replace(/\/$/, "");
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
 const USAGE = [
@@ -44,14 +40,20 @@ if (!latestOnly) {
 		process.exit(1);
 	}
 	const versionDir = resolve(pagesDist, `v${version}`);
-	zipName = `ptolemy-${version}-macos-arm64.zip`;
+	zipName = basename(zipSrc);
+	if (
+		!["aleph", "ptolemy", "ptolomeu"].some(
+			(prefix) => zipName === `${prefix}-${version}-macos-arm64.zip`,
+		)
+	) {
+		throw new Error(`Unexpected release filename: ${zipName}`);
+	}
 	await mkdir(versionDir, { recursive: true });
 	await copyFile(zipSrc, resolve(versionDir, zipName));
 	console.log(`Staged ${zipName} → pages-dist/v${version}/`);
 }
 
-// Maps each published version to its zip name. Releases up to v0.10.x were
-// published as `ptolomeu-*` (the project's former name); newer ones as `ptolemy-*`.
+// Preserve the original asset name of each historical release.
 const zipsByVersion = await listPriorZips();
 if (version && zipName) zipsByVersion.set(version, zipName);
 const allVersions = Array.from(zipsByVersion.keys()).sort(compareSemverDesc);
@@ -88,12 +90,12 @@ async function listPriorZips(): Promise<Map<string, string>> {
 	}
 	const list = await $`git ls-tree -r --name-only origin/gh-pages`.text();
 	const re =
-		/^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/((?:ptolemy|ptolomeu)-\1-macos-arm64\.zip)$/;
+		/^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/((?:aleph|ptolemy|ptolomeu)-\1-macos-arm64\.zip)$/;
 	for (const line of list.split("\n")) {
 		const m = line.match(re);
 		if (!m) continue;
 		// Prefer the current name if a version somehow has both.
-		if (!zips.has(m[1]) || m[2].startsWith("ptolemy-")) zips.set(m[1], m[2]);
+		if (!zips.has(m[1]) || m[2].startsWith("aleph-")) zips.set(m[1], m[2]);
 	}
 	return zips;
 }

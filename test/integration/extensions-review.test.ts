@@ -19,7 +19,7 @@ import {
 import { configureLocalAgents } from "./helpers/local-agents";
 
 test("native inventory only permits data-open of an existing ID, denying metadata and removal", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-id-policy-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-id-policy-"));
 	const saved = { ...process.env };
 	const mocks = await configureLocalAgents(root, process.cwd());
 	try {
@@ -31,7 +31,7 @@ test("native inventory only permits data-open of an existing ID, denying metadat
 			before = await stat(id);
 		expect(
 			await inventoryCodexHooks(
-				process.env.PTOLEMY_CODEX_PATH!,
+				process.env.ALEPH_CODEX_PATH!,
 				root,
 				process.env as Record<string, string>,
 			),
@@ -60,7 +60,7 @@ test("native inventory only permits data-open of an existing ID, denying metadat
 		const unsupported = await stat(id);
 		await expect(
 			inventoryCodexHooks(
-				process.env.PTOLEMY_CODEX_PATH!,
+				process.env.ALEPH_CODEX_PATH!,
 				root,
 				process.env as Record<string, string>,
 			),
@@ -83,7 +83,7 @@ test("direct execution finds login-PATH tools and preserves only HOME and live p
 	const { executeRestricted } = await import(
 		"../../src/bun/extensions/extension-executor.mjs"
 	);
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-execution-env-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-execution-env-"));
 	const saved = { ...process.env };
 	try {
 		const bin = join(root, "bin");
@@ -143,12 +143,12 @@ test("Codex executes a materialized Skill's root/data asset instruction", async 
 	const { startMockResponsesServer } = await import(
 		"./helpers/mock-responses-server"
 	);
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-skill-asset-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-skill-asset-"));
 	const saved = { ...process.env };
 	const mocks = await configureLocalAgents(root, process.cwd());
 	let probe: ReturnType<typeof startMockResponsesServer> | undefined;
 	try {
-		process.env.PTOLEMY_HOME = root;
+		process.env.ALEPH_HOME = root;
 		const cwd = join(root, "project"),
 			plugin = join(root, "plugin");
 		await mkdir(cwd);
@@ -196,10 +196,10 @@ test("Codex executes a materialized Skill's root/data asset instruction", async 
 			`const result=await tools.exec_command({cmd:${JSON.stringify(command)},login:false});text(result.output);`,
 		);
 		const codex = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			configOverrides: [
-				`model_providers.ptolemy_mock.base_url=${JSON.stringify(probe.url)}`,
+				`model_providers.aleph_mock.base_url=${JSON.stringify(probe.url)}`,
 			],
 		});
 		await codex
@@ -244,7 +244,7 @@ test("cancellation races with shell child creation without leaving delayed write
 	const { executeRestricted } = await import(
 		"../../src/bun/extensions/extension-executor.mjs"
 	);
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-cancel-race-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-cancel-race-"));
 	try {
 		for (let i = 0; i < 30; i++) {
 			const signal = new AbortController();

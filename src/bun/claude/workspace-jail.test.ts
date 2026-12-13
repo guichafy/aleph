@@ -8,7 +8,7 @@ describe("isInsideWorkspace", () => {
 	let ws: string;
 
 	beforeEach(async () => {
-		ws = await realpath(await mkdtemp(join(tmpdir(), "ptolemy-jail-")));
+		ws = await realpath(await mkdtemp(join(tmpdir(), "aleph-jail-")));
 	});
 
 	afterEach(async () => {
@@ -48,7 +48,7 @@ describe("isInsideWorkspace", () => {
 describe("checkToolInput — Write/Edit/NotebookEdit", () => {
 	let ws: string;
 	beforeEach(async () => {
-		ws = await realpath(await mkdtemp(join(tmpdir(), "ptolemy-jail-")));
+		ws = await realpath(await mkdtemp(join(tmpdir(), "aleph-jail-")));
 	});
 	afterEach(async () => {
 		await rm(ws, { recursive: true, force: true });
@@ -106,9 +106,7 @@ describe("checkToolInput — Write/Edit/NotebookEdit", () => {
 	});
 
 	it("denies Write through a symlink that points outside the workspace", async () => {
-		const outside = await realpath(
-			await mkdtemp(join(tmpdir(), "ptolemy-out-")),
-		);
+		const outside = await realpath(await mkdtemp(join(tmpdir(), "aleph-out-")));
 		try {
 			await symlink(outside, join(ws, "out-link"));
 			const result = checkToolInput(ws, "Write", {
@@ -125,7 +123,7 @@ describe("checkToolInput — Write/Edit/NotebookEdit", () => {
 describe("checkToolInput — Bash", () => {
 	let ws: string;
 	beforeEach(async () => {
-		ws = await realpath(await mkdtemp(join(tmpdir(), "ptolemy-jail-")));
+		ws = await realpath(await mkdtemp(join(tmpdir(), "aleph-jail-")));
 	});
 	afterEach(async () => {
 		await rm(ws, { recursive: true, force: true });
@@ -184,9 +182,7 @@ describe("checkToolInput — Bash", () => {
 	});
 
 	it("denies writes through symlinked directories", async () => {
-		const outside = await realpath(
-			await mkdtemp(join(tmpdir(), "ptolemy-out-")),
-		);
+		const outside = await realpath(await mkdtemp(join(tmpdir(), "aleph-out-")));
 		try {
 			await symlink(outside, join(ws, "out-link"));
 			const r = checkToolInput(ws, "Bash", {
@@ -326,7 +322,7 @@ describe("checkToolInput — Bash", () => {
 describe("checkToolInput — other tools", () => {
 	let ws: string;
 	beforeEach(async () => {
-		ws = await realpath(await mkdtemp(join(tmpdir(), "ptolemy-jail-")));
+		ws = await realpath(await mkdtemp(join(tmpdir(), "aleph-jail-")));
 	});
 	afterEach(async () => {
 		await rm(ws, { recursive: true, force: true });

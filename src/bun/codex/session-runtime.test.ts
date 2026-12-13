@@ -198,7 +198,7 @@ it("passes one owned MCP context through all turns and disposes it when the sess
 	const mcp = {
 		servers: {},
 		codexConfig: {},
-		env: { PTOLEMY_MCP_LOCAL: "local-token" },
+		env: { ALEPH_MCP_LOCAL: "local-token" },
 		dispose: vi.fn(async () => {}),
 	};
 	const createThread = vi.fn(

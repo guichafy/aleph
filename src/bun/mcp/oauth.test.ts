@@ -84,7 +84,7 @@ describe("MCP browser OAuth", () => {
 		);
 	}
 	beforeEach(async () => {
-		root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-oauth-"));
+		root = await mkdtemp(join(tmpdir(), "aleph-mcp-oauth-"));
 		opened = [];
 		exchanges = 0;
 		refreshes = 0;
@@ -180,8 +180,8 @@ describe("MCP browser OAuth", () => {
 			if (url.pathname === "/register") {
 				registrations++;
 				const metadata = JSON.parse(body);
-				registeredRedirects.set("ptolemy-test", metadata.redirect_uris);
-				res.end(JSON.stringify({ ...metadata, client_id: "ptolemy-test" }));
+				registeredRedirects.set("aleph-test", metadata.redirect_uris);
+				res.end(JSON.stringify({ ...metadata, client_id: "aleph-test" }));
 				return;
 			}
 			if (url.pathname === "/revoke") {

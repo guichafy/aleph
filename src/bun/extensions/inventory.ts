@@ -5,7 +5,7 @@ import type { ExtensionSelection } from "@/shared/extensions";
 import { findClaudeCli } from "../claude/claude-cli";
 import { buildCodexEnv, findCodexCli } from "../codex/codex-cli";
 import { mcpRegistry } from "../mcp/registry";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import { skillsStore } from "../skills/store";
 import { prepareSessionExtensions } from "./activation";
 import { boundMcpCapability } from "./mcp";
@@ -71,7 +71,7 @@ export async function extensionSelectionCapabilities(
 	];
 	const prepared = await prepareSessionExtensions(
 		"preview",
-		join(ptolemyDataDir(), "projects", "extension-preview"),
+		join(alephDataDir(), "projects", "extension-preview"),
 		selections,
 		agent,
 		{ materialize: false },
@@ -126,7 +126,7 @@ export async function extensionSelectionCapabilities(
 }
 export async function codexHookSetupReason(): Promise<string | undefined> {
 	try {
-		const cwd = join(ptolemyDataDir(), "projects");
+		const cwd = join(alephDataDir(), "projects");
 		await mkdir(cwd, { recursive: true, mode: 0o700 });
 		const hooks = await inventoryCodexHooks(
 			await findCodexCli(),

@@ -41,7 +41,7 @@ const bundle = (name: string) => ({
 	],
 });
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), "ptolemy-workspace-skills-"));
+	root = await mkdtemp(join(tmpdir(), "aleph-workspace-skills-"));
 });
 afterEach(async () => {
 	await rm(root, { recursive: true, force: true });

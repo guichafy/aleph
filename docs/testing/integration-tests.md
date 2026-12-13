@@ -78,7 +78,7 @@ Na saída aparecem o modo e a pasta temporária usada, e um aviso para cada agen
 
 ```
 [integration] codex pulado (live): Codex CLI sem login (rode `codex login`)
-[integration] modo=live dados=/var/folders/.../ptolemy-it-AbC123
+[integration] modo=live dados=/var/folders/.../aleph-it-AbC123
 ```
 
 Um agente é pulado quando o CLI não é encontrado ou, no caso do Codex, quando `codex login status` não indica login. Os testes do outro agente rodam normalmente. O teste de troca de agente só roda quando os dois estão disponíveis.
@@ -93,30 +93,30 @@ Todas as opções são variáveis de ambiente. Dá para passá-las na linha de c
 
 | Variável | Modo | Padrão | Para que serve |
 |---|---|---|---|
-| `PTOLEMY_IT_MODE` | ambos | `local` | `live` liga o modo real. Os scripts já definem isso |
-| `PTOLEMY_IT_AGENTS` | ambos | `claude,codex` | Roda só alguns agentes, por exemplo `codex` |
-| `PTOLEMY_IT_CLAUDE_MODEL` | real | `haiku` | Modelo do Claude. Use um apelido (`haiku`, `sonnet`, `opus`), veja [Problema conhecido](#problema-conhecido-modelo-do-claude-na-retomada) |
-| `PTOLEMY_IT_CODEX_MODEL` | real | modelo do CLI | Modelo do Codex, por exemplo `gpt-6-luna`. Sem a variável, vale o configurado no `~/.codex/config.toml` |
-| `PTOLEMY_CLAUDE_PATH` | ambos | detecção normal | Força um binário do Claude Code. O app também respeita essa variável |
-| `PTOLEMY_CODEX_PATH` | ambos | detecção normal | Força um binário do Codex. O app também respeita essa variável |
+| `ALEPH_IT_MODE` | ambos | `local` | `live` liga o modo real. Os scripts já definem isso |
+| `ALEPH_IT_AGENTS` | ambos | `claude,codex` | Roda só alguns agentes, por exemplo `codex` |
+| `ALEPH_IT_CLAUDE_MODEL` | real | `haiku` | Modelo do Claude. Use um apelido (`haiku`, `sonnet`, `opus`), veja [Problema conhecido](#problema-conhecido-modelo-do-claude-na-retomada) |
+| `ALEPH_IT_CODEX_MODEL` | real | modelo do CLI | Modelo do Codex, por exemplo `gpt-6-luna`. Sem a variável, vale o configurado no `~/.codex/config.toml` |
+| `ALEPH_CLAUDE_PATH` | ambos | detecção normal | Força um binário do Claude Code. O app também respeita essa variável |
+| `ALEPH_CODEX_PATH` | ambos | detecção normal | Força um binário do Codex. O app também respeita essa variável |
 
 Exemplos:
 
 ```bash
 # Só o Codex, com o modelo mais econômico
-PTOLEMY_IT_AGENTS=codex PTOLEMY_IT_CODEX_MODEL=gpt-6-luna bun run test:integration:live
+ALEPH_IT_AGENTS=codex ALEPH_IT_CODEX_MODEL=gpt-6-luna bun run test:integration:live
 
 # Configuração fixa da sua máquina
 cat > .env.test.local <<'ENV'
-PTOLEMY_IT_CLAUDE_MODEL=sonnet
-PTOLEMY_IT_CODEX_MODEL=gpt-6-luna
+ALEPH_IT_CLAUDE_MODEL=sonnet
+ALEPH_IT_CODEX_MODEL=gpt-6-luna
 ENV
 bun run test:integration:live
 ```
 
 ## Isolamento: o que o teste toca na sua máquina
 
-- **Dados do Ptolemy:** nunca são tocados. A suíte define `PTOLEMY_HOME` com uma pasta temporária, apagada no fim. O app passa a gravar ali as configurações (`Library/Application Support/com.ptolomeu.app/settings.json`), as sessões, os projetos, as decisões de ferramenta e os MCP servers, em vez de `~/.ptolomeu` e `~/Library` (veja `src/bun/paths.ts`).
+- **Dados do Aleph:** nunca são tocados. A suíte define `ALEPH_HOME` com uma pasta temporária, apagada no fim. O app passa a gravar ali as configurações (`Library/Application Support/com.ptolomeu.app/settings.json`), as sessões, os projetos, as decisões de ferramenta e os MCP servers, em vez de `~/.ptolomeu` e `~/Library` (veja `src/bun/paths.ts`).
 - **`$HOME`:** não é alterado, para que os CLIs encontrem o login no modo real.
 - **Modo local:** a configuração dos CLIs também fica isolada na pasta temporária (`CLAUDE_CONFIG_DIR` e `CODEX_HOME`), e as variáveis `ANTHROPIC_*` e `CLAUDE_CODE_*` do ambiente são removidas, para que nada desvie o Claude Code para outro servidor.
 - **Rodando dentro do Claude Code:** se a suíte rodar numa sessão do próprio Claude Code (um agente trabalhando no repositório, por exemplo), o CLI filho herdaria o ID dessa sessão e retomaria a transcrição errada. A suíte remove `CLAUDE_CODE_SESSION_ID` e `CLAUDE_CODE_REMOTE_SESSION_ID` nos dois modos.
@@ -141,24 +141,24 @@ Ponto central do desenho: **os servidores falsos não guardam estado da conversa
 - **A interface é o app do chat de verdade** (`src/chatview`), compilado pelo Vite e aberto no Chromium pelo Playwright. A única troca é o transporte: o RPC do Electrobun vira um WebSocket para um servidor ponte dentro do teste (`web/ws-rpc.ts`). O módulo `electrobun/main` é substituído por um que repassa as mensagens para esse WebSocket, porque o runtime do Electrobun só carrega dentro do app.
 - **O que o teste confere:** os cartões das ferramentas de cada agente, a resposta do segundo turno (memória), o seletor mostrando o modelo real e não o apelido, o indicador de contexto, o painel de detalhamento carregado e nenhum erro no console da página.
 
-Variáveis: `PTOLEMY_SCREENSHOTS_DIR` muda a pasta de saída; `PTOLEMY_E2E_SKIP_BUILD=1` reaproveita o último build da interface. Na primeira vez, instale o navegador do Playwright com `bunx playwright install chromium`.
+Variáveis: `ALEPH_SCREENSHOTS_DIR` muda a pasta de saída; `ALEPH_E2E_SKIP_BUILD=1` reaproveita o último build da interface. Na primeira vez, instale o navegador do Playwright com `bunx playwright install chromium`.
 
 Diferente do `bun run screenshots` (Appium no app do macOS), este roda em qualquer sistema e não precisa do dev bundle. A renderização é do Chromium, não do WebKit do macOS, então fontes e bordas podem variar um pouco em relação ao app.
 
 ## UI de extensões e launchers empacotados
 
 ```bash
-PTOLEMY_UI_SCREENSHOTS=/tmp/ptolemy-ui bun test --timeout 60000 test/e2e-extensions
-PTOLEMY_SCREENSHOTS_DIR=/tmp/ptolemy-chat bun test --timeout 300000 test/e2e-chat
+ALEPH_UI_SCREENSHOTS=/tmp/aleph-ui bun test --timeout 60000 test/e2e-extensions
+ALEPH_SCREENSHOTS_DIR=/tmp/aleph-chat bun test --timeout 300000 test/e2e-chat
 ```
 
 `e2e-extensions` constrói os fontes atuais em diretório temporário antes de servir Configurações/composer/CSS reais em Chromium com RPC fake local: navegação, rascunho inválido/foco/aria, callback copiado, estados OAuth, seleção de Skills/builtins/pacotes e teclado de comandos, inclusive largura de 480px e CLI ausente com erro visível/importação acessível/criação bloqueada. Não comprova OAuth/backend real. `e2e-chat` usa backend/session managers e ambos os CLIs reais contra mocks locais, validando turnos, ferramentas, modelo/contexto e ausência de erros do renderer. Não é o webview Appium da distribuição; `bun run test:e2e` cobre esse boundary separadamente.
 
-Após construir um bundle real, execute `bun run verify:bundle` (usa `build/dev-macos-arm64/ptolemy-dev.app`; o job E2E do CI roda o mesmo comando) ou, para outro `.app`:
+Após construir um bundle real, execute `bun run verify:bundle` (usa `build/dev-macos-arm64/Aleph-dev.app`; o job E2E do CI roda o mesmo comando) ou, para outro `.app`:
 
 ```bash
-bun scripts/verify-mcp-bundle.ts /caminho/ptolemy-dev.app
-bun scripts/verify-extension-bundle.ts /caminho/ptolemy-dev.app
+bun scripts/verify-mcp-bundle.ts /caminho/Aleph-dev.app
+bun scripts/verify-extension-bundle.ts /caminho/Aleph-dev.app
 ```
 
 Os scripts usam Bun/launchers/executor do próprio `.app`, cwd descartável e PATH mínimo; verificam conexão MCP e confinamento/read-only/cancelamento dos filhos do executor. Se houver watcher Electrobun ativo, copie fonte/config/assets para diretório temporário, vincule dependências e construa lá; não pare o watcher nem altere configuração/build ativos. Não afirme distribuição empacotada com base só em executar fonte pelo Bun de desenvolvimento.
@@ -172,10 +172,10 @@ O job `build-and-test` do `.github/workflows/ci.yml` roda `bun run test:integrat
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
 | `codex pulado (live): Codex CLI sem login` | `codex login status` não indica login | `codex login` e rode de novo |
-| `codex pulado: Codex CLI não instalado` | O `codex` não está no `PATH` do shell de login nem nos caminhos comuns | Instale (`npm install -g @openai/codex`) ou defina `PTOLEMY_CODEX_PATH` |
+| `codex pulado: Codex CLI não instalado` | O `codex` não está no `PATH` do shell de login nem nos caminhos comuns | Instale (`npm install -g @openai/codex`) ou defina `ALEPH_CODEX_PATH` |
 | Timeout no turno do Codex, com erros `Reconnecting... n/5` | O CLI não alcança a OpenAI (rede, proxy ou firewall) | Confira a rede ou o proxy. Esses avisos de reconexão não aparecem no chat, só a causa final |
 | Timeout no turno do Claude | CLI deslogado, sem rede ou modelo indisponível | Rode `claude -p "oi"` no terminal para ver o erro direto |
-| Erro de modelo no modo real | O modelo pedido não existe no seu plano | Ajuste `PTOLEMY_IT_CLAUDE_MODEL` ou `PTOLEMY_IT_CODEX_MODEL` |
+| Erro de modelo no modo real | O modelo pedido não existe no seu plano | Ajuste `ALEPH_IT_CLAUDE_MODEL` ou `ALEPH_IT_CODEX_MODEL` |
 | No modo local, erros de conexão com `127.0.0.1` | Um proxy HTTP está interceptando o loopback | A suíte já acrescenta `127.0.0.1` e `localhost` ao `NO_PROXY`. Confira se o seu proxy respeita essa variável |
 | Retomada a frio do Claude com modelo `default` | Problema conhecido abaixo | Use um apelido de modelo |
 
@@ -201,10 +201,10 @@ O chat E2E inclui 80 Skills de fixture e, nos dois agentes, cancela/aplica uma s
 Para executar o ensaio AppKit sem abrir uma conversa ou alterar preferências do sistema:
 
 ```bash
-clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o /tmp/ptolemy-material-smoke
-/tmp/ptolemy-material-smoke
+clang -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -arch arm64 test/native/material-smoke.m src/bun/native/window-material.m -o /tmp/aleph-material-smoke
+/tmp/aleph-material-smoke
 ```
 
-Acrescente `-DPTOLEMY_FORCE_VIBRANCY` à compilação para exercitar o fallback no macOS 26+. O teste exige uma sessão macOS com AppKit disponível e verifica content view, resize, idempotência, janela transparente e alternância de aparência da janela, sem mudar o tema do sistema.
+Acrescente `-DALEPH_FORCE_VIBRANCY` à compilação para exercitar o fallback no macOS 26+. O teste exige uma sessão macOS com AppKit disponível e verifica content view, resize, idempotência, janela transparente e alternância de aparência da janela, sem mudar o tema do sistema.
 
-O Appium pode receber `PTOLEMY_E2E_HOME` para iniciar o app com dados descartáveis e `PTOLEMY_E2E_SCREENSHOTS_DIR` para capturas fora do repositório; o app precisa estar fechado para o ambiente de lançamento ser aplicado. Não use uma execução que encerre uma instância pessoal com trabalho ativo. Nesta verificação local, Mac2 falhou ao iniciar o WebDriverAgent antes de abrir o aplicativo; o controle alternativo de UI retornou timeout/cgWindowNotFound. As capturas de vidro sobre o desktop e as transições nativas completas continuam exigindo uma sessão de automação funcional.
+O Appium pode receber `ALEPH_E2E_HOME` para iniciar o app com dados descartáveis e `ALEPH_E2E_SCREENSHOTS_DIR` para capturas fora do repositório; o app precisa estar fechado para o ambiente de lançamento ser aplicado. Não use uma execução que encerre uma instância pessoal com trabalho ativo. Nesta verificação local, Mac2 falhou ao iniciar o WebDriverAgent antes de abrir o aplicativo; o controle alternativo de UI retornou timeout/cgWindowNotFound. As capturas de vidro sobre o desktop e as transições nativas completas continuam exigindo uma sessão de automação funcional.

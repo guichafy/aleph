@@ -1,4 +1,4 @@
-const REPO = "guichafy/ptolemy";
+import { REPO } from "../../repository.mjs";
 // Derived from `site` + `base` in astro.config.mjs (single source of truth).
 const PAGES_BASE = `${import.meta.env.SITE.replace(/\/$/, "")}${import.meta.env.BASE_URL.replace(/\/$/, "")}`;
 
@@ -61,7 +61,7 @@ export async function fetchReleases(limit = 20): Promise<ReleasesResult> {
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
 		"X-GitHub-Api-Version": "2022-11-28",
-		"User-Agent": "ptolemy-site",
+		"User-Agent": "aleph-site",
 	};
 	if (token) headers.Authorization = `Bearer ${token}`;
 

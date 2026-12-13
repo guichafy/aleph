@@ -110,7 +110,7 @@ test("native hook inventory rejects missing sources and managed load errors", ()
 });
 
 test("inventory refuses missing or invalid installation IDs before starting the CLI", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-hook-id-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-hook-id-"));
 	try {
 		await expect(
 			inventoryCodexHooks("/never-execute", root, { CODEX_HOME: root }),

@@ -48,7 +48,7 @@ export async function configureLocalAgents(
 	process.env.ANTHROPIC_API_KEY = "mock-key";
 	process.env.CLAUDE_CONFIG_DIR = join(tmp, ".claude");
 	process.env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1";
-	process.env.PTOLEMY_CLAUDE_PATH ??= join(
+	process.env.ALEPH_CLAUDE_PATH ??= join(
 		repo,
 		"node_modules",
 		"@anthropic-ai",
@@ -66,13 +66,8 @@ export async function configureLocalAgents(
 		join(codexHome, "config.toml"),
 		mockCodexConfigToml(responsesMock.url),
 	);
-	process.env.PTOLEMY_MOCK_API_KEY = "mock-key";
-	process.env.PTOLEMY_CODEX_PATH ??= join(
-		repo,
-		"node_modules",
-		".bin",
-		"codex",
-	);
+	process.env.ALEPH_MOCK_API_KEY = "mock-key";
+	process.env.ALEPH_CODEX_PATH ??= join(repo, "node_modules", ".bin", "codex");
 
 	return {
 		anthropicMock,

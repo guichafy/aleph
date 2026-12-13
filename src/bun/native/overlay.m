@@ -198,7 +198,7 @@ int registerHotkey(void *nsWindowPtr) {
     }
 
     // Command+Shift+Space: kVK_Space=49, cmdKey+shiftKey
-    EventHotKeyID hotKeyID = { 'PTol', 1 };
+    EventHotKeyID hotKeyID = { 'Alph', 1 };
     UInt32 modifiers = cmdKey | shiftKey;
     OSStatus status = RegisterEventHotKey(49, modifiers, hotKeyID,
                                           GetApplicationEventTarget(), 0, &hotKeyRef);

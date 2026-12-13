@@ -180,7 +180,7 @@ export class GithubRepository {
 			{
 				headers: {
 					Accept: "application/vnd.github+json",
-					"User-Agent": "Ptolemy",
+					"User-Agent": "Aleph",
 				},
 				redirect: "error",
 				signal: this.signal,
@@ -221,7 +221,7 @@ export class GithubRepository {
 			{
 				headers: {
 					Accept: "application/octet-stream",
-					"User-Agent": "Ptolemy",
+					"User-Agent": "Aleph",
 				},
 				redirect: "error",
 				signal: this.signal,

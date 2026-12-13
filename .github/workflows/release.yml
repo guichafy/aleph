@@ -51,9 +51,9 @@ jobs:
       - name: Detect new release
         id: release
         run: |
-          if compgen -G "ptolemy-*-macos-arm64.zip" > /dev/null; then
+          if compgen -G "aleph-*-macos-arm64.zip" > /dev/null; then
             VERSION=$(jq -r .version package.json)
-            ZIP="ptolemy-${VERSION}-macos-arm64.zip"
+            ZIP="aleph-${VERSION}-macos-arm64.zip"
             echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
             echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
             echo "published=true" >> "$GITHUB_OUTPUT"

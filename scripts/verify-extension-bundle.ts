@@ -6,9 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import { extensionLauncherPaths } from "../src/bun/extensions/hooks";
 
 const bundle = resolve(
-	process.argv[2] ?? "build/dev-macos-arm64/ptolemy-dev.app",
+	process.argv[2] ?? "build/dev-macos-arm64/Aleph-dev.app",
 );
-const root = await mkdtemp(join(tmpdir(), "ptolemy-bundled-extension-")),
+const root = await mkdtemp(join(tmpdir(), "aleph-bundled-extension-")),
 	cwd = join(root, "workspace");
 await mkdir(cwd);
 try {
