@@ -1,3 +1,11 @@
+# [0.21.0](https://github.com/guichafy/aleph/compare/v0.20.0...v0.21.0) (2026-12-13)
+
+
+### Features
+
+* **github:** browse, preview and clone repositories from the palette ([2a3a98a](https://github.com/guichafy/aleph/commit/2a3a98ae92450c019bf75b7935dc56bc67df41e1))
+* **settings:** personalize the palette and configure each plugin in a searchable workspace ([c3e9d01](https://github.com/guichafy/aleph/commit/c3e9d019e2104e9a1ba422cc4c01ba9ff54612f7))
+
 # [0.20.0](https://github.com/guichafy/aleph/compare/v0.19.0...v0.20.0) (2026-12-13)
 
 
