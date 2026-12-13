@@ -18,7 +18,7 @@ import type {
 	ExtensionPackage,
 	ExtensionSelection,
 } from "@/shared/extensions";
-import { ptolemyHome } from "../paths";
+import { alephHome } from "../paths";
 import { withoutToolGrants } from "../skills/workspace";
 import type { ExtensionAgent } from "./agents";
 import { type ComponentCapability, componentCapability } from "./capabilities";
@@ -277,7 +277,7 @@ export async function prepareSessionExtensions(
 						basename(deps.executionDirectory),
 					)
 				: join(
-						await canonicalLocation(resolve(ptolemyHome())),
+						await canonicalLocation(resolve(alephHome())),
 						".ptolomeu",
 						"extensions",
 						"execution",
@@ -425,7 +425,7 @@ export async function prepareSessionExtensions(
 						(await lstat(target).catch(() => null)) &&
 						!owned.includes(extensionNamespace(pkg.id))
 					)
-						throw Error("Destino da extensão Codex não pertence ao Ptolemy.");
+						throw Error("Destino da extensão Codex não pertence ao Aleph.");
 					await rm(target, { recursive: true, force: true });
 					await cp(root, target, { recursive: true });
 					const allowed = new Set(

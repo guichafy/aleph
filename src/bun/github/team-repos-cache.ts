@@ -37,7 +37,7 @@ export async function fetchAllTeamRepos(
 ): Promise<TeamRepo[]> {
 	const headers: Record<string, string> = {
 		Accept: "application/vnd.github+json",
-		"User-Agent": "Ptolemy",
+		"User-Agent": "Aleph",
 	};
 	if (token) headers.Authorization = `Bearer ${token}`;
 

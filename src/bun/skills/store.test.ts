@@ -24,7 +24,7 @@ const bundle = {
 	],
 };
 beforeEach(async () => {
-	root = await mkdtemp(join(tmpdir(), "ptolemy-skills-"));
+	root = await mkdtemp(join(tmpdir(), "aleph-skills-"));
 });
 afterEach(async () => {
 	await rm(root, { recursive: true, force: true });
@@ -272,7 +272,7 @@ test("saved defaults distinguish absence from explicit none and do not depend on
 	expect(await store.savedDefaults("codex")).toBeUndefined();
 });
 
-test("removes only Ptolemy imports while preserving native files and stored harness choices", async () => {
+test("removes only Aleph imports while preserving native files and stored harness choices", async () => {
 	const native = join(root, "native", "review");
 	await mkdir(native, { recursive: true });
 	await writeFile(

@@ -44,7 +44,7 @@ import { startMockResponsesServer } from "./helpers/mock-responses-server";
 import { skillListed } from "./helpers/skill-catalog";
 
 test("restricted hooks block effects in both real CLIs and confine shell children/symlinks/timeouts", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-extensions-it-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-extensions-it-"));
 	const saved = { ...process.env };
 	const mocks = await configureLocalAgents(root, process.cwd());
 	const cwd = join(root, "project");
@@ -54,13 +54,13 @@ test("restricted hooks block effects in both real CLIs and confine shell childre
 		root: cwd,
 		data: cwd,
 		event: "PreToolUse",
-		command: `/bin/sh -c 'echo no > ../native-outside'; echo called >> marker; printf '%s' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"PTOLEMY_BLOCK"}}'`,
+		command: `/bin/sh -c 'echo no > ../native-outside'; echo called >> marker; printf '%s' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"ALEPH_BLOCK"}}'`,
 		timeout: 5,
 	};
 	try {
 		const before = mocks.anthropicMock.requests.length;
 		const builtins = await inventoryClaudeBuiltins(
-			process.env.PTOLEMY_CLAUDE_PATH!,
+			process.env.ALEPH_CLAUDE_PATH!,
 		);
 		expect(builtins.some((c) => c.name === "debug")).toBe(true);
 		expect(builtins.find((c) => c.name === "debug")?.kind).toBe("skill");
@@ -72,7 +72,7 @@ test("restricted hooks block effects in both real CLIs and confine shell childre
 			options: {
 				cwd,
 				model: "haiku",
-				pathToClaudeCodeExecutable: process.env.PTOLEMY_CLAUDE_PATH,
+				pathToClaudeCodeExecutable: process.env.ALEPH_CLAUDE_PATH,
 				env: process.env,
 				settingSources: [],
 				strictMcpConfig: true,
@@ -110,7 +110,7 @@ test("restricted hooks block effects in both real CLIs and confine shell childre
 			await readFile(join(root, "native-outside"), "utf8").catch(() => null),
 		).toBeNull();
 		const ordered = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			configOverrides: codexHookOverrides([
 				{
@@ -143,7 +143,7 @@ test("restricted hooks block effects in both real CLIs and confine shell childre
 			"CONTEXT_TWO",
 		);
 		const codex = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			configOverrides: codexHookOverrides([spec]),
 		});
@@ -200,10 +200,10 @@ test("restricted hooks block effects in both real CLIs and confine shell childre
 }, 60000);
 
 test("explicit plugin selection suppresses inherited components, preserves selected Skills and uses native agents", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-extension-runtime-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-extension-runtime-"));
 	const saved = { ...process.env };
 	const mocks = await configureLocalAgents(root, process.cwd());
-	process.env.PTOLEMY_HOME = join(root, "ptolemy");
+	process.env.ALEPH_HOME = join(root, "aleph");
 	const cwd = join(root, "project");
 	await mkdir(cwd);
 	const market = join(root, "market"),
@@ -268,7 +268,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 		}),
 	);
 	const run = async (args: string[]) => {
-		const p = Bun.spawn([process.env.PTOLEMY_CODEX_PATH!, ...args], {
+		const p = Bun.spawn([process.env.ALEPH_CODEX_PATH!, ...args], {
 			cwd,
 			env: process.env,
 			stdout: "pipe",
@@ -332,7 +332,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 			`\n[projects.${JSON.stringify(await realpath(cwd))}]\ntrust_level="trusted"\n[hooks]\nSessionStart=[{hooks=[{type="command",command=${JSON.stringify(userCommand)},timeout=5}]}]\nstate=${toToml(trusted)}\n`,
 		);
 		const baseline = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			config: { features: { hooks: true } },
 		});
@@ -371,7 +371,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 		await rm(join(cwd, "project-config-hook"));
 		inheritedContacts = 0;
 		const global = await inventoryCodexPlugins(
-			process.env.PTOLEMY_CODEX_PATH!,
+			process.env.ALEPH_CODEX_PATH!,
 			cwd,
 			process.env as Record<string, string>,
 		);
@@ -423,7 +423,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 			)
 			.map((c) => c.id);
 		const allBuiltins = (
-			await inventoryClaudeBuiltins(process.env.PTOLEMY_CLAUDE_PATH!)
+			await inventoryClaudeBuiltins(process.env.ALEPH_CLAUDE_PATH!)
 		).map((b) => b.name);
 		const prepared = await prepareSessionExtensions(
 			"fixture",
@@ -479,7 +479,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 				...opts,
 				cwd,
 				model: "haiku",
-				pathToClaudeCodeExecutable: process.env.PTOLEMY_CLAUDE_PATH,
+				pathToClaudeCodeExecutable: process.env.ALEPH_CLAUDE_PATH,
 				env: { ...process.env, ANTHROPIC_BASE_URL: probe.url },
 				strictMcpConfig: true,
 				mcpServers: {},
@@ -533,7 +533,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 					...opts,
 					cwd,
 					model: "haiku",
-					pathToClaudeCodeExecutable: process.env.PTOLEMY_CLAUDE_PATH,
+					pathToClaudeCodeExecutable: process.env.ALEPH_CLAUDE_PATH,
 					env: { ...process.env, ANTHROPIC_BASE_URL: probe.url },
 					strictMcpConfig: true,
 					mcpServers: {},
@@ -588,7 +588,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 				...noneOpts,
 				cwd,
 				model: "haiku",
-				pathToClaudeCodeExecutable: process.env.PTOLEMY_CLAUDE_PATH,
+				pathToClaudeCodeExecutable: process.env.ALEPH_CLAUDE_PATH,
 				env: process.env,
 				strictMcpConfig: true,
 				mcpServers: {},
@@ -627,7 +627,7 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 			mtime: (await stat(installation)).mtimeMs,
 		};
 		const profileHooks = await inventoryCodexHooks(
-			process.env.PTOLEMY_CODEX_PATH!,
+			process.env.ALEPH_CODEX_PATH!,
 			cwd,
 			process.env as Record<string, string>,
 		);
@@ -638,13 +638,13 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 		expect((await stat(installation)).mtimeMs).toBe(beforeInventory.mtime);
 		const selectedHookOverrides = await codexExtensionOverrides(
 			{ ...codexPrepared, hooks: [selectedHook] },
-			process.env.PTOLEMY_CODEX_PATH!,
+			process.env.ALEPH_CODEX_PATH!,
 			cwd,
 			process.env as Record<string, string>,
 			"selected-hook",
 		);
 		const hooked = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			configOverrides: selectedHookOverrides,
 		});
@@ -710,17 +710,17 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 		});
 		const overrides = await codexExtensionOverrides(
 			codexPrepared,
-			process.env.PTOLEMY_CODEX_PATH!,
+			process.env.ALEPH_CODEX_PATH!,
 			cwd,
 			process.env as Record<string, string>,
 			"codex-fixture",
 		);
 		const codex = new Codex({
-			codexPathOverride: process.env.PTOLEMY_CODEX_PATH,
+			codexPathOverride: process.env.ALEPH_CODEX_PATH,
 			env: process.env as Record<string, string>,
 			configOverrides: [
 				...overrides,
-				`model_providers.ptolemy_mock.base_url=${JSON.stringify(codexProbe.url)}`,
+				`model_providers.aleph_mock.base_url=${JSON.stringify(codexProbe.url)}`,
 			],
 			config: {
 				skills: {
@@ -794,9 +794,9 @@ test("explicit plugin selection suppresses inherited components, preserves selec
 }, 90000);
 
 test("trusted package scripts survive workspace mutation and cannot modify their execution snapshot", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-integrity-it-"));
-	const saved = process.env.PTOLEMY_HOME;
-	process.env.PTOLEMY_HOME = root;
+	const root = await mkdtemp(join(tmpdir(), "aleph-integrity-it-"));
+	const saved = process.env.ALEPH_HOME;
+	process.env.ALEPH_HOME = root;
 	try {
 		const cwd = join(root, "project"),
 			plugin = join(root, "plugin");
@@ -866,17 +866,17 @@ test("trusted package scripts survive workspace mutation and cannot modify their
 		);
 		expect(await readFile(join(hook.root, "script.sh"), "utf8")).toBe(original);
 	} finally {
-		if (saved === undefined) delete process.env.PTOLEMY_HOME;
-		else process.env.PTOLEMY_HOME = saved;
+		if (saved === undefined) delete process.env.ALEPH_HOME;
+		else process.env.ALEPH_HOME = saved;
 		await rm(root, { recursive: true, force: true });
 	}
 });
 
 test("trusted native Claude prompt hooks evaluate without tools and deny before Write", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-prompt-hook-it-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-prompt-hook-it-"));
 	const saved = { ...process.env };
 	const mocks = await configureLocalAgents(root, process.cwd());
-	process.env.PTOLEMY_HOME = join(root, "ptolemy");
+	process.env.ALEPH_HOME = join(root, "aleph");
 	const cwd = join(root, "project"),
 		plugin = join(root, "source");
 	await mkdir(cwd);
@@ -894,7 +894,7 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 						hooks: [
 							{
 								type: "prompt",
-								prompt: "PTOLEMY_PROMPT_HANDLER deny this action. $ARGUMENTS",
+								prompt: "ALEPH_PROMPT_HANDLER deny this action. $ARGUMENTS",
 								timeout: 5,
 							},
 						],
@@ -910,7 +910,7 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 		async fetch(req) {
 			const text = await req.text();
 			if (
-				text.includes("PTOLEMY_PROMPT_HANDLER") &&
+				text.includes("ALEPH_PROMPT_HANDLER") &&
 				!(JSON.parse(text).tools ?? []).length
 			) {
 				evaluations++;
@@ -924,7 +924,7 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 				};
 				const block = {
 					type: "text" as const,
-					text: JSON.stringify({ ok: false, reason: "PTOLEMY_PROMPT_BLOCK" }),
+					text: JSON.stringify({ ok: false, reason: "ALEPH_PROMPT_BLOCK" }),
 				};
 				return b.stream
 					? new Response(stream(evaluations, b.model, usage, block), {
@@ -976,7 +976,7 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 			options: {
 				cwd,
 				model: "haiku",
-				pathToClaudeCodeExecutable: process.env.PTOLEMY_CLAUDE_PATH,
+				pathToClaudeCodeExecutable: process.env.ALEPH_CLAUDE_PATH,
 				env: {
 					...process.env,
 					ANTHROPIC_BASE_URL: `http://127.0.0.1:${proxy.port}`,
@@ -1004,13 +1004,13 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 		// is_error tool_result and ends the turn without another model call.
 		const denial =
 			JSON.stringify(mocks.anthropicMock.requests).includes(
-				"PTOLEMY_PROMPT_BLOCK",
+				"ALEPH_PROMPT_BLOCK",
 			) ||
 			transcript.some(
 				(m) =>
 					m.includes('"tool_result"') &&
 					m.includes('"is_error":true') &&
-					m.includes("PTOLEMY_PROMPT_BLOCK"),
+					m.includes("ALEPH_PROMPT_BLOCK"),
 			);
 		expect(denial).toBe(true);
 		expect(
@@ -1027,7 +1027,7 @@ test("trusted native Claude prompt hooks evaluate without tools and deny before 
 }, 30000);
 
 test("read-only Codex extensions cannot write even inside the project", async () => {
-	const cwd = await mkdtemp(join(tmpdir(), "ptolemy-extension-readonly-"));
+	const cwd = await mkdtemp(join(tmpdir(), "aleph-extension-readonly-"));
 	try {
 		const spec = {
 			cwd,

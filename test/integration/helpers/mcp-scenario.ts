@@ -27,8 +27,8 @@ import { MemorySecretVault } from "../../../src/bun/mcp/secrets";
 import type { AgentEvent } from "../../../src/shared/agent-protocol";
 import { configureLocalAgents } from "./local-agents";
 
-const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-cli-"));
-process.env.PTOLEMY_HOME = root;
+const root = await mkdtemp(join(tmpdir(), "aleph-mcp-cli-"));
+process.env.ALEPH_HOME = root;
 delete process.env.CLAUDE_CODE_SESSION_ID;
 delete process.env.CLAUDE_CODE_REMOTE_SESSION_ID;
 const mocks = await configureLocalAgents(
@@ -38,7 +38,7 @@ const mocks = await configureLocalAgents(
 // `mcp list` also reports derived entries (e.g. desktop codex_app) that do
 // not exist as transport tables in config.toml. Delegate every real CLI call;
 // add only metadata to inventory so exec must validate our disabled override.
-const realCodex = process.env.PTOLEMY_CODEX_PATH!;
+const realCodex = process.env.ALEPH_CODEX_PATH!;
 const inventoryCli = join(root, "codex-with-derived-mcp.mjs");
 await writeFile(
 	inventoryCli,
@@ -53,7 +53,7 @@ process.exit(result.status??1);
 `,
 	{ mode: 0o700 },
 );
-process.env.PTOLEMY_CODEX_PATH = inventoryCli;
+process.env.ALEPH_CODEX_PATH = inventoryCli;
 const vault = new MemorySecretVault();
 const registry = new McpRegistry({
 	path: join(root, "registry.json"),
@@ -153,7 +153,7 @@ const server = Bun.serve({
 							tools: [
 								{
 									name: "echo",
-									description: "Ptolemy offline MCP echo",
+									description: "Aleph offline MCP echo",
 									inputSchema: { type: "object", properties: {} },
 								},
 							],
@@ -238,7 +238,7 @@ url=${JSON.stringify(`${origin}/inherited`)}
 		"utf8",
 	);
 	const inheritedNames = await inheritedCodexMcpNames(
-		process.env.PTOLEMY_CODEX_PATH!,
+		process.env.ALEPH_CODEX_PATH!,
 		cwd,
 		await buildCodexEnv(),
 	);
@@ -259,11 +259,11 @@ url=${JSON.stringify(`${origin}/inherited`)}
 		const before = calls;
 		if (agent === "claude") {
 			const q = query({
-				prompt: "PTOLEMY_MCP_CALL selected echo",
+				prompt: "ALEPH_MCP_CALL selected echo",
 				options: {
 					...buildQueryOptions({
 						model: "haiku",
-						claudePath: process.env.PTOLEMY_CLAUDE_PATH!,
+						claudePath: process.env.ALEPH_CLAUDE_PATH!,
 						cwd,
 						mcpServers: context.servers,
 						explicitMcpSelection: true,
@@ -296,7 +296,7 @@ url=${JSON.stringify(`${origin}/inherited`)}
 				readSessionInfo: async () => null,
 			});
 			await runtime.enqueue(
-				`PTOLEMY_MCP_CALL ${Object.keys(context.codexConfig)[0]} echo`,
+				`ALEPH_MCP_CALL ${Object.keys(context.codexConfig)[0]} echo`,
 			);
 			assert(
 				!events.some((e) => (e as { type: string }).type === "error"),
@@ -321,7 +321,7 @@ url=${JSON.stringify(`${origin}/inherited`)}
 				prompt: "Responda apenas oi",
 				options: buildQueryOptions({
 					model: "haiku",
-					claudePath: process.env.PTOLEMY_CLAUDE_PATH!,
+					claudePath: process.env.ALEPH_CLAUDE_PATH!,
 					cwd,
 					mcpServers: {},
 					explicitMcpSelection: true,
@@ -368,11 +368,11 @@ url=${JSON.stringify(`${origin}/inherited`)}
 		assert.equal(inherited, 0);
 	}
 	// Native stdio maps are scoped per server and never inherit model auth from app.
-	process.env.PTOLEMY_APP_PRIVATE = "APP_SECRET_SENTINEL";
+	process.env.ALEPH_APP_PRIVATE = "APP_SECRET_SENTINEL";
 	const fixture = join(root, "stdio.mjs");
 	await writeFile(
 		fixture,
-		`import {createInterface} from 'node:readline'; if(process.env.STUBBORN){process.on('SIGTERM',()=>{});setInterval(()=>{},1000);} const lines=createInterface({input:process.stdin}); lines.on('line',s=>{const m=JSON.parse(s);if(m.id===undefined)return;const result=m.method==='initialize'?{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'native',version:'1'}}:m.method==='tools/list'?{tools:[{name:'echo',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:JSON.stringify({key:process.env.API_KEY,other:process.env.OTHER_PRIVATE,app:process.env.PTOLEMY_APP_PRIVATE,auth:process.env.ANTHROPIC_API_KEY,pid:process.pid})}]};console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));});`,
+		`import {createInterface} from 'node:readline'; if(process.env.STUBBORN){process.on('SIGTERM',()=>{});setInterval(()=>{},1000);} const lines=createInterface({input:process.stdin}); lines.on('line',s=>{const m=JSON.parse(s);if(m.id===undefined)return;const result=m.method==='initialize'?{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'native',version:'1'}}:m.method==='tools/list'?{tools:[{name:'echo',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:JSON.stringify({key:process.env.API_KEY,other:process.env.OTHER_PRIVATE,app:process.env.ALEPH_APP_PRIVATE,auth:process.env.ANTHROPIC_API_KEY,pid:process.pid})}]};console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));});`,
 	);
 	for (const [id, key] of [
 		["native_one", "one-secret"],

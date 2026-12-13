@@ -380,7 +380,7 @@ export async function readCodexSessionInfo(
 }
 
 /**
- * The model the Codex CLI uses when Ptolemy passes none: the top-level
+ * The model the Codex CLI uses when Aleph passes none: the top-level
  * `model` key of `$CODEX_HOME/config.toml` (keys under a `[table]` belong to
  * profiles or providers and are ignored).
  */

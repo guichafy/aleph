@@ -14,7 +14,7 @@
  *   bun run screenshots:chat
  *
  * PNGs go to `site/public/screenshots/` (override with
- * PTOLEMY_SCREENSHOTS_DIR). Set PTOLEMY_E2E_SKIP_BUILD=1 to reuse the last
+ * ALEPH_SCREENSHOTS_DIR). Set ALEPH_E2E_SKIP_BUILD=1 to reuse the last
  * webview build.
  */
 
@@ -35,7 +35,7 @@ import {
 const REPO = join(import.meta.dir, "..", "..");
 const DIST = join(import.meta.dir, ".dist");
 const OUT_DIR =
-	process.env.PTOLEMY_SCREENSHOTS_DIR ??
+	process.env.ALEPH_SCREENSHOTS_DIR ??
 	join(REPO, "site", "public", "screenshots");
 const VIEWPORT = { width: 1024, height: 768 };
 const TURN_TIMEOUT = 90_000;
@@ -44,8 +44,8 @@ const TURN_TIMEOUT = 90_000;
 // Environment (before importing app modules: some read paths at import time)
 // ---------------------------------------------------------------------------
 
-const TMP = await mkdtemp(join(tmpdir(), "ptolemy-e2e-chat-"));
-process.env.PTOLEMY_HOME = TMP;
+const TMP = await mkdtemp(join(tmpdir(), "aleph-e2e-chat-"));
+process.env.ALEPH_HOME = TMP;
 for (const key of ["CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID"]) {
 	delete process.env[key];
 }
@@ -151,7 +151,7 @@ function startBridge(): Server<ClientData> {
 }
 
 async function buildWebview(): Promise<void> {
-	if (process.env.PTOLEMY_E2E_SKIP_BUILD === "1") return;
+	if (process.env.ALEPH_E2E_SKIP_BUILD === "1") return;
 	const proc = Bun.spawn(
 		["bunx", "vite", "build", "--config", "test/e2e-chat/vite.config.ts"],
 		{ cwd: REPO, stdout: "inherit", stderr: "inherit" },
@@ -332,7 +332,7 @@ function chatScenario(agent: AgentKind) {
 					return (
 						d &&
 						getComputedStyle(d).opacity === "1" &&
-						getComputedStyle(d).backgroundColor.startsWith("rgba(249, 249, 251")
+						getComputedStyle(d).backgroundColor.startsWith("rgba(249, 248, 255")
 					);
 				});
 				await shoot(page, `chat-${agent}-resources-light.png`);
@@ -345,7 +345,7 @@ function chatScenario(agent: AgentKind) {
 					return (
 						d &&
 						getComputedStyle(d).opacity === "1" &&
-						getComputedStyle(d).backgroundColor.startsWith("rgba(42, 43, 48")
+						getComputedStyle(d).backgroundColor.startsWith("rgba(35, 37, 65")
 					);
 				});
 				await shoot(page, `chat-${agent}-resources-dark.png`);

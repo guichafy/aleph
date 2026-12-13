@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { mcpLauncherPaths } from "./launcher-path";
 
 test("never substitutes an agent-writable cwd launcher for a missing shipped launcher", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-launcher-path-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-launcher-path-"));
 	try {
 		const bin = join(root, "Example.app/Contents/MacOS");
 		const workspace = join(root, "workspace");

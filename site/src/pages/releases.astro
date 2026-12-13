@@ -10,22 +10,20 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <BaseLayout
 	title="Downloads"
-	description="Histórico de releases do Ptolemy, incluindo o mais recente para macOS Apple Silicon."
+	description="Histórico de releases do Aleph, incluindo o mais recente para macOS Apple Silicon."
 	pathname="/releases"
 >
 	<section class="relative pt-16 pb-8 md:pt-24 md:pb-12">
 		<div class="absolute inset-0 bg-radial-glow pointer-events-none" aria-hidden="true"></div>
 		<div class="relative max-w-5xl mx-auto px-6">
-			<p class="text-sm font-mono text-[var(--color-accent)] uppercase tracking-wider mb-3">
+			<p class="text-sm text-[var(--color-accent)] mb-3">
 				Downloads
 			</p>
-			<h1 class="text-4xl md:text-5xl font-semibold tracking-tight mb-4">
-				Releases
+			<h1 class="text-4xl md:text-6xl font-literary tracking-tight mb-4">
+				Versões do Aleph
 			</h1>
 			<p class="text-lg text-[var(--color-fg-muted)] max-w-2xl">
-				Todas as versões publicadas do Ptolemy para macOS Apple Silicon. Os
-				zips ficam mirror-hospedados no GitHub Pages para downloads diretos
-				sem login.
+				Baixe o Aleph para Macs com chip Apple. As versões anteriores mantêm os nomes Ptolemy e Ptolomeu nos arquivos ZIP.
 			</p>
 
 			<div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
@@ -46,7 +44,7 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 				{
 					source === "empty" && (
 						<span class="text-xs text-[var(--color-fg-subtle)]">
-							Build sem GITHUB_TOKEN — lista vazia em dev local é esperado.
+							A lista está indisponível. Consulte os downloads no GitHub.
 						</span>
 					)
 				}

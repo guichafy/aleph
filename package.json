@@ -1,19 +1,21 @@
 {
-	"name": "ptolemy",
+	"name": "aleph",
 	"version": "0.18.1",
-	"description": "macOS menu bar command palette with plugin-based search and an embedded Claude chat, built with Electrobun, React, and Tailwind CSS",
+	"description": "Aleph is a lightweight command palette for macOS. Choose your plugins and access your tools with one keyboard shortcut.",
 	"packageManager": "bun@1.4.4",
+	"homepage": "https://guichafy.github.io/aleph/",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/guichafy/ptolemy.git"
+		"url": "https://github.com/guichafy/aleph.git"
 	},
 	"scripts": {
+		"build:brand": "bun scripts/build-brand.ts",
 		"build:native": "clang -dynamiclib -mmacosx-version-min=14.0 -framework AppKit -framework Carbon -framework Security -fobjc-arc -o src/bun/native/liboverlay.dylib src/bun/native/overlay.m src/bun/native/window-material.m -arch arm64",
 		"build:vite": "vite build && vite build --config vite.chat.config.ts",
 		"start": "bun run build:native && bun run build:vite && electrobun dev",
-		"dev": "bun run build:native && bun run build:vite && PTOLEMY_DEV_MODE=plain electrobun dev --watch",
+		"dev": "bun run build:native && bun run build:vite && ALEPH_DEV_MODE=plain electrobun dev --watch",
 		"devtools": "react-devtools",
-		"dev:hmr": "bun run build:native && concurrently \"NODE_ENV=development vite build --watch --mode development\" \"NODE_ENV=development vite build --config vite.chat.config.ts --watch --mode development\" \"PTOLEMY_DEV_MODE=hmr electrobun dev --watch\"",
+		"dev:hmr": "bun run build:native && concurrently \"NODE_ENV=development vite build --watch --mode development\" \"NODE_ENV=development vite build --config vite.chat.config.ts --watch --mode development\" \"ALEPH_DEV_MODE=hmr electrobun dev --watch\"",
 		"build:canary": "bun run build:native && bun run build:vite && electrobun build --env=canary",
 		"build:release": "bun run build:native && bun run build:vite && electrobun build --env=stable",
 		"lint": "bunx biome check .",
@@ -24,7 +26,7 @@
 		"test:coverage": "vitest run --coverage",
 		"test:e2e": "vitest run --config vitest.config.e2e.ts",
 		"test:integration": "bun test --timeout 120000 test/integration",
-		"test:integration:live": "PTOLEMY_IT_MODE=live bun test --timeout 600000 test/integration",
+		"test:integration:live": "ALEPH_IT_MODE=live bun test --timeout 600000 test/integration",
 		"verify:bundle": "bun scripts/verify-mcp-bundle.ts && bun scripts/verify-extension-bundle.ts",
 		"build:dev-bundle": "bun run build:native && bun run build:vite && bunx electrobun build --env=dev",
 		"screenshots": "bun run build:dev-bundle && vitest run --config vitest.config.e2e.ts",

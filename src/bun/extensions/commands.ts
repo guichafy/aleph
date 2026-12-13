@@ -36,7 +36,7 @@ export async function resolveExtensionCommand(
 	const variables = {
 		...named,
 		ARGUMENTS: raw,
-		...Object.fromEntries(args.map((v, i) => [`PTOLEMY_ARG_${i}`, v])),
+		...Object.fromEntries(args.map((v, i) => [`ALEPH_ARG_${i}`, v])),
 	};
 	const render = (text: string) =>
 		text.replace(
@@ -62,7 +62,7 @@ export async function resolveExtensionCommand(
 		const output = await execute(
 			expansion[1].replace(
 				/\$ARGUMENTS\[(\d+)\]/g,
-				(_m, i) => `\${PTOLEMY_ARG_${i}}`,
+				(_m, i) => `\${ALEPH_ARG_${i}}`,
 			),
 			variables,
 			args,

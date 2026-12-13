@@ -18,7 +18,7 @@ import type {
 import type { RiskLevel } from "@/bun/claude/risk-classifier";
 import { backupCorruptJson, writeJsonAtomic } from "../../atomic-json";
 import { KeyedPromiseQueue } from "../../keyed-promise-queue";
-import { ptolemyDataDir } from "../../paths";
+import { alephDataDir } from "../../paths";
 
 export interface StoredToolDecision {
 	version: 1;
@@ -48,7 +48,7 @@ export class ToolDecisionStore {
 
 	constructor(options: ToolDecisionStoreOptions = {}) {
 		this.sessionsRoot =
-			options.sessionsRoot ?? join(ptolemyDataDir(), "sessions");
+			options.sessionsRoot ?? join(alephDataDir(), "sessions");
 	}
 
 	path(sessionId: string): string {

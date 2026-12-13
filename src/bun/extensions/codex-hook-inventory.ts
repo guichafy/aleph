@@ -76,7 +76,7 @@ export async function inventoryCodexHooks(
 	)
 		throw failure();
 
-	const scratch = await mkdtemp(join(tmpdir(), "ptolemy-hook-inventory-"));
+	const scratch = await mkdtemp(join(tmpdir(), "aleph-hook-inventory-"));
 	const policy = codexHookInventoryPolicy(
 		await realpath(scratch),
 		await realpath(id),
@@ -140,7 +140,7 @@ export async function inventoryCodexHooks(
 				id: 1,
 				method: "initialize",
 				params: {
-					clientInfo: { name: "ptolemy-hook-inventory", version: "1" },
+					clientInfo: { name: "aleph-hook-inventory", version: "1" },
 					capabilities: { experimentalApi: true },
 				},
 			});

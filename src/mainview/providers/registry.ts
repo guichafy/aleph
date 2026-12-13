@@ -1,4 +1,5 @@
-import { BookMarked, Bot, LayoutGrid, SquareTerminal } from "lucide-react";
+import { BookMarked, Bot, SquareTerminal } from "lucide-react";
+import { AlephIcon } from "@/components/aleph-icon";
 import { claudeProvider } from "./claude-provider";
 import { codexProvider } from "./codex-provider";
 import { generalProvider } from "./general-provider";
@@ -24,7 +25,7 @@ export const PLUGIN_META: PluginMeta[] = [
 		id: "general",
 		label: "Geral",
 		description: "Buscar apps, calcular e abrir favoritos",
-		icon: LayoutGrid,
+		icon: AlephIcon,
 	},
 	{
 		id: "github",

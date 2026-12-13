@@ -3,14 +3,14 @@
 // Electrobun owns window.contentView and the webviews' immediate parent.
 // Its resize/focus callbacks send ContainerView selectors to both. A material
 // background must remain a sibling, never replace or reparent those views.
-@interface PtolemyMaterialHost : NSView
+@interface AlephMaterialHost : NSView
 @property (nonatomic, strong) NSView *material;
 @property (nonatomic) BOOL palette;
 @property (nonatomic) BOOL reducedTransparency;
 - (void)updateMaterial;
 @end
 
-@implementation PtolemyMaterialHost
+@implementation AlephMaterialHost
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
@@ -33,7 +33,7 @@
         self.material = nil;
         self.reducedTransparency = reduce;
         if (!reduce) {
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000 && !defined(PTOLEMY_FORCE_VIBRANCY)
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000 && !defined(ALEPH_FORCE_VIBRANCY)
             if (@available(macOS 26.0, *)) {
                 NSGlassEffectView *glass = [[NSGlassEffectView alloc] initWithFrame:self.bounds];
                 glass.style = NSGlassEffectViewStyleRegular;
@@ -76,9 +76,9 @@ void configureWindowMaterial(void *nsWindowPtr, int palette) {
         NSView *content = window.contentView;
         if (!content) return;
         for (NSView *child in content.subviews) {
-            if ([child isKindOfClass:PtolemyMaterialHost.class]) return;
+            if ([child isKindOfClass:AlephMaterialHost.class]) return;
         }
-        PtolemyMaterialHost *host = [[PtolemyMaterialHost alloc] initWithFrame:content.bounds];
+        AlephMaterialHost *host = [[AlephMaterialHost alloc] initWithFrame:content.bounds];
         host.palette = palette != 0;
         window.opaque = NO;
         window.backgroundColor = NSColor.clearColor;

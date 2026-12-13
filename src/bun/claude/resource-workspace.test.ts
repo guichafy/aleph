@@ -11,9 +11,9 @@ afterEach(async () => {
 	);
 });
 async function fixture() {
-	const cwd = await mkdtemp(join(tmpdir(), "ptolemy-resource-stage-"));
+	const cwd = await mkdtemp(join(tmpdir(), "aleph-resource-stage-"));
 	roots.push(cwd);
-	const archive = await mkdtemp(join(tmpdir(), "ptolemy-resource-backup-"));
+	const archive = await mkdtemp(join(tmpdir(), "aleph-resource-backup-"));
 	roots.push(archive);
 	await mkdir(join(cwd, ".agents/skills/example"), { recursive: true });
 	await writeFile(join(cwd, ".agents/skills/example/SKILL.md"), "original");

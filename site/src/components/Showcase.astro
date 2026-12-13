@@ -7,15 +7,14 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 <section id="showcase" class="relative py-20 md:py-28 border-t border-[var(--color-border)]/60">
 	<div class="max-w-6xl mx-auto px-6">
 		<div class="max-w-2xl mb-12">
-			<p class="text-sm font-mono text-[var(--color-accent)] uppercase tracking-wider mb-3">
+			<p class="text-sm font-medium text-[var(--color-accent)] mb-3">
 				Em uso
 			</p>
-			<h2 class="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
+			<h2 class="text-3xl md:text-5xl font-normal tracking-tight mb-4">
 				Tudo na mesma janela
 			</h2>
 			<p class="text-lg text-[var(--color-fg-muted)] leading-relaxed">
-				Capturas reais do app. A paleta aparece por cima do que você estiver
-				fazendo e some assim que você termina.
+				Veja como a paleta responde a cada busca. As capturas usam dados de exemplo nos modos claro e escuro.
 			</p>
 		</div>
 
@@ -23,13 +22,13 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 			{
 				SCREENSHOTS.map((shot) => (
 					<figure class="group relative rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-bg-card)] hover:border-[var(--color-border-strong)] transition-colors">
-						<div class="aspect-[4/3] overflow-hidden bg-black">
+						<div class="p-3 bg-[var(--color-bg-elevated)]">
 							<img
 								src={`${baseUrl}/screenshots/${shot.src}`}
 								alt={shot.alt}
 								loading="lazy"
 								decoding="async"
-								class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+								class="w-full h-auto"
 							/>
 						</div>
 						<figcaption class="p-5 border-t border-[var(--color-border)]/60">

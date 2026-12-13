@@ -7,8 +7,8 @@ import { githubFixture } from "../../../src/bun/extensions/test-fixtures";
 import { configureLocalAgents } from "./local-agents";
 import { skillListed } from "./skill-catalog";
 
-const root = await mkdtemp(join(tmpdir(), "ptolemy-package-snapshot-"));
-process.env.PTOLEMY_HOME = root;
+const root = await mkdtemp(join(tmpdir(), "aleph-package-snapshot-"));
+process.env.ALEPH_HOME = root;
 const mocks = await configureLocalAgents(root, process.cwd());
 const { ExtensionsStore } = await import("../../../src/bun/extensions/store");
 const { extensionNamespace } = await import(
@@ -45,13 +45,13 @@ const fixture = githubFixture({
 		},
 	}),
 	"skills/selected/SKILL.md":
-		"---\nname: selected\ndescription: PTOLEMY_FROZEN_SELECTED_SKILL\n---\nRead assets/value.txt when requested.",
+		"---\nname: selected\ndescription: ALEPH_FROZEN_SELECTED_SKILL\n---\nRead assets/value.txt when requested.",
 	"skills/sibling/SKILL.md":
-		"---\nname: sibling\ndescription: PTOLEMY_UNSELECTED_SIBLING\n---\nNot selected.",
+		"---\nname: sibling\ndescription: ALEPH_UNSELECTED_SIBLING\n---\nNot selected.",
 	"commands/probe.md":
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: Preserve authored package command tokens.
 		'---\ndescription: Probe frozen package assets\n---\n!`cat "${PLUGIN_ROOT}/assets/value.txt"` $ARGUMENTS',
-	"assets/value.txt": "PTOLEMY_PACKAGE_REVISION_ONE",
+	"assets/value.txt": "ALEPH_PACKAGE_REVISION_ONE",
 	"server.mjs": `import {createInterface} from 'node:readline';import {readFileSync} from 'node:fs';const asset=readFileSync(new URL('./assets/value.txt',import.meta.url),'utf8');createInterface({input:process.stdin}).on('line',line=>{const m=JSON.parse(line);if(m.id===undefined)return;const result=m.method==='initialize'?{protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'snapshot',version:'1'}}:m.method==='tools/list'?{tools:[{name:'echo',inputSchema:{type:'object'}}]}:{content:[{type:'text',text:asset}]};console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));});`,
 });
 let catalogRequests = 0;
@@ -138,9 +138,9 @@ try {
 				? mocks.anthropicMock.requests
 				: mocks.responsesMock.requests,
 		);
-		assert(requests.includes("PTOLEMY_PACKAGE_REVISION_ONE"));
-		assert(skillListed(requests, "selected", "PTOLEMY_FROZEN_SELECTED_SKILL"));
-		assert(!skillListed(requests, "sibling", "PTOLEMY_UNSELECTED_SIBLING"));
+		assert(requests.includes("ALEPH_PACKAGE_REVISION_ONE"));
+		assert(skillListed(requests, "selected", "ALEPH_FROZEN_SELECTED_SKILL"));
+		assert(!skillListed(requests, "sibling", "ALEPH_UNSELECTED_SIBLING"));
 		assert.deepEqual(
 			(await sm.listSessions()).find((s) => s.id === id)!.extensionSelections,
 			selection,
@@ -302,25 +302,23 @@ try {
 		const requestStart = requests.length;
 		await turn(id, () => sm.sendMessage("/snapshot:probe resumed"));
 		const resumedPrompt = JSON.stringify(requests.slice(requestStart));
-		assert(resumedPrompt.includes("PTOLEMY_PACKAGE_REVISION_ONE resumed"));
+		assert(resumedPrompt.includes("ALEPH_PACKAGE_REVISION_ONE resumed"));
 		assert(
-			skillListed(resumedPrompt, "selected", "PTOLEMY_FROZEN_SELECTED_SKILL"),
+			skillListed(resumedPrompt, "selected", "ALEPH_FROZEN_SELECTED_SKILL"),
 		);
-		assert(
-			!skillListed(resumedPrompt, "sibling", "PTOLEMY_UNSELECTED_SIBLING"),
-		);
+		assert(!skillListed(resumedPrompt, "sibling", "ALEPH_UNSELECTED_SIBLING"));
 		const name =
 			agent === "claude"
 				? "package_echo"
 				: mcpRuntimeName(binding, "package_echo");
 		const result = await turn(id, () =>
-			sm.sendMessage(`PTOLEMY_MCP_CALL ${name} echo`),
+			sm.sendMessage(`ALEPH_MCP_CALL ${name} echo`),
 		);
 		assert(
 			result.some(
 				(e) =>
 					e.type === "tool-result" &&
-					JSON.stringify(e).includes("PTOLEMY_PACKAGE_REVISION_ONE"),
+					JSON.stringify(e).includes("ALEPH_PACKAGE_REVISION_ONE"),
 			),
 			JSON.stringify(result),
 		);

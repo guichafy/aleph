@@ -16,7 +16,7 @@ afterEach(async () => {
 	for (const close of clean.splice(0).reverse()) await close();
 });
 test("only selected registry snapshots reach SDK configuration and credentials stay behind gateway env references", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-runtime-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-mcp-runtime-"));
 	clean.push(() => rm(root, { recursive: true, force: true }));
 	const registry = new McpRegistry({
 		path: join(root, "registry.json"),
@@ -45,7 +45,7 @@ test("only selected registry snapshots reach SDK configuration and credentials s
 		type: "http",
 		headers: {
 			Authorization: expect.stringMatching(
-				/^Bearer \$\{PTOLEMY_MCP_[A-Z0-9]+\}$/,
+				/^Bearer \$\{ALEPH_MCP_[A-Z0-9]+\}$/,
 			),
 		},
 	});

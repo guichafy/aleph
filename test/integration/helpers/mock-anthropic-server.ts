@@ -211,7 +211,7 @@ export function startMockAnthropicServer(probe?: {
 			const usage = requestUsage(cached, fresh);
 
 			const mcpMatch = lastUserText.match(
-				/PTOLEMY_MCP_CALL ([a-z0-9_]+) ([a-z0-9_]+)/,
+				/ALEPH_MCP_CALL ([a-z0-9_]+) ([a-z0-9_]+)/,
 			);
 			if (mcpMatch && body.stream) {
 				const block =

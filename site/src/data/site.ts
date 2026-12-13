@@ -1,76 +1,40 @@
+import { REPO } from "../../repository.mjs";
+
 export const SITE = {
-	name: "Ptolemy",
-	tagline: "Seu dia a dia a um atalho de distância",
+	name: "Aleph",
+	tagline: "Um atalho para tudo",
 	description:
-		"Um app leve que mora na barra de menu do Mac. Abra aplicativos, faça contas e converse com o Claude ou o Codex sem tirar as mãos do teclado.",
-	githubUrl: "https://github.com/guichafy/ptolemy",
-	releasesUrl: "https://github.com/guichafy/ptolemy/releases",
+		"Personalize a barra de comandos do seu Mac com plugins.",
+	githubUrl: `https://github.com/${REPO}`,
+	releasesUrl: `https://github.com/${REPO}/releases`,
 	hotkey: "⌘ + Shift + Space",
-	requirements: "macOS 13 ou superior · Macs com chip Apple",
+	requirements: "macOS 14 ou superior · Apple Silicon",
 } as const;
 
-export type Plugin = {
-	id: string;
-	name: string;
-	tagline: string;
-	description: string;
-	example: string;
-	icon: "apps" | "github" | "calc" | "claude" | "codex";
-	/** Rótulo opcional para plugins de nicho, exibido como selo no card. */
-	audience?: string;
-};
-
-// Ordem pensada para quem chega sem contexto técnico: o que todo mundo usa
-// primeiro, o que é de nicho por último.
-export const PLUGINS: readonly Plugin[] = [
+export const PLUGINS = [
 	{
-		id: "apps",
-		name: "Apps",
-		tagline: "Abra qualquer aplicativo",
-		description:
-			"Digite as primeiras letras e aperte Enter. Safari, Zoom, Notas, Spotify: tudo o que está instalado no seu Mac, sem procurar no Dock ou no Launchpad.",
-		example: "zoo → Enter",
-		icon: "apps",
-	},
-	{
-		id: "calc",
-		name: "Calculadora",
-		tagline: "Contas rápidas, na hora",
-		description:
-			"Digite a conta e o resultado aparece enquanto você escreve. Enter copia o valor para colar onde quiser.",
-		example: "380 / 4 = 95",
-		icon: "calc",
-	},
-	{
-		id: "claude",
-		name: "Claude",
-		tagline: "Um assistente de IA sempre à mão",
-		description:
-			"Abra uma conversa com o Claude numa janela própria para resumir um texto, revisar um e-mail ou tirar uma dúvida. Você vê o modelo em uso, quanto do contexto já foi ocupado e o custo da conversa. As conversas ficam salvas para você retomar depois.",
-		example: "Nova conversa → janela de chat",
-		icon: "claude",
-	},
-	{
-		id: "codex",
-		name: "Codex",
-		tagline: "O agente da OpenAI na mesma janela",
-		description:
-			"Prefere o Codex? Ative o plugin e converse com ele na mesma janela de chat, com os mesmos recursos. Cada conversa trabalha numa pasta própria, isolada do resto do Mac.",
-		example: "Nova conversa → Codex",
-		icon: "codex",
-		audience: "Opcional",
+		id: "general",
+		name: "Geral",
+		description: "Abra apps, faça contas e busque favoritos do Chrome.",
 	},
 	{
 		id: "github",
 		name: "GitHub",
-		tagline: "Repositórios, código e issues",
-		description:
-			"Busca no GitHub com filtros salvos e ordenação por estrelas, atualizações ou linguagem. Não usa? Desative nas preferências.",
-		example: "Repositórios · bun",
-		icon: "github",
-		audience: "Para quem programa",
+		description: "Encontre repositórios, código, issues e usuários.",
+	},
+	{
+		id: "claude",
+		name: "Claude Code",
+		description: "Converse com o Claude e retome sessões anteriores.",
+	},
+	{
+		id: "codex",
+		name: "Codex",
+		description: "Ative o Codex nas preferências para usar o agente da OpenAI no chat.",
 	},
 ] as const;
+
+export type Plugin = (typeof PLUGINS)[number];
 
 export type UseCase = {
 	title: string;
@@ -121,7 +85,7 @@ export const HIGHLIGHTS: readonly Highlight[] = [
 	},
 	{
 		title: "Gratuito e aberto",
-		body: "Software livre sob licença MIT, com o código inteiro publicado no GitHub.",
+		body: "Baixe o app gratuitamente ou explore o código no GitHub.",
 	},
 ] as const;
 
@@ -132,24 +96,32 @@ export type Faq = {
 
 export const FAQ: readonly Faq[] = [
 	{
+		q: "Por que Aleph?",
+		a: "No conto O Aleph, de Jorge Luis Borges, um único ponto contém todos os pontos do universo. O Aleph da barra de menus reúne em um só lugar os caminhos para seus apps, favoritos, projetos e conversas.",
+	},
+	{
+		q: "Já uso o Ptolemy. Como faço para atualizar?",
+		a: "Feche o Ptolemy antes de abrir o Aleph para liberar o atalho. Suas conversas, configurações e credenciais do Keychain continuam disponíveis.",
+	},
+	{
 		q: "Preciso saber programar para usar?",
-		a: "Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Apps, Calculadora e Claude funcionam para qualquer pessoa; os plugins do GitHub e do Codex são opcionais.",
+		a: "Não. Basta baixar, arrastar para a pasta Aplicativos e apertar ⌘ + Shift + Space. Na aba Geral você pode abrir apps, fazer contas e buscar favoritos do Chrome.",
 	},
 	{
 		q: "Quanto custa?",
-		a: "Nada. O Ptolemy é software livre, distribuído sob a licença MIT.",
+		a: "O Aleph é gratuito. Claude e Codex podem ter custos de uso conforme o plano da sua conta.",
 	},
 	{
 		q: "Funciona no meu Mac?",
-		a: "Funciona em Macs com chip Apple (M1 ou mais recente) rodando macOS 13 Ventura ou superior. Macs com processador Intel ainda não são suportados.",
+		a: "Funciona em Macs com chip Apple (M1 ou mais recente) rodando macOS 14 Sonoma ou superior. Macs com processador Intel ainda não são suportados.",
 	},
 	{
 		q: "O que preciso para conversar com o Claude?",
-		a: "Uma conta no Claude. Nas preferências do plugin, o próprio Ptolemy instala a ferramenta de linha de comando do Claude e abre a tela de login para você. Quem usa AWS também pode conectar um perfil do Bedrock.",
+		a: "Uma conta no Claude. Nas preferências do plugin, o próprio Aleph instala a ferramenta de linha de comando do Claude e abre a tela de login para você. Quem usa AWS também pode conectar um perfil do Bedrock.",
 	},
 	{
 		q: "Posso usar o Codex em vez do Claude?",
-		a: "Pode. Ative o plugin Codex nas preferências; o Ptolemy usa o Codex CLI já instalado e o login dele (conta do ChatGPT ou chave de API). A janela de chat é a mesma, e cada conversa trabalha numa pasta própria, sem acesso ao resto do Mac.",
+		a: "Pode. Ative o plugin Codex nas preferências; o Aleph usa o Codex CLI já instalado e o login dele (conta do ChatGPT ou chave de API). A janela de chat é a mesma, e cada conversa trabalha numa pasta própria, sem acesso ao resto do Mac.",
 	},
 	{
 		q: "Como sei quanto do contexto já foi usado e quanto a conversa custou?",
@@ -204,12 +176,12 @@ export type ChatShot = {
 export const CHAT_SCREENSHOTS: readonly ChatShot[] = [
 	{
 		src: "chat-claude.png",
-		alt: "Chat do Ptolemy com o Claude Code: o agente cria um arquivo, roda cat no terminal e responde; abaixo de cada resposta aparecem o modelo, o tempo e o custo",
+		alt: "Chat do Aleph com o Claude Code: o agente cria um arquivo, roda cat no terminal e responde; abaixo de cada resposta aparecem o modelo, o tempo e o custo",
 		caption: "Claude Code: cartões para cada ferramenta, modelo, tempo e custo por resposta",
 	},
 	{
 		src: "chat-codex.png",
-		alt: "Chat do Ptolemy com o Codex: o agente aplica um patch, roda cat no terminal e responde; o seletor mostra GPT-6.1 Sol como modelo padrão",
+		alt: "Chat do Aleph com o Codex: o agente aplica um patch, roda cat no terminal e responde; o seletor mostra GPT-6.1 Sol como modelo padrão",
 		caption: "Codex: a mesma janela, com o modelo configurado no Codex CLI",
 	},
 	{
@@ -229,25 +201,25 @@ export type Screenshot = {
 export const SCREENSHOTS: readonly Screenshot[] = [
 	{
 		src: "estado-inicial.png",
-		alt: "Paleta do Ptolemy aberta sobre a área de trabalho, mostrando as cinco abas de plugins",
+		alt: "Paleta do Aleph com a aba Geral selecionada",
 		caption: "Um atalho abre a paleta por cima de qualquer app",
 		plugin: "Geral",
 	},
 	{
 		src: "busca-apps.png",
-		alt: "Aba Apps mostrando o resultado para a busca 'Safari'",
-		caption: "Apps: qualquer aplicativo do Mac a poucas letras de distância",
-		plugin: "Apps",
+		alt: "Busca por Safari na aba Geral com o aplicativo e um favorito do Chrome",
+		caption: "A mesma busca encontra o app e um favorito do Chrome",
+		plugin: "Geral",
 	},
 	{
 		src: "calculadora.png",
-		alt: "Aba Calculadora com a expressão 245 * 3 + 17 e o resultado 752 destacado em verde",
+		alt: "Aba Geral com a expressão 245 * 3 + 17 e o resultado 752",
 		caption: "Calculadora: o resultado aparece enquanto você digita",
-		plugin: "Calc",
+		plugin: "Geral",
 	},
 	{
 		src: "busca-github.png",
-		alt: "Aba GitHub buscando repositórios com a query 'bun', listando oven-sh/bun, uptrace/bun e outros",
+		alt: "Aba GitHub buscando repositórios com a query 'bun', listando oven-sh/bun, uptrace/bun e oven-sh/setup-bun",
 		caption: "GitHub: busca de repositórios, código e issues para quem programa",
 		plugin: "GitHub",
 	},

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { HookEvent, Options } from "@anthropic-ai/claude-agent-sdk";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import type { PreparedSessionExtensions } from "./activation";
 import { claudeAgent } from "./agents";
 import { COMMON_HOOK_EVENTS } from "./capabilities";
@@ -136,12 +136,7 @@ export async function codexExtensionOverrides(
 	];
 	if (prepared.agents.length) {
 		const roles: Record<string, unknown> = { enabled: true };
-		const directory = join(
-			ptolemyDataDir(),
-			"extensions",
-			"runtime",
-			sessionId,
-		);
+		const directory = join(alephDataDir(), "extensions", "runtime", sessionId);
 		await mkdir(directory, { recursive: true });
 		for (const agent of prepared.agents) {
 			const path = join(directory, `${agent.name}.toml`);

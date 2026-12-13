@@ -20,8 +20,8 @@ describe("fetchAllTeamRepos", () => {
 				JSON.stringify([
 					{
 						id: 1,
-						name: "ptolemy",
-						full_name: "Chafy-Studio/ptolemy",
+						name: "aleph",
+						full_name: "Chafy-Studio/aleph",
 						description: "menu bar app",
 						stargazers_count: 5,
 						language: "TypeScript",
@@ -34,8 +34,8 @@ describe("fetchAllTeamRepos", () => {
 		globalThis.fetch = fetchMock as unknown as typeof fetch;
 		const results = await fetchAllTeamRepos("Chafy-Studio", "chafy", "tok");
 		expect(results).toHaveLength(1);
-		expect(results[0].name).toBe("ptolemy");
-		expect(results[0].fullName).toBe("Chafy-Studio/ptolemy");
+		expect(results[0].name).toBe("aleph");
+		expect(results[0].fullName).toBe("Chafy-Studio/aleph");
 	});
 
 	it("inclui Authorization quando token fornecido", async () => {
@@ -69,8 +69,8 @@ describe("filterTeamRepos", () => {
 	const sample: TeamRepo[] = [
 		{
 			id: 1,
-			name: "ptolemy",
-			fullName: "o/ptolemy",
+			name: "aleph",
+			fullName: "o/aleph",
 			description: "menu BAR",
 			stars: 0,
 			language: null,
@@ -103,8 +103,8 @@ describe("filterTeamRepos", () => {
 	it("filtra por name e description case-insensitive", () => {
 		const matches = filterTeamRepos(sample, "bar");
 		expect(matches.map((r: TeamRepo) => r.name).sort()).toEqual([
+			"aleph",
 			"bar-service",
-			"ptolemy",
 		]);
 	});
 

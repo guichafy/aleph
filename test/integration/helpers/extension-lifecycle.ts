@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { configureLocalAgents } from "./local-agents";
 
-const root = await mkdtemp(join(tmpdir(), "ptolemy-command-lifecycle-"));
-process.env.PTOLEMY_HOME = root;
+const root = await mkdtemp(join(tmpdir(), "aleph-command-lifecycle-"));
+process.env.ALEPH_HOME = root;
 const mocks = await configureLocalAgents(root, process.cwd());
 const sm = await import("../../../src/bun/claude/session-manager");
 const { ExtensionsStore } = await import("../../../src/bun/extensions/store");

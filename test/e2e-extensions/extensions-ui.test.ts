@@ -2,12 +2,23 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
+
+async function openResources(page: Page, section: "Skills" | "MCP") {
+	await page
+		.getByRole("button", { name: "Configurar recursos da conversa" })
+		.click();
+	await page
+		.getByRole("button", {
+			name: new RegExp(`Configurar ${section} da conversa`),
+		})
+		.click();
+}
 
 test("extension management renders, keeps failed drafts, and supports keyboard selection", async () => {
 	const build =
-		process.env.PTOLEMY_UI_DIST ??
-		(await mkdtemp(join(tmpdir(), "ptolemy-extension-ui-dist-")));
+		process.env.ALEPH_UI_DIST ??
+		(await mkdtemp(join(tmpdir(), "aleph-extension-ui-dist-")));
 	const buildProcess = Bun.spawn(
 		[
 			process.execPath,
@@ -18,7 +29,7 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 			"test/e2e-extensions/vite.config.ts",
 		],
 		{
-			env: { ...process.env, PTOLEMY_UI_DIST: build },
+			env: { ...process.env, ALEPH_UI_DIST: build },
 			stdout: "pipe",
 			stderr: "pipe",
 		},
@@ -31,8 +42,8 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 	if (buildCode !== 0)
 		throw Error(`Extension UI build failed: ${buildOutput}\n${buildError}`);
 	const screenshots =
-		process.env.PTOLEMY_UI_SCREENSHOTS ??
-		(await mkdtemp(join(tmpdir(), "ptolemy-extension-screenshots-")));
+		process.env.ALEPH_UI_SCREENSHOTS ??
+		(await mkdtemp(join(tmpdir(), "aleph-extension-screenshots-")));
 	await mkdir(screenshots, { recursive: true });
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
@@ -70,23 +81,41 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 		page.on("pageerror", (error) => errors.push(error.message));
 		await page.goto(server.url.href);
 		await page
-			.getByRole("heading", { name: "Extensões", exact: true })
+			.getByRole("heading", { name: "Plugins do Claude", exact: true })
 			.waitFor();
-		await page.getByRole("button", { name: /Inspecionar Ferramentas/ }).click();
+		await page
+			.locator("summary")
+			.filter({ hasText: /Ferramentas de revisão/ })
+			.click();
+		expect(
+			await page
+				.getByRole("checkbox", {
+					name: /Usar Ferramentas.*Conector proprietário/,
+				})
+				.isDisabled(),
+		).toBe(true);
+		await page
+			.getByRole("button", {
+				name: /Detalhes de Ferramentas.*Conector proprietário/,
+			})
+			.click();
 		await page
 			.getByText("Conector proprietário sem endpoint MCP público utilizável.")
 			.waitFor();
 		await page.waitForTimeout(180);
 		await page.screenshot({ path: join(screenshots, "installed-detail.png") });
-		await page.getByRole("tab", { name: "Marketplace" }).click();
-		await page.getByRole("button", { name: /Inspecionar Ferramentas/ }).click();
+		await page.getByRole("tab", { name: "Marketplace de Plugins" }).click();
+		await page.getByRole("button", { name: /Ferramentas de revisão/ }).click();
 		await page.getByRole("button", { name: "Instalar pacote" }).click();
-		await page.getByRole("alert").waitFor();
+		await page
+			.getByRole("alert")
+			.filter({ hasText: /Falha ao baixar/ })
+			.waitFor();
 		await page.waitForTimeout(180);
 		await page.screenshot({ path: join(screenshots, "marketplace-error.png") });
-		await page.getByRole("tab", { name: "MCP" }).click();
+		await page.getByRole("button", { name: "MCP do Claude" }).click();
 		await page
-			.getByRole("button", { name: /Documentação e referências/ })
+			.getByRole("button", { name: /Configurar Documentação e referências/ })
 			.click();
 		await page.getByText("Desconectado", { exact: true }).waitFor();
 		await page.getByRole("button", { name: "Obter URI de registro" }).click();
@@ -137,7 +166,12 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 		await page.screenshot({ path: join(screenshots, "mcp-invalid-draft.png") });
 		await page.setViewportSize({ width: 900, height: 650 });
 		await page.goto(`${server.url.href}?composer`);
-		await page.getByRole("button", { name: /Configurar extensões/ }).click();
+		const input = page.getByRole("textbox", { name: "Mensagem para Codex" });
+		await input.fill("Revisar projeto");
+		const start = page.getByRole("button", { name: "Iniciar conversa" });
+		await page.getByText(/OAuth indisponível/).waitFor();
+		expect(await start.isDisabled()).toBe(true);
+		await openResources(page, "MCP");
 		await page.getByText(/sem confirmação a cada chamada/).waitFor();
 		await page.waitForTimeout(180);
 		await page.screenshot({
@@ -147,21 +181,15 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 			name: /Documentação e referências/,
 		});
 		expect(await unavailableOAuth.isChecked()).toBe(true);
-		expect(
-			await page.getByRole("button", { name: "Iniciar conversa" }).isDisabled(),
-		).toBe(true);
 		await unavailableOAuth.uncheck();
 		expect(await unavailableOAuth.isDisabled()).toBe(true);
-		await page
-			.getByText("OAuth indisponível. Conecte novamente em Extensões → MCP.", {
-				exact: true,
-			})
-			.waitFor();
 		await page.screenshot({
 			path: join(screenshots, "oauth-unavailable-selection.png"),
 		});
-		await page.keyboard.press("Escape");
-		const input = page.getByRole("textbox", { name: "Mensagem para Codex" });
+		await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+		await page
+			.getByRole("button", { name: "Iniciar conversa", disabled: false })
+			.waitFor();
 		await input.fill("/");
 		await page.getByRole("option", { name: /ferramentas:review/ }).waitFor();
 		await input.press("ArrowDown");
@@ -174,7 +202,7 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 
 		await page.setViewportSize({ width: 1000, height: 900 });
 		await page.goto(`${server.url.href}?composer&claude`);
-		await page.getByRole("button", { name: /Configurar Skills/ }).click();
+		await openResources(page, "Skills");
 		const builtinSkill = page.getByRole("checkbox", {
 			name: "Usar Skill interna debug",
 		});
@@ -198,7 +226,15 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 				.isChecked(),
 		).toBe(false);
 		expect(await page.getByRole("checkbox", { name: /clear/ }).count()).toBe(0);
-		await page.getByRole("button", { name: "Configurar Skills (3)" }).waitFor();
+		await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+		await openResources(page, "Skills");
+		expect(await packageSkill.isChecked()).toBe(true);
+		expect(await builtinSkill.isChecked()).toBe(true);
+		expect(
+			await page
+				.getByRole("checkbox", { name: "Usar Revisão local" })
+				.isChecked(),
+		).toBe(true);
 		await page.waitForTimeout(180);
 		await page.screenshot({
 			path: join(screenshots, "claude-skills-selection.png"),
@@ -208,15 +244,18 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 			"Claude Code CLI não encontrado. Instale o CLI para validar os recursos.";
 		await page.getByRole("alert").filter({ hasText: inventoryError }).waitFor();
 		await page
-			.getByRole("button", { name: "Configurar Skills", exact: true })
-			.click();
-		await page.getByRole("heading", { name: "Skills da conversa" }).waitFor();
-		expect(
-			await page.getByRole("alert").filter({ hasText: inventoryError }).count(),
-		).toBe(2);
+			.getByRole("textbox", { name: /Mensagem para Claude/ })
+			.fill("Revisar projeto");
+		expect(await start.isDisabled()).toBe(true);
+		await openResources(page, "Skills");
+		await page
+			.getByRole("dialog")
+			.getByRole("alert")
+			.filter({ hasText: inventoryError })
+			.waitFor();
 		expect(
 			await page
-				.getByRole("button", { name: "Gerenciar biblioteca" })
+				.getByRole("tab", { name: "Marketplace de Skills" })
 				.isEnabled(),
 		).toBe(true);
 		expect(
@@ -233,7 +272,9 @@ test("extension management renders, keeps failed drafts, and supports keyboard s
 				.isEnabled(),
 		).toBe(true);
 		expect(
-			await page.getByRole("button", { name: "Iniciar conversa" }).isDisabled(),
+			await page
+				.getByRole("button", { name: "Aplicar", exact: true })
+				.isDisabled(),
 		).toBe(true);
 		await page.waitForTimeout(180);
 		await page.screenshot({

@@ -132,7 +132,7 @@ async function activateClaude(
 	await checkPath(cwd, plugin);
 	await checkPath(cwd, ownership);
 	if ((await exists(plugin)) && !(await exists(ownership)))
-		throw new Error("Plugin de Skills existente não pertence ao Ptolemy.");
+		throw new Error("Plugin de Skills existente não pertence ao Aleph.");
 	await mkdir(managedRoot, { recursive: true });
 	const stage = await mkdtemp(join(managedRoot, "skills-stage-"));
 	let backedUp = false;

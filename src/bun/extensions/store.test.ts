@@ -15,7 +15,7 @@ import { githubFixture, skill } from "./test-fixtures";
 
 const roots: string[] = [];
 async function root() {
-	const path = await mkdtemp(join(tmpdir(), "ptolemy-extensions-"));
+	const path = await mkdtemp(join(tmpdir(), "aleph-extensions-"));
 	roots.push(path);
 	return path;
 }

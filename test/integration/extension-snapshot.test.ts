@@ -6,7 +6,7 @@ test("removed catalog packages and package-owned MCP retain frozen behavior thro
 		{
 			stdout: "pipe",
 			stderr: "pipe",
-			env: { ...process.env, PTOLEMY_IT_MODE: "local" },
+			env: { ...process.env, ALEPH_IT_MODE: "local" },
 		},
 	);
 	const [output, error, code] = await Promise.all([

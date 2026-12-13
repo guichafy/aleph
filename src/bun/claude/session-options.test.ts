@@ -59,11 +59,11 @@ describe("buildQueryOptions", () => {
 		const opts = buildQueryOptions({
 			...baseArgs,
 			explicitMcpSelection: true,
-			mcpEnv: { PTOLEMY_LOCAL: "local-only" },
+			mcpEnv: { ALEPH_LOCAL: "local-only" },
 		});
 		expect(opts.strictMcpConfig).toBe(true);
 		expect(opts.mcpServers).toEqual({});
-		expect(opts.env).toMatchObject({ PTOLEMY_LOCAL: "local-only" });
+		expect(opts.env).toMatchObject({ ALEPH_LOCAL: "local-only" });
 	});
 	test("attaches resume sessionId when provided", () => {
 		const opts = buildQueryOptions({

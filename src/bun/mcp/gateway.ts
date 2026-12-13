@@ -173,7 +173,7 @@ export class McpGateway {
 				cwd: route.cwd,
 				env: {
 					...getDefaultEnvironment(),
-					PTOLEMY_MCP_STDIO: JSON.stringify(config),
+					ALEPH_MCP_STDIO: JSON.stringify(config),
 				},
 				stderr: "ignore",
 			});

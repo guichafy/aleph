@@ -167,9 +167,9 @@ describe("SettingsProvider", () => {
 				{
 					id: "f1",
 					kind: "search",
-					name: "Ptolemy issues",
+					name: "Aleph issues",
 					baseType: "issues",
-					qualifiers: "repo:guichafy/ptolemy",
+					qualifiers: "repo:guichafy/aleph",
 				},
 			]);
 		});

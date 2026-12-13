@@ -327,7 +327,7 @@ describe("mapCodexEvent: ferramentas", () => {
 				type: "mcp_tool_call",
 				server: "github",
 				tool: "search",
-				arguments: { q: "ptolemy" },
+				arguments: { q: "aleph" },
 				result: {
 					content: [{ type: "text", text: "3 resultados" }],
 					structured_content: null,
@@ -338,7 +338,7 @@ describe("mapCodexEvent: ferramentas", () => {
 		);
 		expect(events[0]).toMatchObject({
 			toolName: "mcp__github__search",
-			args: { q: "ptolemy" },
+			args: { q: "aleph" },
 		});
 		expect(events[1]).toEqual({
 			type: "tool-result",

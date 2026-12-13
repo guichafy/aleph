@@ -422,7 +422,7 @@ export class McpOAuthService {
 		this.active(flow);
 		const redirectUri = `http://127.0.0.1:${(server.address() as { port: number }).port}${callbackPath}`;
 		const metadataClient = {
-			client_name: "Ptolemy",
+			client_name: "Aleph",
 			redirect_uris: [redirectUri],
 			grant_types: ["authorization_code", "refresh_token"],
 			response_types: ["code"],

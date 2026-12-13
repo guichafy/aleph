@@ -13,7 +13,7 @@ describe("shared MCP registry", () => {
 	let vault: MemorySecretVault;
 	let registry: McpRegistry;
 	beforeEach(async () => {
-		root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-registry-"));
+		root = await mkdtemp(join(tmpdir(), "aleph-mcp-registry-"));
 		path = join(root, "registry.json");
 		legacyPath = join(root, "legacy.json");
 		vault = new MemorySecretVault();
@@ -239,7 +239,7 @@ describe("shared MCP registry", () => {
 
 describe("safe editable MCP drafts", () => {
 	it("preserves, replaces and removes credentials without publishing vault references", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-draft-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-draft-"));
 		try {
 			const registry = new McpRegistry({
 				path: join(root, "registry.json"),
@@ -301,7 +301,7 @@ describe("safe editable MCP drafts", () => {
 
 describe("MCP validation boundaries", () => {
 	it("rejects malformed optional fields instead of silently dropping them", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-invalid-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-invalid-"));
 		try {
 			const registry = new McpRegistry({
 				path: join(root, "registry.json"),
@@ -342,7 +342,7 @@ describe("MCP validation boundaries", () => {
 		}
 	});
 	it("preserves legacy non-shell env keys and refuses to partially migrate valid v1 values outside new bounds", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-legacy-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-legacy-"));
 		try {
 			const path = join(root, "registry.json"),
 				legacyPath = join(root, "legacy.json");
@@ -383,7 +383,7 @@ describe("MCP validation boundaries", () => {
 
 describe("legacy migration cutover", () => {
 	it("reconciles late v1 edits atomically, preserving shared entries and historical snapshots", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-cutover-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-cutover-"));
 		try {
 			const path = join(root, "registry.json"),
 				legacyPath = join(root, "legacy.json");
@@ -454,9 +454,7 @@ describe("legacy migration cutover", () => {
 
 describe("credential input validation", () => {
 	it("rejects header injection supplied separately from the referenced definition", async () => {
-		const root = await mkdtemp(
-			join(tmpdir(), "ptolemy-mcp-secret-validation-"),
-		);
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-secret-validation-"));
 		try {
 			const registry = new McpRegistry({
 				path: join(root, "registry.json"),
@@ -485,7 +483,7 @@ describe("credential input validation", () => {
 		}
 	});
 	it("preserves prototype-shaped env keys without modifying object prototypes", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-env-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-env-"));
 		try {
 			const path = join(root, "registry.json"),
 				legacyPath = join(root, "legacy.json");
@@ -533,7 +531,7 @@ describe("registry publication capacity", () => {
 	it.each(["save", "saveEditable"] as const)(
 		"rejects a 513th entry through %s before vault or index writes",
 		async (method) => {
-			const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-capacity-"));
+			const root = await mkdtemp(join(tmpdir(), "aleph-mcp-capacity-"));
 			try {
 				const path = join(root, "registry.json"),
 					legacyPath = join(root, "legacy.json"),
@@ -580,9 +578,7 @@ describe("registry publication capacity", () => {
 		},
 	);
 	it("rejects initial migration over capacity before vault writes or index creation", async () => {
-		const root = await mkdtemp(
-			join(tmpdir(), "ptolemy-mcp-capacity-migration-"),
-		);
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-capacity-migration-"));
 		try {
 			const path = join(root, "registry.json"),
 				legacyPath = join(root, "legacy.json"),
@@ -609,9 +605,7 @@ describe("registry publication capacity", () => {
 		}
 	});
 	it("rejects a reconciliation exceeding total shared capacity before any durable mutation", async () => {
-		const root = await mkdtemp(
-			join(tmpdir(), "ptolemy-mcp-capacity-reconcile-"),
-		);
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-capacity-reconcile-"));
 		try {
 			const path = join(root, "registry.json"),
 				legacyPath = join(root, "legacy.json"),
@@ -638,7 +632,7 @@ describe("registry publication capacity", () => {
 	it.each(["save", "saveEditable"] as const)(
 		"preflights %s overflow before an implicit legacy migration can write",
 		async (method) => {
-			const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-preflight-"));
+			const root = await mkdtemp(join(tmpdir(), "aleph-mcp-preflight-"));
 			try {
 				const path = join(root, "registry.json"),
 					legacyPath = join(root, "legacy.json"),
@@ -674,7 +668,7 @@ describe("registry publication capacity", () => {
 		},
 	);
 	it("validates all separately supplied credential fields before writing any of them", async () => {
-		const root = await mkdtemp(join(tmpdir(), "ptolemy-mcp-preflight-fields-"));
+		const root = await mkdtemp(join(tmpdir(), "aleph-mcp-preflight-fields-"));
 		try {
 			const path = join(root, "registry.json"),
 				vault = new CountingVault();

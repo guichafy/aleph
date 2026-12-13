@@ -1,5 +1,6 @@
-import { Bookmark, LayoutGrid } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { createElement } from "react";
+import { AlephIcon } from "@/components/aleph-icon";
 import { appsProvider } from "./apps-provider";
 import { calculatorProvider } from "./calculator-provider";
 import { rpc } from "./rpc";
@@ -47,7 +48,7 @@ function rankResult(result: SearchResult, query: string): number {
 export const generalProvider: SearchProvider = {
 	id: "general",
 	label: "Geral",
-	icon: LayoutGrid,
+	icon: AlephIcon,
 	placeholder: "Buscar apps, calcular ou abrir favoritos...",
 	search: async (
 		query: string,

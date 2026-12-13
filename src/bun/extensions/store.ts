@@ -11,7 +11,7 @@ import type {
 import type { SkillFile } from "@/shared/skills";
 import { writeJsonAtomic } from "../atomic-json";
 import { fetchWithProxy } from "../net/proxy";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import type { GithubFetcher } from "../skills/github";
 import { componentCapability } from "./capabilities";
 import {
@@ -75,7 +75,7 @@ function assertInstallable(pkg: ExtensionPackage): void {
 export class ExtensionsStore {
 	private readonly configuredRoot?: string;
 	private get root(): string {
-		return this.configuredRoot ?? join(ptolemyDataDir(), "extensions");
+		return this.configuredRoot ?? join(alephDataDir(), "extensions");
 	}
 	private readonly fetcher: GithubFetcher;
 	private queue: Promise<void> = Promise.resolve();

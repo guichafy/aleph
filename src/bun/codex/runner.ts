@@ -23,7 +23,7 @@ export interface CodexThreadLike {
 export interface RunCodexTurnArgs {
 	thread: CodexThreadLike;
 	prompt: string;
-	/** Ptolemy's internal session id (the `agentEvent` routing key). */
+	/** Aleph's internal session id (the `agentEvent` routing key). */
 	sessionId: string;
 	sender: StreamMessageSender;
 	persister: MessagePersister;

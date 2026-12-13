@@ -96,7 +96,7 @@ export type SettingsSection =
 	| `agent:${"claude" | "codex"}:${"general" | "skills" | "plugins" | "mcp"}`
 	| `plugin:${string}`;
 
-export interface PtolemyRPCSchema extends ElectrobunRPCSchema {
+export interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
 		requests: ExtensionRequests & {
 			listApps: { params: void; response: { name: string; path: string }[] };
@@ -278,7 +278,7 @@ export interface PtolemyRPCSchema extends ElectrobunRPCSchema {
 	};
 }
 
-type BunRequests = PtolemyRPCSchema["bun"]["requests"];
+type BunRequests = AlephRPCSchema["bun"]["requests"];
 type RequestParams<K extends keyof BunRequests> = BunRequests[K]["params"];
 type RequestResponse<K extends keyof BunRequests> = Awaited<
 	BunRequests[K]["response"]
@@ -489,7 +489,7 @@ async function loadAppIconBase64(appPath: string): Promise<string | null> {
 		}
 
 		// Convert to 32x32 PNG using sips
-		tmpFile = `/tmp/ptolemy-icon-${process.pid}-${randomUUID()}.png`;
+		tmpFile = `/tmp/aleph-icon-${process.pid}-${randomUUID()}.png`;
 		const sipsProc = Bun.spawn(
 			["sips", "-s", "format", "png", "-Z", "32", icnsPath, "--out", tmpFile],
 			{ stdout: "ignore", stderr: "ignore" },
@@ -543,7 +543,7 @@ async function invalidateModelsCache(authMode: ClaudeAuthMode): Promise<void> {
 // Request handlers extracted as a top-level const so tests can exercise each
 // one directly with mocked module deps, without having to spin up the
 // Electrobun RPC transport. The object shape is validated against
-// `PtolemyRPCSchema` when it's passed to `defineElectrobunRPC` below.
+// `AlephRPCSchema` when it's passed to `defineElectrobunRPC` below.
 export const requestHandlers: BunRequestHandlers = {
 	listApps: async () => {
 		return scanApps();
@@ -690,7 +690,7 @@ export const requestHandlers: BunRequestHandlers = {
 		try {
 			const res = await fetchWithProxy(url, {
 				signal: AbortSignal.timeout(10_000),
-				headers: { "User-Agent": "Ptolemy-ProxyTest" },
+				headers: { "User-Agent": "Aleph-ProxyTest" },
 			});
 			return {
 				ok: res.ok,
@@ -930,7 +930,7 @@ export const requestHandlers: BunRequestHandlers = {
 // window and targeting them explicitly. Both share the same request
 // handlers; they differ only in the transport Electrobun wires up.
 function buildRpc() {
-	return defineElectrobunRPC<PtolemyRPCSchema, "bun">("bun", {
+	return defineElectrobunRPC<AlephRPCSchema, "bun">("bun", {
 		handlers: {
 			requests: requestHandlers,
 		},

@@ -58,7 +58,7 @@ import {
 	prepareSessionMcp,
 } from "../mcp/runtime";
 import { publicSessionMcp } from "../mcp/session-selection";
-import { ptolemyDataDir } from "../paths";
+import { alephDataDir } from "../paths";
 import { loadSettings } from "../settings";
 import { assertSkillSelectionSupport } from "../skills/runtime-support";
 import { skillsStore } from "../skills/store";
@@ -231,7 +231,7 @@ function migrateStoredMessage(msg: StoredMessage): StoredMessageV2 {
 // Paths
 // ---------------------------------------------------------------------------
 
-const SESSIONS_DIR = join(ptolemyDataDir(), "sessions");
+const SESSIONS_DIR = join(alephDataDir(), "sessions");
 const INDEX_PATH = join(SESSIONS_DIR, "index.json");
 
 const projectStore = new ProjectStore();
@@ -1066,7 +1066,7 @@ async function createSessionImpl(
 
 	const extensions = await prepareSessionExtensions(
 		id,
-		join(ptolemyDataDir(), "projects", "preview"),
+		join(alephDataDir(), "projects", "preview"),
 		extensionSelections,
 		opts.agent ?? "claude",
 		{ materialize: false },

@@ -240,7 +240,7 @@ export interface StoredMessage {
 	model?: string;
 }
 
-interface PtolemyRPCSchema extends ElectrobunRPCSchema {
+interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
 		requests: ExtensionRequests & {
 			listApps: { params: void; response: { name: string; path: string }[] };
@@ -473,7 +473,7 @@ export function setClaudeSessionsUpdateHandler(
 	}
 }
 
-const rpcInstance = Electroview.defineRPC<PtolemyRPCSchema>({
+const rpcInstance = Electroview.defineRPC<AlephRPCSchema>({
 	// GitHub Skill imports have a bounded 60s backend deadline.
 	maxRequestTime: 90_000,
 	handlers: {

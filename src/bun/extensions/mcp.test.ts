@@ -8,7 +8,7 @@ import { prepareSessionExtensions } from "./activation";
 import { extensionMcpId, snapshotExtensionMcp } from "./mcp";
 
 test("plugin MCP uses the shared registry, preserves argv and freezes vault references", async () => {
-	const root = await mkdtemp(join(tmpdir(), "ptolemy-plugin-mcp-"));
+	const root = await mkdtemp(join(tmpdir(), "aleph-plugin-mcp-"));
 	try {
 		const registry = new McpRegistry({
 			path: join(root, "registry.json"),

@@ -4,9 +4,9 @@ Guidance for AI coding agents (Claude Code, Codex, Cursor and others) working in
 
 ## Project overview
 
-**Ptolemy** is a macOS menu bar app: a global command palette (`⌘+Shift+Space`) with a plugin-based search architecture and an embedded agent chat window backed by Claude Code or OpenAI Codex. Built with Electrobun (Bun runtime, not Electron), React 19, Tailwind CSS 4 and Vite. Native Objective-C handles the window overlay, the global hotkey and tray sizing.
+**Aleph** is a macOS menu bar app: a global command palette (`⌘+Shift+Space`) with a plugin-based search architecture and an embedded agent chat window backed by Claude Code or OpenAI Codex. Built with Electrobun (Bun runtime, not Electron), React 19, Tailwind CSS 4 and Vite. Native Objective-C handles the window overlay, the global hotkey and tray sizing.
 
-The project was called **Ptolomeu** until v0.10.x. See [Naming and data identifiers](#naming-and-data-identifiers) before touching anything that still carries the old name.
+Earlier releases were called **Ptolomeu** through v0.10.x and **Ptolemy** through v0.18.1. See [Naming and data identifiers](#naming-and-data-identifiers) before touching anything that still carries the old name.
 
 ## Commands
 
@@ -55,9 +55,8 @@ bun run build:site         # Build the landing page to site/dist/
 
 Plugin-based search in `src/mainview/providers/`. Each plugin implements `SearchProvider` (`id`, `label`, `icon`, `placeholder`, `search`, optional `useSearchContext`, optional `configComponent`). Four built-ins:
 
-- `apps`: macOS application launcher (`scanApps` over `/Applications`, `/System/Applications`, `~/Applications`)
+- `general`: macOS app launcher, calculator and Google Chrome bookmarks
 - `github`: repos / code / issues / users with custom filters, qualifier builder and team repos
-- `calc`: math expression evaluator
 - `claude`: Claude session list + create-new (opens the chat window)
 - `codex`: same for Codex sessions; opt-in (not in the default `enabledOrder`)
 
@@ -75,7 +74,7 @@ Pure React Context, no external state library. Three nested providers: `Settings
 
 ### IPC/RPC
 
-Electrobun's `defineElectrobunRPC` with the typed `PtolemyRPCSchema` in `src/bun/rpc.ts`. Both windows share the same `requestHandlers`, but each gets its **own** `rpc` instance (`mainRpc`, `chatRpc`). Electrobun keeps a single transport per `rpc` object, so a shared instance would silently re-route pushes after the second window opens. Renderer-side RPC for the palette is in `src/mainview/providers/rpc.ts`; for the chat in `src/chatview/rpc.ts`. The schema is duplicated in those two files, so keep all three in sync.
+Electrobun's `defineElectrobunRPC` with the typed `AlephRPCSchema` in `src/bun/rpc.ts`. Both windows share the same `requestHandlers`, but each gets its **own** `rpc` instance (`mainRpc`, `chatRpc`). Electrobun keeps a single transport per `rpc` object, so a shared instance would silently re-route pushes after the second window opens. Renderer-side RPC for the palette is in `src/mainview/providers/rpc.ts`; for the chat in `src/chatview/rpc.ts`. The schema is duplicated in those two files, so keep all three in sync.
 
 Request handler families (renderer → bun):
 
@@ -167,9 +166,9 @@ Full guide (pt-BR): [docs/testing/integration-tests.md](docs/testing/integration
 `bun test` suite (not Vitest: it needs real Bun APIs and real subprocesses) that drives both agents through the real session manager: create, deferred start, streamed `AgentEvent`s, persistence, follow-up turn, switching agents with a cold resume, delete. One scenario (`helpers/scenario.ts`: create a file, `cat` it, then answer memory questions) runs in two modes:
 
 - **local** (default): the CLIs bundled with each SDK (`@anthropic-ai/claude-agent-sdk-<platform>`, `@openai/codex`) talk to `helpers/mock-anthropic-server.ts` (Messages API, via `ANTHROPIC_BASE_URL` + an isolated `CLAUDE_CONFIG_DIR`) and `helpers/mock-responses-server.ts` (Responses API, via a mock provider in an isolated `CODEX_HOME`). The mocks follow the scenario's prompts literally and answer memory questions only from the history the CLI resends, so a broken resume fails here too. Assertions are exact (tool names, file contents).
-- **live** (`PTOLEMY_IT_MODE=live`): the installed `claude` and `codex` CLIs with the machine's own sign-ins and the real models. An agent whose CLI is missing (or, for Codex, not signed in) is skipped with a printed reason. Assertions are looser where model behaviour varies (any tool call), strict where it matters (file contents, memory across turns and after a cold resume).
+- **live** (`ALEPH_IT_MODE=live`): the installed `claude` and `codex` CLIs with the machine's own sign-ins and the real models. An agent whose CLI is missing (or, for Codex, not signed in) is skipped with a printed reason. Assertions are looser where model behaviour varies (any tool call), strict where it matters (file contents, memory across turns and after a cold resume).
 
-Ptolemy's own data always goes to a throwaway `PTOLEMY_HOME` (see `src/bun/paths.ts`), so the real `~/.ptolomeu` and settings are never touched; `$HOME` is left alone so the CLIs keep their sign-ins. Knobs (env vars, or a git-ignored `.env.test.local`, which `bun test` loads): `PTOLEMY_IT_AGENTS=claude,codex`, `PTOLEMY_IT_CLAUDE_MODEL` (live, default `haiku`; use an alias, see below), `PTOLEMY_IT_CODEX_MODEL` (live, default: the CLI's configured model), `PTOLEMY_CLAUDE_PATH` / `PTOLEMY_CODEX_PATH` (force a CLI binary; also honoured by the app).
+Aleph's own data always goes to a throwaway `ALEPH_HOME` (see `src/bun/paths.ts`), so the real `~/.ptolomeu` and settings are never touched; `$HOME` is left alone so the CLIs keep their sign-ins. Knobs (env vars, or a git-ignored `.env.test.local`, which `bun test` loads): `ALEPH_IT_AGENTS=claude,codex`, `ALEPH_IT_CLAUDE_MODEL` (live, default `haiku`; use an alias, see below), `ALEPH_IT_CODEX_MODEL` (live, default: the CLI's configured model), `ALEPH_CLAUDE_PATH` / `ALEPH_CODEX_PATH` (force a CLI binary; also honoured by the app).
 
 Additional offline suites cover local HTTP catalog installation → package removal → frozen command/package MCP cold resume, native component suppression, restricted hooks before effects, shell child cancellation and OAuth/MCP calls. Native Keychain roundtrip is opt-in and uses only unique fresh smoke accounts. Extension UI Chromium (`test/e2e-extensions`) uses actual components/CSS with fake RPC; chat Chromium (`test/e2e-chat`) uses the actual backend/CLIs with local model mocks. These are different evidence scopes.
 
@@ -201,15 +200,15 @@ Known pre-existing issue the suite works around: on a cold resume, the Claude se
 
 ### Release and distribution
 
-semantic-release (`.releaserc.json`) runs on `main`: it bumps versions via `scripts/sync-versions.ts`, builds the stable bundle, zips it as `ptolemy-<version>-macos-arm64.zip` and publishes a GitHub Release (`.github/workflows/release.yml`, which never touches `gh-pages`).
+semantic-release (`.releaserc.json`) runs on `main`: it bumps versions via `scripts/sync-versions.ts`, builds the stable bundle, zips it as `aleph-<version>-macos-arm64.zip` and publishes a GitHub Release (`.github/workflows/release.yml`, which never touches `gh-pages`).
 
-`.github/workflows/site.yml` is the **only** workflow that pushes to `gh-pages`. It runs when Release finishes (`workflow_run`, so on every push to main, after the release it may list exists) or by hand, serialized by the `gh-pages-publish` concurrency group. Each run publishes everything in one commit: the landing page in `site/` (Astro), the mirror of the latest release zip (`v<version>/`, downloaded from the release by `scripts/build-pages-mirror.ts` when `gh-pages` lacks it) and `latest.json`. It then runs `scripts/pages-deploy.ts`, which waits until the github-pages deployment of that commit succeeds and requests a new Pages build if it errors, stalls or an older commit went live. Do not reintroduce a second `gh-pages` publisher: two pushes close together make Pages build both, the first one errors as superseded, and retrying it puts the old site back online (it happened on 2026-11-01). To redeploy, run the Site workflow (`gh workflow run site.yml`), never a re-run of an old "pages build and deployment". Releases up to v0.10.x were published as `ptolomeu-*.zip`; the mirror script recognizes both prefixes.
+`.github/workflows/site.yml` is the **only** workflow that pushes to `gh-pages`. It runs when Release finishes (`workflow_run`, so on every push to main, after the release it may list exists) or by hand, serialized by the `gh-pages-publish` concurrency group. Each run publishes everything in one commit: the landing page in `site/` (Astro), the mirror of the latest release zip (`v<version>/`, downloaded from the release by `scripts/build-pages-mirror.ts` when `gh-pages` lacks it) and `latest.json`. It then runs `scripts/pages-deploy.ts`, which waits until the github-pages deployment of that commit succeeds and requests a new Pages build if it errors, stalls or an older commit went live. Do not reintroduce a second `gh-pages` publisher: two pushes close together make Pages build both, the first one errors as superseded, and retrying it puts the old site back online (it happened on 2026-11-01). To redeploy, run the Site workflow (`gh workflow run site.yml`), never a re-run of an old "pages build and deployment". The mirror also recognizes historical `ptolomeu-*.zip` and `ptolemy-*.zip` files.
 
-The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` from `GITHUB_REPOSITORY`, the site reads URLs from `import.meta.env.SITE`/`BASE_URL`, and `build-pages-mirror.ts` derives the same base (override with `PAGES_BASE`). Every site deploy regenerates `latest.json`, so `latest.json` always points at the current path; renaming the repo only requires a redeploy (`gh workflow run site.yml`). The fallback `/ptolemy` in those files matters only for local builds.
+The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` from `GITHUB_REPOSITORY`, the site reads URLs from `import.meta.env.SITE`/`BASE_URL`, and `build-pages-mirror.ts` derives the same base (override with `PAGES_BASE`). Every site deploy regenerates `latest.json`, so `latest.json` always points at the current path; renaming the repo only requires a redeploy (`gh workflow run site.yml`). Local builds use the repository URL in `package.json` via `site/repository.mjs`.
 
 ### Key config files
 
-- `electrobun.config.ts`: app name (`ptolemy`) and identity (`com.ptolomeu.app`), `mainProcess: "bun"` with `src/bun/index.ts`, `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `ptolemy.iconset`
+- `electrobun.config.ts`: app name (`Aleph`) and identity (`com.ptolomeu.app`), `mainProcess: "bun"` with `src/bun/index.ts`, `exitOnLastWindowClosed: false`, copy rules (`dist/` → `views/mainview/`, `dist-chat/` → `views/chatview/`, dylib + tray icon → `native/`), icon set `aleph.iconset`
 - `vite.config.ts`: root `src/mainview/`, output `dist/`, Rolldown `codeSplitting` vendor groups (vendor-react, vendor-radix, vendor-dnd, vendor-cmdk, vendor-posthog), DevTools injection in dev. Vite 8 bundles with Rolldown: use `build.rolldownOptions`, not `rollupOptions`/`manualChunks`
 - `vite.chat.config.ts`: root `src/chatview/`, output `dist-chat/`, separate vendor chunks for syntax-highlighter and markdown
 - `vitest.config.ts`: two projects (`node` for `src/bun/**` + chatview lib/hooks; `jsdom` for mainview + chatview components + `src/lib`), coverage thresholds enforced
@@ -224,7 +223,9 @@ The Pages path is never hardcoded in CI: `site/astro.config.mjs` sets `base` fro
 
 ## Naming and data identifiers
 
-The product name is **Ptolemy** everywhere a person reads it (UI, window titles, docs, site, package, release artifacts, User-Agent) and in code identifiers (`PtolemyRPCSchema`, temp file prefixes).
+The product name is **Aleph** everywhere a person reads it (UI, window titles, docs, site, package, release artifacts, User-Agent) and in code identifiers (`AlephRPCSchema`, temp file prefixes).
+
+Keep the existing `.ptolemy/` workspace layout, `ptolemy-<hash>` extension roots, Claude harness name and `ptolemy_` MCP aliases stable for archived conversations. The app accepts legacy `PTOLEMY_HOME`, `PTOLEMY_CLAUDE_PATH` and `PTOLEMY_CODEX_PATH` overrides when their `ALEPH_*` equivalents are unset. Regenerate icons via `bun run build:brand` (see [brand guide](docs/brand/tray-icon.md)).
 
 These identifiers intentionally keep the old **ptolomeu** spelling because existing installs store data under them. Renaming any of them silently orphans user settings, sessions or Keychain secrets, so do not change them without shipping a migration:
 

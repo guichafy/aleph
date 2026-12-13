@@ -108,7 +108,7 @@ export async function downloadGithubSkill(
 		const response = await fetcher(`${base}${path}`, {
 			headers: {
 				Accept: "application/vnd.github+json",
-				"User-Agent": "Ptolemy",
+				"User-Agent": "Aleph",
 			},
 			redirect: "error",
 			signal,

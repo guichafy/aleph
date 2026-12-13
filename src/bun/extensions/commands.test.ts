@@ -37,10 +37,10 @@ test("dynamic expansions receive arguments as data, including indexed and named 
 		},
 	);
 	expect(captured).toMatchObject({
-		script: `echo $ARGUMENTS \${PTOLEMY_ARG_1} $TARGET`,
+		script: `echo $ARGUMENTS \${ALEPH_ARG_1} $TARGET`,
 		env: {
 			ARGUMENTS: "one two",
-			PTOLEMY_ARG_1: "two",
+			ALEPH_ARG_1: "two",
 			TARGET: "$(touch /outside)",
 		},
 		args: ["one", "two"],

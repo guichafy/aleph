@@ -223,7 +223,7 @@ export function startMockResponsesServer(
 			}
 
 			const mcpMatch = lastUserText.match(
-				/PTOLEMY_MCP_CALL ([a-z0-9_]+) ([a-z0-9_]+)/,
+				/ALEPH_MCP_CALL ([a-z0-9_]+) ([a-z0-9_]+)/,
 			);
 			if (mcpMatch) {
 				const payload =
@@ -267,13 +267,13 @@ export function startMockResponsesServer(
 /** `~/.codex/config.toml` contents that point the CLI at the mock server. */
 export function mockCodexConfigToml(baseUrl: string): string {
 	return [
-		'model_provider = "ptolemy_mock"',
+		'model_provider = "aleph_mock"',
 		'model = "gpt-6.1-sol"',
 		"",
-		"[model_providers.ptolemy_mock]",
-		'name = "Ptolemy mock"',
+		"[model_providers.aleph_mock]",
+		'name = "Aleph mock"',
 		`base_url = "${baseUrl}"`,
-		'env_key = "PTOLEMY_MOCK_API_KEY"',
+		'env_key = "ALEPH_MOCK_API_KEY"',
 		'wire_api = "responses"',
 		"supports_websockets = false",
 		"request_max_retries = 0",

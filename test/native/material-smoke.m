@@ -37,10 +37,10 @@ int main(void) { @autoreleasepool { @try {
     // This selector reproduces the framework's actual first-resize failure.
     assert([(ElectrobunContainerFixture *)window.contentView abstractViews].count==1);
     assert(window.contentView==original);assert(webview.superview==original);
-    Class hostClass=NSClassFromString(@"PtolemyMaterialHost");
+    Class hostClass=NSClassFromString(@"AlephMaterialHost");
     for(int i=0;i<4;i++){configureWindowMaterial((__bridge void *)window,1);drain();assert(window.contentView==original);assert(countClass(original,hostClass)==1);}
     assert(countClass(original,NSClassFromString(@"NSGlassEffectView"))<=1);
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000 && !defined(PTOLEMY_FORCE_VIBRANCY)
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 260000 && !defined(ALEPH_FORCE_VIBRANCY)
     if (@available(macOS 26.0, *)) { if (!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency) assert(countClass(original,NSClassFromString(@"NSGlassEffectView"))==1); }
 #endif
     for(NSValue *value in @[[NSValue valueWithSize:NSMakeSize(1080,760)],[NSValue valueWithSize:NSMakeSize(630,244)],[NSValue valueWithSize:NSMakeSize(630,120)]]) {
@@ -52,6 +52,6 @@ int main(void) { @autoreleasepool { @try {
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameAqua];drain();
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];drain();
     assert(webview.window==window);assert(!window.isOpaque);
-    NSLog(@"PTOLEMY_MATERIAL_SMOKE_OK: Electrobun content/parent contract, idempotence, resize callbacks, light/dark");
+    NSLog(@"ALEPH_MATERIAL_SMOKE_OK: Electrobun content/parent contract, idempotence, resize callbacks, light/dark");
     return 0;
-} @catch(NSException *error) { NSLog(@"PTOLEMY_MATERIAL_SMOKE_FAIL: %@",error); return 1; } } }
+} @catch(NSException *error) { NSLog(@"ALEPH_MATERIAL_SMOKE_FAIL: %@",error); return 1; } } }

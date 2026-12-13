@@ -32,7 +32,7 @@ Custo se a aprovação vazar: ferramentas não selecionadas poderiam executar. A
 
 Custo se fontes não forem observadas: um hook/plugin herdado poderia continuar ativo apesar do toggle. Fontes desconhecidas, erros/avisos de listagem, hooks gerenciados ativos e plugins obrigatórios não desabilitáveis falham com motivo explícito. Com nenhum hook selecionado, `features.hooks=false` desliga o recurso inteiro e evita exigir inventário de hooks para Skills/comandos/MCP independentes. Não há seletor `--profile`; o inventário não promete cobrir perfis que o app não aplica.
 
-## 6. Rotas e nomes MCP pertencem ao Ptolemy
+## 6. Rotas e nomes MCP pertencem ao Aleph
 
 Tabelas TOML Codex mesclam campos herdados de mesmo nome. O runtime usa alias estável com hash do ID do registro + nome sanitizado, rejeitando colisão herdada desse alias, para impedir mescla de transporte/aprovação. O gateway usa rotas por sessão/servidor, token local efêmero e definições validadas; não aceita destinos arbitrários enviados pelo agente. Segredos remotos ficam no backend/cofre. O launcher stdio e as expansões de ambiente verificadas evitam serializar segredos em argv dos SDKs.
 
@@ -102,7 +102,7 @@ Applying changes verifies both existing managed bytes and every new destination 
 
 ## 15. Inventário por harness, detalhes de Skills e MCPs derivados do Codex
 
-A biblioteca portável continua compartilhada; seleções e padrões pertencem ao harness. O carregamento descarta visualmente os dados do harness anterior, e a camada de views filtra Skills nativas cuja origem pertence a outro agente. Arquivos arquivados também exigem correspondência de harness. A configuração de sessão identifica o harness antes de o transcript terminar de carregar. As origens locais, integradas e compartilhadas são explícitas; a remoção gerenciada aceita somente IDs de importações do Ptolemy, sem remover arquivos de CLI nem reescrever escolhas salvas de outro harness.
+A biblioteca portável continua compartilhada; seleções e padrões pertencem ao harness. O carregamento descarta visualmente os dados do harness anterior, e a camada de views filtra Skills nativas cuja origem pertence a outro agente. Arquivos arquivados também exigem correspondência de harness. A configuração de sessão identifica o harness antes de o transcript terminar de carregar. As origens locais, integradas e compartilhadas são explícitas; a remoção gerenciada aceita somente IDs de importações do Aleph, sem remover arquivos de CLI nem reescrever escolhas salvas de outro harness.
 
 Detalhes de Skill e marketplace compartilham navegação com retorno/foco/scroll restaurados, barras de ações persistentes e confirmação de desinstalação compartilhada. A remoção mantém snapshots de conversas existentes. Instalação e ativação permanecem ações distintas.
 

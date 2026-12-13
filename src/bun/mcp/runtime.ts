@@ -50,7 +50,7 @@ export async function prepareSessionMcp(
 			),
 		),
 	});
-	const variable = `PTOLEMY_MCP_${randomBytes(12).toString("hex").toUpperCase()}`;
+	const variable = `ALEPH_MCP_${randomBytes(12).toString("hex").toUpperCase()}`;
 	for (const route of routes.routes) {
 		// Stable registry names preserve tool identity across cold resume. Registry enforces uniqueness.
 		servers[route.name] = {

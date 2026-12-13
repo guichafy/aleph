@@ -9,9 +9,9 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { mcpLauncherPaths } from "../src/bun/mcp/launcher-path";
 
 const bundle = resolve(
-	process.argv[2] ?? "build/dev-macos-arm64/ptolemy-dev.app",
+	process.argv[2] ?? "build/dev-macos-arm64/Aleph-dev.app",
 );
-const workspace = await mkdtemp(join(tmpdir(), "ptolemy-bundled-mcp-"));
+const workspace = await mkdtemp(join(tmpdir(), "aleph-bundled-mcp-"));
 try {
 	const paths = mcpLauncherPaths(join(bundle, "Contents/MacOS/bun"), workspace);
 	assert(paths.command.startsWith(`${bundle}/`));
@@ -27,7 +27,7 @@ try {
 		stderr: "ignore",
 		env: {
 			PATH: "/usr/bin:/bin",
-			PTOLEMY_MCP_STDIO: JSON.stringify({
+			ALEPH_MCP_STDIO: JSON.stringify({
 				command: paths.command,
 				args: [fixture],
 				cwd: workspace,

@@ -54,7 +54,7 @@ function settingsPath(): string {
 describe("settings I/O", () => {
 	beforeEach(async () => {
 		installBunFsShim();
-		fakeHome.path = await mkdtemp(join(tmpdir(), "ptolemy-settings-"));
+		fakeHome.path = await mkdtemp(join(tmpdir(), "aleph-settings-"));
 		vi.resetModules();
 	});
 

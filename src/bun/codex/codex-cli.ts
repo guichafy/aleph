@@ -4,7 +4,7 @@ import { join } from "node:path";
 /**
  * Locates the user's Codex CLI and the login-shell PATH it needs.
  *
- * Ptolemy runs as a menu bar app, so it inherits launchd's minimal PATH
+ * Aleph runs as a menu bar app, so it inherits launchd's minimal PATH
  * (`/usr/bin:/bin:/usr/sbin:/sbin`), not the user's shell PATH. That breaks
  * Codex twice over: `codex` itself usually lives in Homebrew, npm or bun
  * prefixes, and the npm-installed `codex` is a `#!/usr/bin/env node` script
@@ -48,7 +48,8 @@ async function runLoginShell(script: string): Promise<string | null> {
 
 export async function detectCodexCli(): Promise<CodexCliInfo> {
 	// Explicit override for unusual installs (and the integration tests).
-	const override = process.env.PTOLEMY_CODEX_PATH;
+	const override =
+		process.env.ALEPH_CODEX_PATH || process.env.PTOLEMY_CODEX_PATH;
 	if (override) {
 		return (await Bun.file(override).exists())
 			? { installed: true, path: override }

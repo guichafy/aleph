@@ -1,18 +1,20 @@
-# Ptolemy
+<img src="site/public/icons/icon.png" width="88" alt="" />
 
-Your daily tools, orbiting you. A macOS menu bar command center for software engineers.
+# Aleph
 
-Ptolemy is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 4 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
+**One point of access to your Mac.**
 
-> Formerly **Ptolomeu**. Releases up to v0.10.x were published under that name; existing settings, sessions and Keychain entries keep working after the rename.
+Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev/) (Bun runtime) and React. It opens a global command palette (`⌘+Shift+Space`) that is extensible through plugins: each plugin is a provider that adds a new capability. It ships with 4 built-in plugins, including an embedded chat window for Claude Code and OpenAI Codex.
+
+> Earlier releases were called **Ptolemy** and, through v0.10.x, **Ptolomeu**. Quit the previous app before opening Aleph. Your settings, conversations and Keychain credentials carry over.
 
 🇧🇷 [Leia em Português](README.pt-BR.md)
 
 ## Install
 
-Requirements: macOS 13+ on Apple Silicon (arm64).
+Requirements: macOS 14+ on Apple Silicon (arm64).
 
-1. Download the latest `.zip` from [GitHub Releases](https://github.com/guichafy/ptolemy/releases) or the [project site](https://guichafy.github.io/ptolemy/).
+1. Download the latest `.zip` from [GitHub Releases](https://github.com/guichafy/aleph/releases) or the [project site](https://guichafy.github.io/aleph/).
 2. Unzip it and drag the app into `/Applications`. On first launch, allow it in System Settings → Privacy & Security.
 3. Press `⌘+Shift+Space`. The icon lives in the menu bar (there is no Dock icon).
 
@@ -203,7 +205,7 @@ Vitest runs two projects side by side:
 - `node`: backend modules (`src/bun/**`, `src/chatview/lib/**`, `src/chatview/hooks/**`)
 - `jsdom`: React UI (`src/mainview/**`, `src/chatview/components/**`, `src/lib/**`)
 
-The agent integration tests (`test/integration/`) run one conversation per agent through the real session manager: create a file, run a command, then check that the agent remembers the conversation, including after switching agents. `test:integration` uses the real SDKs and CLIs bundled with them, talking to local mocks of the Anthropic and OpenAI APIs, so it needs no network or sign-in and runs in CI. `test:integration:live` runs the same scenario with the `claude` and `codex` CLIs installed and signed in on your machine (`claude /login`, `codex login`); an agent that is missing or signed out is skipped with a message. To run only one agent or pick models, set `PTOLEMY_IT_AGENTS=claude` (or `codex`), `PTOLEMY_IT_CLAUDE_MODEL=sonnet` or `PTOLEMY_IT_CODEX_MODEL=gpt-6-luna`, inline or in a `.env.test.local` file (git-ignored, loaded by `bun test`). Your Ptolemy settings and sessions are never touched: the tests use a temporary data folder. Full guide (in Portuguese): [docs/testing/integration-tests.md](docs/testing/integration-tests.md).
+The agent integration tests (`test/integration/`) run one conversation per agent through the real session manager: create a file, run a command, then check that the agent remembers the conversation, including after switching agents. `test:integration` uses the real SDKs and CLIs bundled with them, talking to local mocks of the Anthropic and OpenAI APIs, so it needs no network or sign-in and runs in CI. `test:integration:live` runs the same scenario with the `claude` and `codex` CLIs installed and signed in on your machine (`claude /login`, `codex login`); an agent that is missing or signed out is skipped with a message. To run only one agent or pick models, set `ALEPH_IT_AGENTS=claude` (or `codex`), `ALEPH_IT_CLAUDE_MODEL=sonnet` or `ALEPH_IT_CODEX_MODEL=gpt-6-luna`, inline or in a `.env.test.local` file (git-ignored, loaded by `bun test`). Your Aleph settings and sessions are never touched: the tests use a temporary data folder. Full guide (in Portuguese): [docs/testing/integration-tests.md](docs/testing/integration-tests.md).
 
 `screenshots:chat` (`test/e2e-chat/`) runs the same scenario through the real chat UI: the Bun request handlers, session manager, SDKs and bundled CLIs are real (against the local mocks), and the chat webview is built by Vite and driven by Playwright in Chromium, with a WebSocket in place of Electrobun's RPC. It checks the tool cards, the model shown, the context gauge and the context details, and writes the screenshots the site uses. It runs on any OS; install the browser once with `bunx playwright install chromium`.
 
@@ -225,7 +227,7 @@ The project site lives in `site/` (Astro). Run it with `bun run dev:site`; it is
 
 ## Releases
 
-Releases are automated with semantic-release on `main`, driven by Conventional Commits. Each release publishes `ptolemy-<version>-macos-arm64.zip` to GitHub Releases, mirrors it on GitHub Pages and updates [`CHANGELOG.md`](CHANGELOG.md).
+Releases are automated with semantic-release on `main`, driven by Conventional Commits. Each release publishes `aleph-<version>-macos-arm64.zip` to GitHub Releases, mirrors it on GitHub Pages and updates [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Contributing
 
@@ -265,4 +267,4 @@ Apache 2.0, see [LICENSE](LICENSE) for details.
 
 ---
 
-> Named after Claudius Ptolemy, who placed Earth at the center of the cosmos. Ptolemy places you at the center of your workflow.
+In Jorge Luis Borges’s *The Aleph*, one point contains every point in the universe. On your Mac, [Aleph’s mark](docs/brand/tray-icon.md) is where apps, bookmarks and conversations meet.
