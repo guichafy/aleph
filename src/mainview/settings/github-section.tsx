@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type {
-	AccountAction,
-	ConnectionStatus,
-	RepoScope,
-	RepositorySettings,
+import {
+	type ConnectionStatus,
+	type RepoScope,
+	type RepositorySettings,
+	repositorySettingsFor,
 } from "@/shared/github-rpc";
-import { githubError, useGitHubPages } from "../hooks/use-github-pages";
-import { onGithubConnectionChange, rpc } from "../providers/rpc";
+import { useGitHubConnection } from "../hooks/use-github-connection";
+import { useGitHubPages } from "../hooks/use-github-pages";
+import { rpc } from "../providers/rpc";
 import { CustomFiltersList } from "./custom-filters-list";
 import { PanelGroup, PanelRow } from "./panel-controls";
 import { useSettings } from "./settings-context";
@@ -27,51 +28,7 @@ export function GitHubSection({ tab = "account" }: { tab?: GitHubTab } = {}) {
 }
 
 function ConnectedGitHub({ tab }: { tab: Exclude<GitHubTab, "filters"> }) {
-	const [status, setStatus] = useState<ConnectionStatus>();
-	const [error, setError] = useState("");
-	const [loading, setLoading] = useState(true);
-	const request = useRef(0);
-	const generation = useRef(-1);
-	const pending = useRef(false);
-	const connect = useCallback(async (action?: AccountAction) => {
-		const revision = ++request.current;
-		pending.current = true;
-		setLoading(true);
-		setStatus(undefined);
-		setError("");
-		try {
-			let next = await rpc.request.githubConnection({ action });
-			if (request.current !== revision) return;
-			// A token edit or account verification can finish while the old read is in flight.
-			if (next.generation < generation.current)
-				next = await rpc.request.githubConnection({});
-			if (request.current !== revision) return;
-			if (next.generation < generation.current)
-				throw new Error("A conta mudou. Atualize a conexão.");
-			generation.current = next.generation;
-			setStatus(next);
-		} catch (e) {
-			if (request.current === revision) setError(githubError(e));
-		} finally {
-			if (request.current === revision) {
-				pending.current = false;
-				setLoading(false);
-			}
-		}
-	}, []);
-	useEffect(() => {
-		const unsubscribe = onGithubConnectionChange((next) => {
-			if (next <= generation.current) return;
-			generation.current = next;
-			if (!pending.current) void connect();
-		});
-		void connect();
-		return () => {
-			request.current++;
-			unsubscribe();
-		};
-	}, [connect]);
-
+	const { status, error, loading, connect } = useGitHubConnection();
 	const retry = (
 		<Button
 			variant="outline"
@@ -203,12 +160,17 @@ function RepositoryPreferences({
 	status?: ConnectionStatus;
 	loading: boolean;
 }) {
-	const { repositorySettings: settings, updateRepositorySettings: update } =
+	const { repositorySettings, updateRepositorySettings: update } =
 		useSettings();
+	const settings = repositorySettingsFor(repositorySettings, status?.login);
 	const [folderError, setFolderError] = useState("");
 	const [choosing, setChoosing] = useState(false);
 	const [draftScope, setDraftScope] = useState<"org" | "list">();
 	const [org, setOrg] = useState(settings.organization ?? "");
+	useEffect(() => {
+		setDraftScope(undefined);
+		setOrg(status?.login ? (settings.organization ?? "") : "");
+	}, [status?.login, settings.organization]);
 	const scope = draftScope ?? settings.scope ?? "all";
 	const connected = !!status?.login;
 	const generation =
@@ -238,7 +200,7 @@ function RepositoryPreferences({
 				{},
 				{ maxRequestTime: Infinity },
 			);
-			if (mounted.current && directory) update({ ...settings, directory });
+			if (mounted.current && directory) update({ directory });
 		} catch {
 			setFolderError("Não foi possível selecionar a pasta. Tente novamente.");
 		} finally {
@@ -251,11 +213,17 @@ function RepositoryPreferences({
 			return;
 		}
 		setDraftScope(undefined);
-		update({ ...settings, scope: next });
+		update({ scope: next });
 	}
-	function apply(next: RepositorySettings) {
+	function apply(scope: "org" | "list", value: string) {
+		if (!status?.login) return;
 		setDraftScope(undefined);
-		update({ ...settings, ...next });
+		update({
+			scope,
+			scopeLogin: status.login,
+			organization: scope === "org" ? value : settings.organization,
+			list: scope === "list" ? value : settings.list,
+		});
 	}
 	const showRestricted = connected || scope === "all" || scope === "local";
 	return (
@@ -302,7 +270,7 @@ function RepositoryPreferences({
 							className="flex min-w-0 gap-2"
 							onSubmit={(e) => {
 								e.preventDefault();
-								apply({ scope: "org", organization: org.trim() });
+								apply("org", org.trim());
 							}}
 						>
 							<Input
@@ -348,7 +316,7 @@ function RepositoryPreferences({
 							aria-label="Lista de Stars"
 							disabled={!lists.items.length}
 							value={draftScope ? "" : (settings.list ?? "")}
-							onChange={(e) => apply({ scope: "list", list: e.target.value })}
+							onChange={(e) => apply("list", e.target.value)}
 						>
 							<option value="" disabled>
 								Escolha uma lista
@@ -376,13 +344,22 @@ function RepositoryPreferences({
 				<PanelRow
 					setting="folder"
 					label="Pasta para clonar"
-					hint={settings.directory ?? "Escolher o destino ao clonar."}
+					hint={
+						settings.directory ? (
+							<>
+								O seletor abre em {settings.directory}. Confirme o destino a
+								cada clonagem.
+							</>
+						) : (
+							"Escolher o destino ao clonar."
+						)
+					}
 				>
 					{settings.directory && (
 						<Button
 							size="sm"
 							variant="ghost"
-							onClick={() => update({ ...settings, directory: undefined })}
+							onClick={() => update({ directory: undefined })}
 						>
 							Limpar
 						</Button>
@@ -407,7 +384,6 @@ function RepositoryPreferences({
 						value={settings.editor ?? "vscode"}
 						onChange={(e) =>
 							update({
-								...settings,
 								editor: e.target.value as RepositorySettings["editor"],
 							})
 						}

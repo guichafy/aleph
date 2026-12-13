@@ -63,20 +63,42 @@ export interface CloneState {
 }
 export interface RepositorySettings {
 	scope?: RepoScope["kind"];
+	/** Only named organization/list defaults are tied to a login. */
+	scopeLogin?: string;
 	organization?: string;
 	list?: string;
 	directory?: string;
 	editor?: "vscode" | "finder";
 }
 
+export function repositorySettingsFor(
+	settings: RepositorySettings = {},
+	login?: string,
+): RepositorySettings {
+	// Older settings did not record the login. Keep them usable until the
+	// user chooses a named scope again. Access is still verified by GitHub.
+	if (
+		!settings.scopeLogin ||
+		settings.scopeLogin.toLowerCase() === login?.toLowerCase()
+	)
+		return settings;
+	const { scope, directory, editor } = settings;
+	return {
+		scope: scope === "org" || scope === "list" ? "all" : scope,
+		directory,
+		editor,
+	};
+}
+
 export function validateRepositorySettings(value: unknown): {
 	repositories?: RepositorySettings;
 } {
 	if (!value || typeof value !== "object") return {};
-	const { scope, organization, list, directory, editor } = value as Partial<
-		Record<keyof RepositorySettings, unknown>
-	>;
+	const { scope, scopeLogin, organization, list, directory, editor } =
+		value as Partial<Record<keyof RepositorySettings, unknown>>;
 	const repositories: RepositorySettings = {};
+	if (typeof scopeLogin === "string" && /^[a-z0-9_-]{1,100}$/i.test(scopeLogin))
+		repositories.scopeLogin = scopeLogin;
 	if (
 		scope === "all" ||
 		scope === "local" ||

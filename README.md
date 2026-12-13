@@ -51,11 +51,11 @@ Under **Configurações → GitHub → Repositórios**, choose the initial scope
 
 ### GitHub repositories
 
-Open **GitHub → Repositórios** and select **Conectar** to use your active GitHub CLI account on github.com. If you already use a saved token, open the account menu to switch. You can search and clone public repositories without signing in.
+Open **GitHub → Repositórios** and select **Conectar** to use your active GitHub CLI account on github.com. Open the account menu and select **Conta e token…** to switch sign-in methods or **Preferências de repositórios…** to change defaults. When you set an organization or list as the initial scope, Aleph saves your login with that preference on this Mac. You can search and clone public repositories without signing in.
 
 1. Choose an organization, **Stars** or a star list under **Listas**. Type to filter and use ↑ and ↓ to preview each repository and its README.
-2. Press `Enter` to choose a parent folder and confirm the destination with **Clonar**. Cloning requires Git. Already have a clone? Select **Já tenho um clone** and choose its root folder. Aleph verifies the Git remote.
-3. In **Locais**, press `Enter` to open a linked project in your chosen app (Visual Studio Code by default), even offline. Use `⌘K` to reveal it in Finder or unlink it without deleting files.
+2. Press `Enter` to choose a parent folder. The picker starts in your preferred folder if you set one. Check the destination and select **Clonar**. Cloning requires Git. Already have a clone? Select **Já tenho um clone** and choose its root folder. Aleph verifies the Git remote.
+3. In **Locais**, press `Enter` to open a linked project in your chosen app (Visual Studio Code by default), even offline. Use `⌘K` to choose the other app or unlink the project without deleting files.
 
 Disconnecting in Aleph leaves the CLI signed in and keeps local links. See the [GitHub plugin guide](https://guichafy.github.io/aleph/docs/#github) for account options, filters and shortcuts.
 

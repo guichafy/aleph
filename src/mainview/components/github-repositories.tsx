@@ -4,6 +4,7 @@ import {
 	CodeXml,
 	Download,
 	FolderCheck,
+	FolderOpen,
 	LoaderCircle,
 	LockKeyhole,
 	X,
@@ -26,17 +27,18 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type {
-	AccountAction,
-	ConnectionStatus,
-	RepoRow,
-	RepositorySettings,
+import {
+	type ConnectionStatus,
+	type RepoRow,
+	type RepositorySettings,
+	repositorySettingsFor,
 } from "@/shared/github-rpc";
+import { useGitHubConnection } from "../hooks/use-github-connection";
 import { githubError, useGitHubPages } from "../hooks/use-github-pages";
 import { useGitHubProject } from "../hooks/use-github-project";
 import { useWindowShown } from "../hooks/use-window-shown";
 import { actionsFor, copyAction } from "../providers/actions";
-import { onGithubConnectionChange, rpc } from "../providers/rpc";
+import { rpc } from "../providers/rpc";
 import type { SearchResult } from "../providers/types";
 import { useSettings } from "../settings/settings-context";
 import { GitHubPreview } from "./github-preview";
@@ -45,20 +47,21 @@ import { ResultActions } from "./result-actions";
 import { SearchInput } from "./search-input";
 
 function initialSource(
-	defaults: RepositorySettings | undefined,
+	settings: RepositorySettings,
 	status: ConnectionStatus,
 ): Source {
-	if (defaults?.scope === "local")
+	const defaults = repositorySettingsFor(settings, status.login);
+	if (defaults.scope === "local")
 		return { scope: { kind: "local" }, label: "Locais" };
 	if (!status.login) return all;
-	if (defaults?.scope === "stars")
+	if (defaults.scope === "stars")
 		return { scope: { kind: "stars" }, label: "Stars" };
-	if (defaults?.scope === "org" && defaults.organization)
+	if (defaults.scope === "org" && defaults.organization)
 		return {
 			scope: { kind: "org", value: defaults.organization },
 			label: defaults.organization,
 		};
-	if (defaults?.scope === "list" && defaults.list)
+	if (defaults.scope === "list" && defaults.list)
 		return {
 			scope: { kind: "list", value: defaults.list },
 			label: "Lista padrão",
@@ -135,68 +138,34 @@ export function GitHubRepositories({
 		root.current?.querySelector<HTMLInputElement>("[data-palette-search]") ??
 		null;
 	const focus = () => search()?.focus();
-	const [connection, setConnection] = useState<ConnectionStatus | null>(null);
-	const [notice, setNotice] = useState("");
-	const [source, setSource] = useState<Source>(all);
+	const [chosen, setSource] = useState<Source>();
 	const [selectedId, select] = useState<string>();
 	const [menu, setMenu] = useState<string>();
-	const lastAccount = useRef(0);
-	const checking = useRef(false);
-	const latestGeneration = useRef(-1);
+	const [dismissed, setDismissed] = useState(false);
+	const reset = useCallback(() => {
+		setSource(undefined);
+		setMenu(undefined);
+		select(undefined);
+		setDismissed(false);
+	}, []);
+	const {
+		status: connection,
+		connect,
+		verify,
+		error,
+		applyDefaults,
+		loading,
+	} = useGitHubConnection(reset);
+	const notice = !dismissed && (error || connection?.notice);
 	const generation = connection?.generation;
-	const connect = useCallback(
-		async (action?: AccountAction) => {
-			const request = ++lastAccount.current;
-			checking.current = true;
-			setConnection(null);
-			setSource(all);
-			setNotice("");
-			setMenu(undefined);
-			select(undefined);
-			try {
-				let requested = latestGeneration.current;
-				let status = await rpc.request.githubConnection({ action });
-				// A verification by a clone can overtake a pending account read.
-				while (
-					request === lastAccount.current &&
-					status.generation < latestGeneration.current
-				) {
-					if (requested === latestGeneration.current)
-						throw new Error("A conta mudou. Atualize a conexão com o GitHub.");
-					requested = latestGeneration.current;
-					status = await rpc.request.githubConnection({});
-				}
-				if (request !== lastAccount.current) return;
-				if (
-					!action &&
-					(latestGeneration.current < 0 ||
-						latestGeneration.current === status.generation)
-				)
-					setSource(initialSource(repositorySettings, status));
-				latestGeneration.current = status.generation;
-				setConnection(status);
-				setNotice(status.notice ?? "");
-			} catch (err) {
-				if (request === lastAccount.current) setNotice(githubError(err));
-			} finally {
-				if (request === lastAccount.current) checking.current = false;
-			}
-		},
-		[repositorySettings],
+	const source = useMemo(
+		() =>
+			chosen ??
+			(connection && applyDefaults
+				? initialSource(repositorySettings, connection)
+				: all),
+		[chosen, connection, applyDefaults, repositorySettings],
 	);
-	useEffect(() => {
-		const unsubscribe = onGithubConnectionChange((next) => {
-			if (next <= latestGeneration.current) return;
-			latestGeneration.current = next;
-			// Account selection itself emits a change while its request is pending.
-			if (!checking.current) void connect();
-		});
-		void connect();
-		return () => {
-			unsubscribe();
-			lastAccount.current++;
-		};
-	}, [connect]);
 	const load = useMemo(() => {
 		if (generation === undefined) return null;
 		return (cursor?: string) =>
@@ -220,22 +189,8 @@ export function GitHubRepositories({
 		const now = performance.now();
 		if (project.active.current || now - lastShown.current < 100) return;
 		lastShown.current = now;
-		if (prepared) {
-			// Returning from the native sheet may also deliver a late focus event.
-			// Keep its ticket only while it still belongs to this account.
-			const at = lastAccount.current;
-			void rpc.request
-				.githubConnection({})
-				.then((status) => {
-					if (at === lastAccount.current && status.generation !== generation)
-						void connect();
-				})
-				.catch(() => {
-					if (at === lastAccount.current) void connect();
-				});
-			return;
-		}
-		void connect();
+		if (prepared) void verify();
+		else void connect();
 	});
 	function choose(next: Source) {
 		setSource(next);
@@ -355,7 +310,7 @@ export function GitHubRepositories({
 			</div>
 			<GitHubSources
 				key={generation}
-				status={connection}
+				status={connection ?? null}
 				source={source}
 				select={choose}
 				connect={connect}
@@ -387,7 +342,7 @@ export function GitHubRepositories({
 						aria-label="Dispensar aviso"
 						onClick={() => {
 							project.setError("");
-							setNotice("");
+							setDismissed(true);
 						}}
 					>
 						<X className="size-4" />
@@ -428,7 +383,7 @@ export function GitHubRepositories({
 									</Button>
 								</>
 							) : page.loading || !connection ? (
-								!connection && notice ? (
+								!connection && !loading ? (
 									"Verifique a conexão com o GitHub."
 								) : (
 									"Buscando…"
@@ -559,7 +514,15 @@ export function GitHubRepositories({
 							disabled={disabled}
 							onClick={() => chooseAction(0)}
 						>
-							{selected.path ? <CodeXml /> : <Download />}
+							{selected.path ? (
+								finder ? (
+									<FolderOpen />
+								) : (
+									<CodeXml />
+								)
+							) : (
+								<Download />
+							)}
 							{actions.primaryLabel}
 							<kbd aria-hidden>↵</kbd>
 						</Button>

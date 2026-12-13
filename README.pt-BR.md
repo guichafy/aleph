@@ -51,11 +51,11 @@ Em **Configurações → GitHub → Repositórios**, defina a origem inicial, a 
 
 ### Repositórios do GitHub
 
-Abra **GitHub → Repositórios** e escolha **Conectar** para usar a conta ativa do GitHub CLI em github.com. Se já usa um token salvo, abra o menu da conta para trocar de conexão. Você pode buscar e clonar repositórios públicos sem login.
+Abra **GitHub → Repositórios** e escolha **Conectar** para usar a conta ativa do GitHub CLI em github.com. No menu da conta, escolha **Conta e token…** para trocar de conexão ou **Preferências de repositórios…** para alterar os padrões. Ao definir uma organização ou lista como origem inicial, o Aleph salva o login junto com essa preferência neste Mac. Você pode buscar e clonar repositórios públicos sem login.
 
 1. Escolha uma organização, **Stars** ou uma coleção em **Listas**. Digite para filtrar e use ↑ e ↓ para conferir a prévia de cada repositório e seu README.
-2. Pressione `Enter` para escolher a pasta pai e confirme o destino em **Clonar**. A clonagem requer Git. Já tem um clone? Selecione **Já tenho um clone** e escolha a pasta raiz do projeto. O Aleph verifica a origem do Git.
-3. Em **Locais**, pressione `Enter` para abrir o projeto vinculado no editor escolhido (Visual Studio Code por padrão), inclusive offline. Use `⌘K` para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos.
+2. Pressione `Enter` para escolher a pasta pai. O seletor começa na pasta de sua preferência, se configurada. Confira o destino e clique em **Clonar**. A clonagem requer Git. Já tem um clone? Selecione **Já tenho um clone** e escolha a pasta raiz do projeto. O Aleph verifica a origem do Git.
+3. Em **Locais**, pressione `Enter` para abrir o projeto vinculado no aplicativo escolhido (Visual Studio Code por padrão), inclusive offline. Use `⌘K` para escolher o outro aplicativo ou desvincular o projeto sem apagar arquivos.
 
 Desconectar do Aleph preserva a sessão da CLI e os vínculos locais. Consulte o [guia do plugin do GitHub](https://guichafy.github.io/aleph/pt-br/docs/#github) para ver opções de conta, filtros e atalhos.
 

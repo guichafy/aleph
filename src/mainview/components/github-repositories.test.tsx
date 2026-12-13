@@ -11,7 +11,7 @@ import type {
 import { GitHubRepositories } from "./github-repositories";
 
 const { request, shown, listeners, preferences } = vi.hoisted(() => ({
-	preferences: { current: {} },
+	preferences: { current: {}, openDialog: vi.fn() },
 	request: {
 		githubConnection: vi.fn(),
 		githubRepositories: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock("../providers/rpc", () => ({
 }));
 vi.mock("../settings/settings-context", () => ({
 	useSettings: () => ({
-		openDialog: vi.fn(),
+		openDialog: preferences.openDialog,
 		repositorySettings: preferences.current,
 	}),
 }));
@@ -90,6 +90,62 @@ beforeEach(() => {
 	request.githubPreview.mockResolvedValue({ readme: "Introdução" });
 	request.githubProject.mockResolvedValue(null);
 });
+it.each([
+	["Conta e token…", "account"],
+	["Preferências de repositórios…", "repositories"],
+])("opens %s from the account menu", async (label, tab) => {
+	render(<Palette />);
+	await userEvent.click(await screen.findByRole("button", { name: "@marina" }));
+	await userEvent.click(screen.getByRole("button", { name: label }));
+	expect(preferences.openDialog).toHaveBeenCalledWith(`plugin:github:${tab}`);
+});
+
+it("does not apply the previous account's default collection after a change notification", async () => {
+	preferences.current = { scope: "list", list: "private-list" };
+	render(<Palette />);
+	await screen.findByRole("button", { name: one.name });
+	expect(request.githubRepositories).toHaveBeenCalledWith(
+		expect.objectContaining({ scope: { kind: "list", value: "private-list" } }),
+	);
+	request.githubConnection.mockResolvedValue({
+		...status,
+		generation: 2,
+		login: "rafa",
+	});
+	changed(2);
+	await screen.findByText("@rafa");
+	await waitFor(() =>
+		expect(request.githubRepositories).toHaveBeenLastCalledWith(
+			expect.objectContaining({ generation: 2, scope: { kind: "all" } }),
+		),
+	);
+});
+
+it.each(["org", "list"])(
+	"keeps a saved %s private across palette remounts with another account",
+	async (scope) => {
+		preferences.current = {
+			scope,
+			scopeLogin: "marina",
+			organization: "private-team",
+			list: "private-list",
+			editor: "finder",
+		};
+		request.githubConnection.mockResolvedValue({
+			...status,
+			generation: 2,
+			login: "rafa",
+		});
+		request.githubRepositories.mockResolvedValue({ items: [two] });
+		render(<Palette />);
+		await screen.findByRole("button", { name: /Mostrar no Finder/ });
+		expect(request.githubRepositories).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ scope: { kind: "all" } }),
+		);
+		expect(screen.queryByText("private-team")).toBeNull();
+	},
+);
+
 it("moves the preview with arrow keys and drops late README responses", async () => {
 	const slow = Promise.withResolvers<RepoPreview>();
 	request.githubPreview.mockReturnValueOnce(slow.promise);

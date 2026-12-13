@@ -114,9 +114,9 @@ const keys = [
 					<>In the <strong>GitHub</strong> tab, press <kbd>⌘</kbd> <kbd>F</kbd> to select a search type. Press <kbd>⌘</kbd> with 1 through 4 to switch between repositories, code, issues and users, respectively.</>
 				)}</p>
 				<p>{pt ? (
-					<>Em <strong>Repositórios</strong>, você pode buscar e clonar projetos públicos sem login. Para acessar repositórios privados, suas organizações, Stars e listas, abra <strong>Conectar</strong> e escolha a conta ativa do GitHub CLI em github.com. Se já usa um token salvo no Chaves, clique no nome da conta para trocar de conexão.</>
+					<>Em <strong>Repositórios</strong>, você pode buscar e clonar projetos públicos sem login. Para acessar repositórios privados, suas organizações, Stars e listas, abra <strong>Conectar</strong> e escolha a conta ativa do GitHub CLI em github.com. No menu da conta, escolha <strong>Conta e token…</strong> para trocar de conexão ou <strong>Preferências de repositórios…</strong> para alterar os padrões.</>
 				) : (
-					<>In <strong>Repositórios</strong>, you can search and clone public projects without signing in. To access private repositories, your organizations, stars and lists, open <strong>Conectar</strong> and choose the active GitHub CLI account on github.com. If you already use a token saved in Keychain, click your account name to switch connections.</>
+					<>In <strong>Repositórios</strong>, you can search and clone public projects without signing in. To access private repositories, your organizations, stars and lists, open <strong>Conectar</strong> and choose the active GitHub CLI account on github.com. In the account menu, choose <strong>Conta e token…</strong> to switch sign-in methods or <strong>Preferências de repositórios…</strong> to change defaults.</>
 				)}</p>
 				<p>{pt ? (
 					<>Escolha uma organização em <strong>Organizações</strong>, abra <strong>Stars</strong> ou selecione uma coleção em <strong>Listas</strong>. Digite para filtrar e use as setas para ver os detalhes e um trecho do README na prévia lateral. Se aparecer <strong>Resultados parciais</strong>, clique em <strong>Buscar mais</strong> para continuar.</>
@@ -129,9 +129,9 @@ const keys = [
 					<>Cloning requires Git. Press <kbd>Enter</kbd> on a repository, choose the parent folder, review the new project path and select <strong>Clonar</strong>. If the project is already on your Mac, choose <strong>Já tenho um clone</strong>, select its root folder and confirm with <strong>Vincular</strong>. Aleph checks that the Git remote matches the repository.</>
 				)}</p>
 				<p>{pt ? (
-					<>Em <strong>Locais</strong>, pressione <kbd>Enter</kbd> para abrir o projeto no Visual Studio Code ou Finder, inclusive offline. Use <kbd>⌘</kbd> <kbd>K</kbd> para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos. <strong>Desconectar do Aleph</strong> mantém os vínculos locais e a sessão do GitHub CLI.</>
+					<>Em <strong>Locais</strong>, pressione <kbd>Enter</kbd> para abrir o projeto no Visual Studio Code ou Finder, inclusive offline. Use <kbd>⌘</kbd> <kbd>K</kbd> para escolher o outro aplicativo ou desvincular o projeto sem apagar arquivos. <strong>Desconectar do Aleph</strong> mantém os vínculos locais e a sessão do GitHub CLI.</>
 				) : (
-					<>Under <strong>Locais</strong>, press <kbd>Enter</kbd> to open the project in Visual Studio Code or Finder, even offline. Use <kbd>⌘</kbd> <kbd>K</kbd> to show the folder in Finder or unlink it without deleting files. <strong>Desconectar do Aleph</strong> keeps local links and leaves the GitHub CLI signed in.</>
+					<>Under <strong>Locais</strong>, press <kbd>Enter</kbd> to open the project in Visual Studio Code or Finder, even offline. Use <kbd>⌘</kbd> <kbd>K</kbd> to choose the other app or unlink it without deleting files. <strong>Desconectar do Aleph</strong> keeps local links and leaves the GitHub CLI signed in.</>
 				)}</p>
 				<p>{pt ? (
 					<>Escolha <strong>Issues</strong>, digite <code>repo:oven-sh/bun is:pr is:open</code> e pressione <kbd>Enter</kbd> para pesquisar. Com um resultado selecionado, pressione <kbd>Enter</kbd> de novo para abrir o PR ou use <strong>Ações → Copiar URL</strong>.</>
@@ -139,11 +139,11 @@ const keys = [
 					<>Choose <strong>Issues</strong>, type <code>repo:oven-sh/bun is:pr is:open</code> and press <kbd>Enter</kbd> to search. Select a result and press <kbd>Enter</kbd> again to open the PR or use <strong>Ações → Copiar URL</strong>.</>
 				)}</p>
 				<p>{pt ? (
-					<>As buscas remotas são enviadas ao GitHub. Em <strong>Configurações → GitHub</strong>, você pode configurar um token ou salvar filtros. Use ⌘ com 5, 6, 7, 8, 9 e 0 para os seis primeiros filtros.</>
+					<>As buscas remotas são enviadas ao GitHub. Em <strong>Configurações → GitHub</strong>, use <strong>Conta</strong> para configurar um token e <strong>Filtros</strong> para salvar buscas. Use ⌘ com 5, 6, 7, 8, 9 e 0 para os seis primeiros filtros.</>
 				) : (
-					<>Aleph sends remote searches to GitHub. In <strong>Configurações → GitHub</strong>, you can configure a token or save filters. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six filters.</>
+					<>Aleph sends remote searches to GitHub. In <strong>Configurações → GitHub</strong>, use <strong>Conta</strong> to set a token and <strong>Filtros</strong> to save searches. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six filters.</>
 				)}</p>
-				<p>{t("Set the initial scope, clone folder and preferred app in Configurações → GitHub → Repositórios. On a pull request, use ⌘K to draft a review with an enabled agent. You choose when to send it.", "Escolha a origem inicial, a pasta de clonagem e o aplicativo em Configurações → GitHub → Repositórios. Em um pull request, use ⌘K para preparar uma revisão com um agente ativo. Você decide quando enviar.")}</p>
+				<p>{t("Set the initial scope, clone folder and preferred app in Configurações → GitHub → Repositórios. A new organization or list default applies only to the login that selected it. The folder sets the starting point for the picker. You confirm the destination for each clone. On a pull request, use ⌘K to draft a review with an enabled agent. You choose when to send it.", "Escolha a origem inicial, a pasta de clonagem e o aplicativo em Configurações → GitHub → Repositórios. Ao definir uma organização ou lista como padrão, a escolha vale apenas para o login atual. O seletor abre na pasta configurada e você confirma o destino a cada clonagem. Em um pull request, use ⌘K para preparar uma revisão com um agente ativo. Você decide quando enviar.")}</p>
 			</section>
 
 			<section id="agentes">

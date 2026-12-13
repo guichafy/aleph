@@ -128,6 +128,10 @@ export function GitHubSources({
 		setMenu(null);
 		select(s);
 	}
+	function configure(tab: "account" | "repositories") {
+		setMenu(null);
+		openDialog(`plugin:github:${tab}`);
+	}
 	function run(action?: AccountAction) {
 		setMenu(null);
 		connect(action);
@@ -270,12 +274,16 @@ export function GitHubSources({
 					<button
 						className={option}
 						type="button"
-						onClick={() => {
-							setMenu(null);
-							openDialog("plugin:github");
-						}}
+						onClick={() => configure("account")}
 					>
-						Configurar token…
+						Conta e token…
+					</button>
+					<button
+						type="button"
+						className={option}
+						onClick={() => configure("repositories")}
+					>
+						Preferências de repositórios…
 					</button>
 					<button type="button" className={option} onClick={() => run()}>
 						<RefreshCw className="size-3.5" />

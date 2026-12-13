@@ -55,7 +55,7 @@ interface SettingsContextValue {
 	localSettings: LocalSettings;
 	updateLocalSettings: (patch: Partial<LocalSettings>) => void;
 	repositorySettings: RepositorySettings;
-	updateRepositorySettings: (next: RepositorySettings) => void;
+	updateRepositorySettings: (patch: RepositorySettings) => void;
 	updateClaudeSettings: (patch: Partial<ClaudeSettings>) => void;
 	hotkey: string;
 	hotkeyStatus: HotkeyStatus;
@@ -284,8 +284,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 		[updateSection],
 	);
 	const updateRepositorySettings = useCallback(
-		(repositories: RepositorySettings) =>
-			updateSection((base) => ({ github: { ...base.github, repositories } })),
+		(patch: RepositorySettings) =>
+			updateSection((base) => ({
+				github: {
+					...base.github,
+					repositories: { ...base.github.repositories, ...patch },
+				},
+			})),
 		[updateSection],
 	);
 	const updateClaudeSettings = useCallback(
