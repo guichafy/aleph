@@ -118,6 +118,7 @@ export interface AlephRPCSchema extends ElectrobunRPCSchema {
 				params: { path: string };
 				response: { icon: string | null };
 			};
+			hidePalette: { params: void; response: boolean };
 			resizeWindow: {
 				params: { height: number; width?: number };
 				response: boolean;
@@ -307,15 +308,17 @@ export function setOpenChatCallback(cb: (sessionId?: string) => void) {
 	openChatCallback = cb;
 }
 
-// Window reference for resize handler (set from index.ts)
+// Palette window operations wired from index.ts
+let hidePaletteWindow: (() => void) | null = null;
 let mainWindowRef: {
 	getFrame: () => { x: number; y: number; width: number; height: number };
 	setFrame: (x: number, y: number, w: number, h: number) => void;
 } | null = null;
-export function setMainWindow(win: {
-	getFrame: () => { x: number; y: number; width: number; height: number };
-	setFrame: (x: number, y: number, w: number, h: number) => void;
-}) {
+export function setMainWindow(
+	win: NonNullable<typeof mainWindowRef>,
+	hide: () => void,
+) {
+	hidePaletteWindow = hide;
 	mainWindowRef = win;
 }
 
@@ -617,6 +620,11 @@ export const requestHandlers: BunRequestHandlers = {
 	getAppIcon: async ({ path }) => {
 		const icon = await getAppIconBase64(path);
 		return { icon };
+	},
+	hidePalette: async () => {
+		if (!hidePaletteWindow) return false;
+		hidePaletteWindow();
+		return true;
 	},
 	resizeWindow: async ({ height, width }) => {
 		if (!mainWindowRef) return false;

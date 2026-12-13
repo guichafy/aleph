@@ -288,10 +288,6 @@ export function GitHubRepositories({
 			if (rows[i]) select(rows[i].id);
 			else if (i === rows.length && page.more && !page.loading)
 				void page.next();
-		} else if (e.key === "Escape" && query) {
-			e.preventDefault();
-			onChange("");
-			select(undefined);
 		}
 	}
 	const empty = !page.loading && !page.error && !page.more && !rows.length;

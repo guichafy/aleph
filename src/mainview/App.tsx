@@ -362,6 +362,17 @@ function PaletteContent() {
 		if (!(target instanceof HTMLElement) || !e.currentTarget.contains(target))
 			return;
 		if (
+			e.key === "Escape" &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!e.altKey &&
+			!e.shiftKey
+		) {
+			e.preventDefault();
+			if (!e.repeat) rpc.request.hidePalette().catch(console.error);
+			return;
+		}
+		if (
 			isSettingsViewActive &&
 			target.closest("#plugin-panel-settings") &&
 			!(e.ctrlKey && e.key === "Tab")
@@ -460,10 +471,6 @@ function PaletteContent() {
 		if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
 		const result = target.closest<HTMLElement>("[data-palette-result]");
 		if (!isSearch && !isPrompt && !result) return;
-		if (e.key === "Escape") {
-			clearPalette();
-			return;
-		}
 		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 			// A multiline draft owns its caret; empty prompts can reach recents.
 			if (isPrompt && query.length > 0) return;

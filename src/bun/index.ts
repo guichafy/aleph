@@ -50,6 +50,7 @@ const overlaySymbols = {
 		args: [FFIType.ptr, FFIType.i32],
 		returns: FFIType.void,
 	},
+	hideWindowOverlay: { args: [FFIType.ptr], returns: FFIType.void },
 	makeWindowOverlay: {
 		args: [FFIType.ptr],
 		returns: FFIType.void,
@@ -216,7 +217,9 @@ const mainWindow = new BrowserWindow({
 });
 
 overlayLib.symbols.configureWindowMaterial(mainWindow.ptr, 1);
-setMainWindow(mainWindow);
+setMainWindow(mainWindow, () =>
+	overlayLib.symbols.hideWindowOverlay(mainWindow.ptr),
+);
 setDevinPaletteCallback(() =>
 	overlayLib.symbols.makeWindowOverlay(mainWindow.ptr),
 );

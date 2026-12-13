@@ -260,6 +260,7 @@ interface AlephRPCSchema extends ElectrobunRPCSchema {
 				params: { path: string };
 				response: { icon: string | null };
 			};
+			hidePalette: { params: void; response: boolean };
 			resizeWindow: {
 				params: { height: number; width?: number };
 				response: boolean;
