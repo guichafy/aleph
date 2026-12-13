@@ -200,7 +200,9 @@ Known pre-existing issue the suite works around: on a cold resume, the Claude se
 
 ### Release and distribution
 
-semantic-release (`.releaserc.json`) runs on `main`: it bumps versions via `scripts/sync-versions.ts`, builds the stable bundle, zips it as `aleph-<version>-macos-arm64.zip` and publishes a GitHub Release (`.github/workflows/release.yml`, which never touches `gh-pages`). The tag points at the merged source commit. Release opens a `chore(release)` PR from `release/v<version>` with `package.json`, `electrobun.config.ts` and `CHANGELOG.md`. The maintainer merges it manually after CI. Keep the commit free of CI skip directives and merge it before the next release to avoid overlapping version updates.
+CI runs on pull requests to `main`. Keep the required checks named `Lint`, `Build & Test` and `E2E (Appium Mac2)`. E2E builds the native overlay and both Vite views as part of the dev bundle.
+
+On pushes to `main`, semantic-release (`.releaserc.json`) derives the next version from Git tags and Conventional Commits. It sets `ALEPH_RELEASE_VERSION` for the stable build, tags the merged source commit and publishes `aleph-<version>-macos-arm64.zip` and notes on GitHub Releases. Tags and GitHub Releases are the source of truth. Keep `package.json` at the local fallback `0.0.0-dev` and `CHANGELOG.md` as a historical archive. Release creates no version commit or pull request and never touches `gh-pages`.
 
 `.github/workflows/site.yml` is the **only** workflow that pushes to `gh-pages`. It runs when Release finishes (`workflow_run`, so on every push to main, after the release it may list exists) or by hand, serialized by the `gh-pages-publish` concurrency group. Each run publishes everything in one commit: the landing page in `site/` (Astro), the mirror of the latest release zip (`v<version>/`, downloaded from the release by `scripts/build-pages-mirror.ts` when `gh-pages` lacks it) and `latest.json`. It then runs `scripts/pages-deploy.ts`, which waits until the github-pages deployment of that commit succeeds and requests a new Pages build if it errors, stalls or an older commit went live. Do not reintroduce a second `gh-pages` publisher: two pushes close together make Pages build both, the first one errors as superseded, and retrying it puts the old site back online (it happened on 2026-11-01). To redeploy, run the Site workflow (`gh workflow run site.yml`), never a re-run of an old "pages build and deployment". The mirror also recognizes historical `ptolomeu-*.zip` and `ptolemy-*.zip` files.
 
@@ -245,7 +247,7 @@ These identifiers intentionally keep the old **ptolomeu** spelling because exist
 - Package manager is Bun (`bun install`, `bun run`, `bunx`). Do not introduce npm/yarn/pnpm scripts.
 - Path alias `@/*` maps to `src/*` (configured in tsconfig and components.json).
 - Linter/formatter is Biome: run `bun run lint:fix` before committing (lefthook also runs it on staged files).
-- Commit messages follow Conventional Commits, `type(scope): description`; semantic-release uses them to generate `CHANGELOG.md` and pick the next version.
+- Commit messages follow Conventional Commits, `type(scope): description`; semantic-release uses them to generate release notes and pick the next version.
 - Skip lefthook once with `LEFTHOOK=0 git commit ...` if needed; do not commit with hooks bypassed by default.
 - Workspace isolation is a security boundary, not a hint. When adding tools to the Claude integration, make sure paths stay inside the conversation's project directory. For Codex, never widen the sandbox beyond the project directory.
 - The settings schema tolerates unknown keys in the `claude` block: the validator in `src/bun/settings.ts` reads only known fields and re-serializes without extras. Retiring a setting is safe; users on older `settings.json` files won't hit validation errors, and their obsolete keys drop on the next save.

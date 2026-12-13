@@ -1,4 +1,5 @@
 import type { ElectrobunConfig } from "electrobun";
+import pkg from "./package.json";
 
 const plainDevWatchIgnore =
 	process.env.ALEPH_DEV_MODE === "plain" ? ["dist/**", "dist-chat/**"] : [];
@@ -7,7 +8,7 @@ export default {
 	app: {
 		name: "Aleph",
 		identifier: "com.ptolomeu.app",
-		version: "0.21.2",
+		version: process.env.ALEPH_RELEASE_VERSION ?? pkg.version,
 	},
 	runtime: {
 		exitOnLastWindowClosed: false,
