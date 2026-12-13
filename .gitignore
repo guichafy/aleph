@@ -21,6 +21,21 @@ site/.astro/
 .env.*
 !.env.example
 
+# Apple distribution credentials and local signing material
+*.p8
+*.p12
+*.pfx
+*.pem
+*.cer
+*.csr
+*.certSigningRequest
+*.key
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+aleph-*-macos-arm64.zip
+
 # OS
 .DS_Store
 Thumbs.db

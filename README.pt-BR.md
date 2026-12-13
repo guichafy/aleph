@@ -231,6 +231,8 @@ O site do projeto fica em `site/` (Astro). Rode com `bun run dev:site`; o deploy
 
 A CI roda nos pull requests para a `main`. Após o merge, o semantic-release usa os Conventional Commits e a última tag Git para decidir se publica uma versão. As tags Git e o [GitHub Releases](https://github.com/guichafy/aleph/releases) são o histórico oficial. O build estável recebe `ALEPH_RELEASE_VERSION` e publica `aleph-<versão>-macos-arm64.zip`. Os builds locais usam `0.0.0-dev` por padrão. O workflow Site espelha o download no GitHub Pages automaticamente.
 
+Para cada nova versão, revise o commit e aprove a implantação em `production`. O [workflow de release](.github/workflows/release.yml) assina o app com Developer ID em um runner separado, envia o app à Apple para notarização e anexa o comprovante antes de gerar o ZIP. A publicação exige assinatura e comprovante válidos, aprovação do Gatekeeper e testes dos executores incluídos no app.
+
 ## Contribuindo
 
 ### Reportar bugs

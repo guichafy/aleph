@@ -14,7 +14,7 @@
       "@semantic-release/exec",
       {
         "generateNotesCmd": "bun run scripts/release-mirror-link.ts ${nextRelease.version}",
-        "prepareCmd": "ALEPH_RELEASE_VERSION=${nextRelease.version} bun run build:release && ditto -c -k --sequesterRsrc --keepParent build/stable-macos-arm64/Aleph.app aleph-${nextRelease.version}-macos-arm64.zip"
+        "prepareCmd": "bash scripts/release/verify.sh ${nextRelease.version} --check-digest"
       }
     ],
     [
