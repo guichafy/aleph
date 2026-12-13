@@ -32,6 +32,14 @@ for (const [path, en, br] of pages) {
 		if (path === "/docs/") {
 			assert.ok(anchors.length, "Missing guide index");
 			expect(pt ? "Percorrer os resultados" : "Move through results");
+			const github = html.match(/<section id="github"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+			assert.ok(github, file + " missing GitHub guide");
+			for (const step of [
+				"GitHub CLI", "Stars", "Listas", "README", "Clonar", "Já tenho um clone",
+				"Locais", "Visual Studio Code", pt ? "prévia lateral" : "side panel",
+			]) {
+				assert.ok(github.includes(step), file + " missing GitHub step " + step);
+			}
 			const shortcuts = [...html.matchAll(/<dt\b[^>]*>(.*?)<\/dt>/gs)]
 				.map(([, keys]) => keys.replace(/<[^>]+>/g, "").trim());
 			assert.deepEqual(shortcuts, [

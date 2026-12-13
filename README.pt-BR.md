@@ -10,13 +10,13 @@ Aleph é um app de menu bar para macOS construído com [Electrobun](https://elec
 
 🇺🇸 [Read in English](README.md)
 
-[Guia de uso](https://guichafy.github.io/aleph/docs/) · Busque pelas iniciais em Geral, use `⌘K` no resultado para ver mais ações e controle o aprendizado local em Settings → Geral.
+[Guia de uso](https://guichafy.github.io/aleph/pt-br/docs/) · Busque pelas iniciais em Geral, use `⌘K` no resultado para ver mais ações e controle o aprendizado local em Settings → Geral.
 
 ## Instalação
 
 Requisitos: macOS 14+ em Apple Silicon (arm64).
 
-1. Baixe o `.zip` mais recente em [GitHub Releases](https://github.com/guichafy/aleph/releases) ou no [site do projeto](https://guichafy.github.io/aleph/).
+1. Baixe o `.zip` mais recente em [GitHub Releases](https://github.com/guichafy/aleph/releases) ou no [site do projeto](https://guichafy.github.io/aleph/pt-br/).
 2. Descompacte e arraste o app para `/Applications`. Na primeira execução, autorize em Ajustes do Sistema → Privacidade e Segurança.
 3. Aperte `⌘+Shift+Space`. O ícone fica na barra de menus (não há ícone no Dock).
 
@@ -37,15 +37,19 @@ O primeiro `bun install` precisa de rede: ele roda `electrobun sync`, que baixa 
 | Plugin | Descrição |
 |--------|-----------|
 | **Geral** | Buscar apps do macOS, calcular expressões e abrir favoritos do Google Chrome. |
-| **GitHub** | Buscar repositórios, código, issues e usuários. Filtros customizados, builder de qualifiers, repos de times. |
+| **GitHub** | Buscar repositórios, código, issues e usuários. Visualizar e clonar projetos ou abri-los no VS Code. Inclui filtros personalizados, construtor de qualificadores e repositórios de equipes. |
 | **Claude Code** | Conversar com o Claude em uma janela dedicada: respostas em streaming, sessões persistentes, seletor de modelo, aprovação de ferramentas e servidores MCP. Cada conversa roda em um workspace isolado. |
 | **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. Roda no sandbox do Codex, restrito ao workspace da conversa. Opcional. |
 
 ### Repositórios do GitHub
 
-Abra **GitHub** e escolha **Conectar** para usar a conta ativa do GitHub CLI em github.com. Um token salvo em Settings continua disponível. A busca pública e a clonagem de projetos públicos também funcionam sem login. Filtre por organização, Stars, uma lista do GitHub ou projetos locais. Use ↑ e ↓ para conferir a prévia do repositório e o README.
+Abra **GitHub → Repositórios** e escolha **Conectar** para usar a conta ativa do GitHub CLI em github.com. Se já usa um token salvo, abra o menu da conta para trocar de conexão. Você pode buscar e clonar repositórios públicos sem login.
 
-Pressione Enter para escolher a pasta pai e confirme o destino. A clonagem requer Git. Use **Já tenho um clone** para vincular uma pasta existente pela origem. Enter abre um projeto vinculado no Visual Studio Code para macOS, inclusive offline. Use ⌘K para abrir no navegador ou Finder, copiar e desvincular. Desvincular mantém os arquivos. Desconectar no Aleph preserva a sessão da CLI e os vínculos locais.
+1. Escolha uma organização, **Stars** ou uma coleção em **Listas**. Digite para filtrar e use ↑ e ↓ para conferir a prévia de cada repositório e seu README.
+2. Pressione `Enter` para escolher a pasta pai e confirme o destino em **Clonar**. A clonagem requer Git. Já tem um clone? Selecione **Já tenho um clone** e escolha a pasta raiz do projeto. O Aleph verifica a origem do Git.
+3. Em **Locais**, pressione `Enter` para abrir o projeto vinculado no Visual Studio Code para macOS, inclusive offline. Use `⌘K` para mostrar a pasta no Finder ou desvincular o projeto sem apagar arquivos.
+
+Desconectar do Aleph preserva a sessão da CLI e os vínculos locais. Consulte o [guia do plugin do GitHub](https://guichafy.github.io/aleph/pt-br/docs/#github) para ver opções de conta, filtros e atalhos.
 
 ## Skills e extensões dos agentes
 

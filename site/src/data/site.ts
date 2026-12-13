@@ -74,8 +74,8 @@ function createContent(pt: boolean) {
 			id: "github",
 			name: "GitHub",
 			description: t(
-				"Find repositories, code, issues and users.",
-				"Encontre repositórios, código, issues e usuários.",
+				"Preview and clone repositories, open projects in VS Code and search code, issues and users.",
+				"Veja a prévia e clone repositórios, abra projetos no VS Code e busque código, issues e usuários.",
 			),
 		},
 		{
@@ -387,12 +387,12 @@ function createContent(pt: boolean) {
 		{
 			src: "busca-github.png",
 			alt: t(
-				"GitHub search for bun showing oven-sh/bun, uptrace/bun and oven-sh/setup-bun",
-				"Aba GitHub buscando repositórios com a query 'bun', listando oven-sh/bun, uptrace/bun e oven-sh/setup-bun",
+				"GitHub side panel showing the README and local folder for lume-labs/atlas beside the repository list",
+				"Prévia lateral do GitHub com o README e a pasta local de lume-labs/atlas ao lado da lista de repositórios",
 			),
 			caption: t(
-				"Search GitHub repositories, code and issues",
-				"GitHub: busca de repositórios, código e issues para quem programa",
+				"Browse your organizations, stars and lists, then open a local clone in VS Code.",
+				"Explore suas organizações, Stars e listas e abra um clone local no VS Code.",
 			),
 			plugin: "GitHub",
 		},
