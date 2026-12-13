@@ -40,6 +40,24 @@ for (const [path, en, br] of pages) {
 			]) {
 				assert.ok(github.includes(step), file + " missing GitHub step " + step);
 			}
+			const devin = html.match(/<section id="devin"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+			assert.ok(devin, file + " missing Devin preview");
+			expect('href="#devin"');
+			for (const text of [
+				pt ? "Prévia do Devin" : "Devin preview",
+				pt ? "ainda não está disponível" : "not available in the current release",
+				"Agent Client Protocol", "MCP", "Permitir uma vez", "Recusar",
+				pt ? "Cada conversa tem uma pasta própria" : "Each conversation has its own folder",
+			]) {
+				assert.ok(devin.includes(text), file + " missing preview text " + text);
+			}
+			const images = [...devin.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)];
+			assert.equal(images.length, 4, file + " missing Devin screens");
+			for (const [, src] of images) {
+				assert.ok(src.startsWith(pagesPath + "/"), file + " incorrect image base " + src);
+				assert.ok(devin.includes(`href="${src}"`), file + " missing full-size preview " + src);
+				await readFile("dist" + src.slice(pagesPath.length));
+			}
 			const shortcuts = [...html.matchAll(/<dt\b[^>]*>(.*?)<\/dt>/gs)]
 				.map(([, keys]) => keys.replace(/<[^>]+>/g, "").trim());
 			assert.deepEqual(shortcuts, [
