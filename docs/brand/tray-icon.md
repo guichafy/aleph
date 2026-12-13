@@ -18,18 +18,18 @@ O site usa Iowan Old Style, Palatino ou Georgia nos títulos. A paleta e o chat 
 
 ## Barra de menus
 
-O macOS aplica a cor ao PNG transparente. O símbolo ocupa cerca de 18 pt em uma imagem de 22 pt, dentro de um espaço de 28 pt. A versão monocromática também identifica a aba Geral. As prévias abaixo simulam os dois fundos em escala 2×.
+O macOS aplica a cor ao PNG transparente conforme a aparência da barra. O arco tem traço de 2 pt e o ponto tem 4,5 pt de diâmetro. Essa variante deixa mais espaço entre o ponto e o arco quando o símbolo aparece ao lado de outros ícones. O arquivo de 88 × 88 px é exibido a 22 × 22 pt, com uma área de clique de 28 pt de largura. As prévias simulam fundos claros e escuros em escala 2×.
 
 ![Fundo claro](tray-preview-light.png)
 ![Fundo escuro](tray-preview-dark.png)
 
 ## Gerar os arquivos
 
-A geometria compartilhada fica em [aleph-mark.ts](../../src/lib/aleph-mark.ts). O [gerador](../../scripts/build-brand.ts) desenha o ícone do macOS, omite as linhas finas até 64 px e exporta as variantes do site e da barra de menus. Na raiz do projeto, com as dependências instaladas, execute os comandos abaixo.
+A aba Busca local e o ícone do app usam [aleph-mark.ts](../../src/lib/aleph-mark.ts). A variante da barra de menus tem geometria própria em `template`. O [gerador](../../scripts/build-brand.ts) desenha o ícone do macOS, omite as linhas finas até 64 px e exporta as variantes do site e da barra de menus. Na raiz do projeto, com as dependências instaladas, execute os comandos abaixo.
 
 ```sh
 bunx playwright install chromium
 bun run build:brand
 ```
 
-Inclua no mesmo commit [aleph.iconset](../../aleph.iconset), [tray-icon.png](../../src/bun/tray-icon.png), as prévias desta pasta, [icons](../../site/public/icons) e [favicon.png](../../site/public/favicon.png).
+Confira o diff de [aleph.iconset](../../aleph.iconset), [tray-icon.png](../../src/bun/tray-icon.png), das prévias desta pasta, de [icons](../../site/public/icons) e de [favicon.png](../../site/public/favicon.png). Uma mudança restrita à barra de menus deve alterar apenas o PNG da barra e as duas prévias entre os arquivos gerados.
