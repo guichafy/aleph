@@ -24,7 +24,7 @@ export async function githubSearch(
 		if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 		options?.onCacheStatus?.(response.cached);
 		console.log(
-			`[github] ${label} "${query}" → ${response.items.length} items ${
+			`[github] ${label} → ${response.items.length} items ${
 				response.cached
 					? "(cache)"
 					: `(${Math.round(performance.now() - started)}ms)`
@@ -34,10 +34,9 @@ export async function githubSearch(
 	} catch (err) {
 		if (err instanceof DOMException && err.name === "AbortError") throw err;
 		console.error(
-			`[github] ${label} "${query}" failed after ${Math.round(
+			`[github] ${label} failed after ${Math.round(
 				performance.now() - started,
-			)}ms:`,
-			err,
+			)}ms`,
 		);
 		throw err;
 	}

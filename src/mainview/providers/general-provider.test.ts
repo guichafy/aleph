@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const paletteUsage = vi.fn();
 const listApps = vi.fn();
 const openApp = vi.fn();
 const getAppIcon = vi.fn();
@@ -10,6 +11,7 @@ vi.mock("./rpc", () => ({
 	rpc: {
 		request: {
 			listApps,
+			paletteUsage,
 			openApp,
 			getAppIcon,
 			openUrl,
@@ -26,6 +28,7 @@ async function loadProvider() {
 
 describe("generalProvider", () => {
 	beforeEach(() => {
+		paletteUsage.mockReset().mockResolvedValue({ enabled: true, scores: {} });
 		listApps.mockReset().mockResolvedValue([]);
 		openApp.mockReset();
 		getAppIcon.mockReset();
@@ -105,5 +108,77 @@ describe("generalProvider", () => {
 		).rejects.toMatchObject({
 			name: "AbortError",
 		});
+	});
+	it("matches initials, accents, and compact fuzzy matches before truncation", async () => {
+		listApps.mockResolvedValue(
+			["Calculadora", "Calendário", "Google Chrome", "Visual Studio Code"].map(
+				(name) => ({ name, path: `/${name}` }),
+			),
+		);
+		const provider = await loadProvider();
+		for (const [q, expected] of [
+			["gc", "Google Chrome"],
+			["vsc", "Visual Studio Code"],
+			["calendario", "Calendário"],
+			["chrm", "Google Chrome"],
+		]) {
+			expect((await provider.search(q))[0]?.title).toBe(expected);
+		}
+	});
+	it("publishes calculations before bookmarks load and survives source failure", async () => {
+		const deferred = Promise.withResolvers<{ bookmarks: [] }>();
+		listChromeBookmarks.mockReturnValue(deferred.promise);
+		listApps.mockRejectedValue(new Error("unavailable"));
+		const provider = await loadProvider();
+		const partial = vi.fn();
+		const pending = provider.search("2+3", undefined, undefined, partial);
+		await vi.waitFor(() =>
+			expect(partial).toHaveBeenCalledWith([
+				expect.objectContaining({ title: "5" }),
+			]),
+		);
+		deferred.resolve({ bookmarks: [] });
+		expect((await pending)[0].title).toBe("5");
+	});
+	it("protects exact matches and applies learning before the 20-item cutoff", async () => {
+		const apps = Array.from({ length: 25 }, (_, i) => ({
+			name: `Camera ${i}`,
+			path: `/app${i}`,
+			usageId: `id${i}`,
+		}));
+		listApps.mockResolvedValue(apps);
+		paletteUsage.mockImplementation(async ({ abbreviation }) => ({
+			enabled: true,
+			scores: {
+				id24: { frequency: 2, affinity: abbreviation === "ca" ? 2 : 0 },
+				id5: { frequency: 10, affinity: 0 },
+			},
+		}));
+		const provider = await loadProvider();
+		expect((await provider.search(""))[0].title).toBe("Camera 5");
+		expect((await provider.search("ca"))[0].title).toBe("Camera 24");
+		expect((await provider.search("camera 2"))[0].title).toBe("Camera 2");
+	});
+	it("refreshes changed apps and bookmarks without a restart", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			listApps
+				.mockResolvedValueOnce([{ name: "Old", path: "/Old" }])
+				.mockResolvedValue([{ name: "New", path: "/New" }]);
+			listChromeBookmarks
+				.mockResolvedValueOnce({
+					bookmarks: [{ name: "Old Link", url: "https://old.test" }],
+				})
+				.mockResolvedValue({
+					bookmarks: [{ name: "New Link", url: "https://new.test" }],
+				});
+			const provider = await loadProvider();
+			expect(await provider.search("old")).toHaveLength(2);
+			vi.setSystemTime(Date.now() + 31_000);
+			expect(await provider.search("new")).toHaveLength(2);
+			expect(await provider.search("old")).toHaveLength(0);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { defineElectrobunRPC, type ElectrobunRPCSchema } from "electrobun/main";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
+import type { PaletteRequests } from "@/shared/palette-rpc";
 import type { SkillSummary } from "@/shared/skills";
 import type {
 	AgentEvent,
@@ -79,6 +80,7 @@ import {
 	type ProxyStatus,
 	reloadFromSystem as reloadProxyFromSystemModule,
 } from "./net/proxy";
+import { paletteHistory, usageId } from "./palette-usage";
 import {
 	loadSettings as loadSettingsFromDisk,
 	type ManualProxyProtocol,
@@ -96,14 +98,11 @@ export type SettingsSection =
 	| `agent:${"claude" | "codex"}:${"general" | "skills" | "plugins" | "mcp"}`
 	| `plugin:${string}`;
 
+type SharedRequests = ExtensionRequests & PaletteRequests;
+
 export interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
-		requests: ExtensionRequests & {
-			listApps: { params: void; response: { name: string; path: string }[] };
-			listChromeBookmarks: {
-				params: void;
-				response: { bookmarks: { name: string; url: string }[] };
-			};
+		requests: SharedRequests & {
 			openApp: { params: { path: string }; response: boolean };
 			openUrl: { params: { url: string }; response: boolean };
 			getAppIcon: {
@@ -319,8 +318,18 @@ export function setMainWindowVisibilityChecker(fn: () => boolean) {
 	mainWindowVisibilityChecker = fn;
 }
 
-let cachedApps: { name: string; path: string }[] | null = null;
-let cachedChromeBookmarks: { name: string; url: string }[] | null = null;
+async function runOpen(...args: string[]) {
+	try {
+		if (args.length === 1 && args[0].startsWith("-")) return false;
+		const child = Bun.spawn(["open", ...args], {
+			stdout: "ignore",
+			stderr: "ignore",
+		});
+		return (await child.exited) === 0;
+	} catch {
+		return false;
+	}
+}
 
 async function scanDirectory(
 	dir: string,
@@ -347,8 +356,6 @@ async function scanDirectory(
 }
 
 async function scanApps(): Promise<{ name: string; path: string }[]> {
-	if (cachedApps) return cachedApps;
-
 	const dirs = [
 		"/Applications",
 		"/System/Applications",
@@ -366,7 +373,7 @@ async function scanApps(): Promise<{ name: string; path: string }[]> {
 	});
 
 	unique.sort((a, b) => a.name.localeCompare(b.name));
-	cachedApps = unique;
+
 	return unique;
 }
 
@@ -398,8 +405,6 @@ function collectChromeBookmarks(
 export async function scanChromeBookmarks(): Promise<
 	{ name: string; url: string }[]
 > {
-	if (cachedChromeBookmarks) return cachedChromeBookmarks;
-
 	const baseDir = join(
 		homedir(),
 		"Library",
@@ -438,7 +443,7 @@ export async function scanChromeBookmarks(): Promise<
 		return true;
 	});
 	unique.sort((a, b) => a.name.localeCompare(b.name));
-	cachedChromeBookmarks = unique;
+
 	return unique;
 }
 
@@ -546,27 +551,31 @@ async function invalidateModelsCache(authMode: ClaudeAuthMode): Promise<void> {
 // `AlephRPCSchema` when it's passed to `defineElectrobunRPC` below.
 export const requestHandlers: BunRequestHandlers = {
 	listApps: async () => {
-		return scanApps();
+		return (await scanApps()).map((app) => ({
+			...app,
+			usageId: usageId("app", app.path),
+		}));
 	},
 	listChromeBookmarks: async () => {
-		return { bookmarks: await scanChromeBookmarks() };
+		return {
+			bookmarks: (await scanChromeBookmarks()).map((b) => ({
+				...b,
+				usageId: usageId("bookmark", b.url),
+			})),
+		};
 	},
-	openApp: async ({ path }) => {
-		try {
-			Bun.spawn(["open", "-a", path]);
-			return true;
-		} catch {
-			return false;
-		}
+	paletteUsage: ({ abbreviation }) => paletteHistory().read(abbreviation),
+	recordPaletteUse: async ({ id, abbreviation }) => {
+		await paletteHistory().record(id, abbreviation);
+		return true;
 	},
-	openUrl: async ({ url }) => {
-		try {
-			Bun.spawn(["open", url]);
-			return true;
-		} catch {
-			return false;
-		}
+	configurePaletteUsage: async (options) => {
+		await paletteHistory().configure(options);
+		return true;
 	},
+	revealApp: ({ path }) => runOpen("-R", path),
+	openApp: ({ path }) => runOpen("-a", path),
+	openUrl: ({ url }) => runOpen(url),
 	getAppIcon: async ({ path }) => {
 		const icon = await getAppIconBase64(path);
 		return { icon };
@@ -737,19 +746,13 @@ export const requestHandlers: BunRequestHandlers = {
 		try {
 			const result = await githubFetchSearch({ subType, query });
 			console.log(
-				`[github] ${label} "${query}" → ${result.items.length} items ${
+				`[github] ${label} → ${result.items.length} items ${
 					result.cached ? "(cache)" : `(${Date.now() - started}ms)`
 				}`,
 			);
 			return result;
 		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			console.error(
-				`[github] ${label} "${query}" failed after ${Date.now() - started}ms: ${message}`,
-			);
-			if (err instanceof Error && err.stack) {
-				console.error(err.stack);
-			}
+			console.error(`[github] ${label} failed after ${Date.now() - started}ms`);
 			throw err;
 		}
 	},
@@ -868,7 +871,8 @@ export const requestHandlers: BunRequestHandlers = {
 		console.log(
 			`[claude:rpc] claudeOpenChat: sessionId=${sessionId} hasCallback=${openChatCallback !== null}`,
 		);
-		openChatCallback?.(sessionId);
+		if (!openChatCallback) return false;
+		openChatCallback(sessionId);
 		return true;
 	},
 	codexGetAuthStatus: async () => getCodexAuthStatus(),

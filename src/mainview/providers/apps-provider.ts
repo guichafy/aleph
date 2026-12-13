@@ -1,5 +1,13 @@
 import { AppWindow } from "lucide-react";
 import { createElement, useEffect, useState } from "react";
+import type { AppEntry } from "@/shared/palette-rpc";
+import { copyAction } from "./actions";
+import {
+	indexTitle,
+	localCatalog,
+	matchTitle,
+	normalizeSearch,
+} from "./local-catalog";
 import { rpc } from "./rpc";
 import type { SearchProvider, SearchResult } from "./types";
 
@@ -29,37 +37,29 @@ function AppIcon({ appPath }: { appPath: string }) {
 	return createElement("img", { src, className: "h-5 w-5 rounded", alt: "" });
 }
 
-type AppEntry = { name: string; path: string };
+export const appsCatalog = localCatalog(async () =>
+	(await rpc.request.listApps()).map((app) => ({
+		...app,
+		...indexTitle(app.name),
+	})),
+);
 
-// Apps list is cached for the palette session so typing filters synchronously
-// over a stable array instead of racing one RPC per keystroke.
-let cachedApps: AppEntry[] | null = null;
-let inFlightLoad: Promise<AppEntry[]> | null = null;
-
-function loadApps(): Promise<AppEntry[]> {
-	if (cachedApps) return Promise.resolve(cachedApps);
-	if (inFlightLoad) return inFlightLoad;
-	inFlightLoad = rpc.request
-		.listApps()
-		.then((apps) => {
-			cachedApps = apps;
-			return apps;
-		})
-		.finally(() => {
-			inFlightLoad = null;
-		});
-	return inFlightLoad;
-}
-
-function appToResult(app: AppEntry): SearchResult {
+export function appToResult(app: AppEntry): SearchResult {
 	return {
 		id: app.path,
 		title: app.name,
 		subtitle: app.path,
 		icon: createElement(AppIcon, { appPath: app.path }),
-		onSelect: () => {
-			rpc.request.openApp({ path: app.path });
-		},
+		usageId: app.usageId,
+		onSelect: () => rpc.request.openApp({ path: app.path }),
+		actions: [
+			{
+				label: "Revelar no Finder",
+				kind: "reveal",
+				run: () => rpc.request.revealApp({ path: app.path }),
+			},
+			copyAction("Copiar caminho", app.path),
+		],
 	};
 }
 
@@ -76,7 +76,7 @@ export const appsProvider: SearchProvider = {
 			throw new DOMException("Aborted", "AbortError");
 		}
 		try {
-			const apps = await loadApps();
+			const apps = await appsCatalog.read();
 			if (signal?.aborted) {
 				throw new DOMException("Aborted", "AbortError");
 			}
@@ -85,9 +85,9 @@ export const appsProvider: SearchProvider = {
 				return apps.slice(0, 20).map(appToResult);
 			}
 
-			const lowerQuery = query.toLowerCase().trim();
+			const lowerQuery = normalizeSearch(query);
 			return apps
-				.filter((app) => app.name.toLowerCase().includes(lowerQuery))
+				.filter((app) => Number.isFinite(matchTitle(app, lowerQuery)))
 				.map(appToResult);
 		} catch (err) {
 			if (err instanceof DOMException && err.name === "AbortError") {

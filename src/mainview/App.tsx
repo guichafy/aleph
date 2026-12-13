@@ -1,29 +1,36 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { initRendererAnalytics, shutdownRendererAnalytics } from "./analytics";
 import { AgentComposer } from "./components/agent-composer";
 import { CalculatorResult } from "./components/calculator-result";
 import { ModeBar } from "./components/mode-bar";
+import { ResultActions } from "./components/result-actions";
 import { ResultItem } from "./components/result-item";
 import { SearchInput } from "./components/search-input";
 import {
 	SearchTypeCombobox,
 	type SearchTypeComboboxHandle,
 } from "./components/search-type-combobox";
+import { usePaletteSearch } from "./hooks/use-palette-search";
 import { useWindowShown } from "./hooks/use-window-shown";
-import {
-	agentForProviderId,
-	sessionsForAgent,
-	sessionToResult,
-} from "./providers/agent-sessions";
+import { actionsFor } from "./providers/actions";
+import { agentForProviderId } from "./providers/agent-sessions";
 import { GitHubProvider, useGitHub } from "./providers/github-context";
 import {
 	ProviderContextProvider,
 	useProvider,
 } from "./providers/provider-context";
-import { rpc, setClaudeSessionsUpdateHandler } from "./providers/rpc";
+import { rpc } from "./providers/rpc";
 import type { SearchResult } from "./providers/types";
+import { recordUse } from "./providers/usage";
 import { SettingsProvider, useSettings } from "./settings/settings-context";
 import { SettingsDialog, SettingsPanel } from "./settings/settings-dialog";
 
@@ -61,19 +68,50 @@ function PaletteContent() {
 	const { isOpen: isSettingsOpen } = useSettings();
 	const [isSettingsTabActive, setSettingsTabActive] = useState(false);
 	const isSettingsViewActive = isSettingsTabActive && !isSettingsOpen;
+	const prevProviderRef = useRef(activeProvider.id);
 	const [query, setQuery] = useState("");
 	const [isResourceConfigurationOpen, setResourceConfigurationOpen] =
 		useState(false);
-	const [results, setResults] = useState<SearchResult[]>([]);
-	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [selectedIndex, setSelectedIndex] = useState(0);
+	const {
+		results,
+		resultsMatchQuery,
+		selected,
+		select,
+		search: handleSearch,
+		clear,
+		isLoading,
+		error,
+		scope,
+	} = usePaletteSearch(
+		activeProvider,
+		prevProviderRef.current === activeProvider.id ? query : "",
+		providerContext,
+		isSettingsOpen || isSettingsViewActive,
+	);
+	const [menu, setMenu] = useState<{
+		id: string;
+		returnFocus: HTMLElement | null;
+	} | null>(null);
+	const [actionError, setActionError] = useState<string | null>(null);
+	const actionRevision = useRef(0);
+	const pending = useRef<number | null>(null);
+	const menuResult = menu
+		? results.find((item) => item.id === menu.id)
+		: undefined;
+	useLayoutEffect(() => {
+		void scope;
+		void query;
+		actionRevision.current++;
+		setMenu(null);
+		setActionError(null);
+	}, [scope, query]);
+	useEffect(() => {
+		if (menu && !menuResult) setMenu(null);
+	}, [menu, menuResult]);
 	const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 	const [windowShownRevision, setWindowShownRevision] = useState(0);
 	const modeTabCycleRef = useRef(false);
-	const abortRef = useRef<AbortController | null>(null);
-	const prevProviderRef = useRef(activeProvider.id);
-	const resultsQueryRef = useRef("");
+
 	const lastShownRefreshRef = useRef(Number.NEGATIVE_INFINITY);
 	const modeFocusFrameRef = useRef<number | null>(null);
 
@@ -87,11 +125,7 @@ function PaletteContent() {
 	useEffect(() => {
 		if (prevProviderRef.current !== activeProvider.id) {
 			setQuery("");
-			setResults([]);
-			setError(null);
-			setSelectedIndex(0);
 			setLastSearchCached(null);
-			resultsQueryRef.current = "";
 			prevProviderRef.current = activeProvider.id;
 		}
 	}, [activeProvider.id, setLastSearchCached]);
@@ -106,112 +140,47 @@ function PaletteContent() {
 	);
 
 	const clearPalette = useCallback(() => {
+		actionRevision.current++;
 		setQuery("");
-		setResults([]);
-		setError(null);
-		setSelectedIndex(0);
-		resultsQueryRef.current = "";
-	}, []);
+		setActionError(null);
+		setMenu(null);
+		clear();
+	}, [clear]);
 
-	const selectResult = useCallback(
-		(result: SearchResult) => {
-			result.onSelect();
-			clearPalette();
-		},
-		[clearPalette],
-	);
-
-	const handleSearch = useCallback(async () => {
-		abortRef.current?.abort();
-		const controller = new AbortController();
-		abortRef.current = controller;
-
-		setIsLoading(true);
-		setError(null);
-		setSelectedIndex(0);
-
-		// For Claude's "recent sessions" view (empty query), the backend can
-		// push authoritative data at any moment. A parallel RPC that returns
-		// [] — whether legitimately or due to a transient webview/RPC failure —
-		// must not clobber a populated list that arrived via push. Use the
-		// functional setter to compare against the latest state.
-		const preserveOnEmpty = agent !== null;
-
-		try {
-			const items = await activeProvider.search(
-				agent ? "" : query,
-				controller.signal,
-				providerContext,
-			);
-			if (!controller.signal.aborted) {
-				setResults((prev) => {
-					if (preserveOnEmpty && items.length === 0 && prev.length > 0) {
-						return prev;
-					}
-					return items;
-				});
-				resultsQueryRef.current = query;
-			}
-		} catch (err) {
-			if (err instanceof DOMException && err.name === "AbortError") return;
-			if (!controller.signal.aborted) {
-				setError(err instanceof Error ? err.message : "Erro desconhecido");
-				setResults((prev) => (preserveOnEmpty && prev.length > 0 ? prev : []));
-				resultsQueryRef.current = "";
-			}
-		} finally {
-			if (!controller.signal.aborted) {
-				setIsLoading(false);
-			}
-		}
-	}, [activeProvider, query, providerContext, agent]);
-
-	// Auto-search for calculator (real-time), apps (on any change), and the
-	// plugin geral (apps/calculadora/favoritos) and agent plugins
-	useEffect(() => {
-		if (
-			!document.hidden &&
-			(activeProvider.id === "calc" ||
-				activeProvider.id === "apps" ||
-				activeProvider.id === "general" ||
-				agentForProviderId(activeProvider.id) !== null)
-		) {
-			const timer = setTimeout(
-				handleSearch,
-				activeProvider.id === "calc"
-					? 100
-					: activeProvider.id === "apps" || activeProvider.id === "general"
-						? 80
-						: 300,
-			);
-			return () => clearTimeout(timer);
-		}
-	}, [activeProvider.id, handleSearch]);
-
-	// Primary refresh trigger: the backend pushes the Claude session list
-	// whenever the main window gains focus (tray click, hotkey, reactivation).
-	// Pushing from bun bypasses webview quirks entirely — the mainview
-	// webview can be suspended by WebKit after the chat window is shown, and
-	// outbound RPCs from this renderer have been seen to be dropped in that
-	// state. The backend is always the authoritative source for sessions.
-	useEffect(() => {
-		setClaudeSessionsUpdateHandler(({ sessions }) => {
-			console.log(
-				`[mainview] claudeSessionsUpdate: count=${sessions.length} providerId=${activeProvider.id} hasQuery=${query.trim().length > 0}`,
-			);
-			const agent = agentForProviderId(activeProvider.id);
-			if (!agent) return;
-			abortRef.current?.abort();
-			setResults(sessionsForAgent(sessions, agent).map(sessionToResult));
-			setError(null);
-			setIsLoading(false);
-			setSelectedIndex(0);
-			resultsQueryRef.current = "";
+	function openActions() {
+		if (!selected) return;
+		select(selected.id);
+		setMenu({
+			id: selected.id,
+			returnFocus:
+				document.activeElement instanceof HTMLElement
+					? document.activeElement
+					: null,
 		});
-		return () => {
-			setClaudeSessionsUpdateHandler(null);
-		};
-	}, [activeProvider.id, query]);
+	}
+	async function selectResult(result: SearchResult, index = 0) {
+		const revision = actionRevision.current;
+		if (pending.current === revision || !results.includes(result)) return;
+		const action = actionsFor(result)[index];
+		if (!action) return;
+		pending.current = revision;
+		setActionError(null);
+		setMenu(null);
+		select(result.id);
+		try {
+			const ok = await action.run();
+			if (ok === false) throw new Error();
+			if (index === 0 && result.usageId)
+				void recordUse(result.usageId, query).catch(() => {});
+			if (actionRevision.current === revision && !(agent && query))
+				clearPalette();
+		} catch {
+			if (actionRevision.current === revision)
+				setActionError("Não foi possível concluir a ação. Tente novamente.");
+		} finally {
+			if (pending.current === revision) pending.current = null;
+		}
+	}
 
 	// Fallback refresh on every window-shown signal. The hook combines the
 	// authoritative bun-side push with DOM focus/visibility events; the
@@ -247,7 +216,7 @@ function PaletteContent() {
 		agentForProviderId(activeProvider.id) !== null &&
 		results.length > 0 &&
 		!query.trim();
-	const resultsMatchQuery = resultsQueryRef.current === query;
+
 	// Stable signal for window expansion: tracks user intent (typing) rather
 	// than the in-flight fetch state, so the native window does not collapse
 	// in the gap between keystroke and result arrival.
@@ -363,6 +332,19 @@ function PaletteContent() {
 			}
 			return;
 		}
+		if (
+			e.metaKey &&
+			e.key.toLowerCase() === "k" &&
+			!e.ctrlKey &&
+			!e.altKey &&
+			!e.shiftKey &&
+			(isSearch || target.closest("[data-palette-result]")) &&
+			selected
+		) {
+			e.preventDefault();
+			openActions();
+			return;
+		}
 		if (activeProvider.id === "github" && e.metaKey) {
 			if (e.key === "f" || e.key === "F") {
 				e.preventDefault();
@@ -425,9 +407,8 @@ function PaletteContent() {
 		// Buttons activate via their native click, and the composer submits its form.
 		if (e.key === "Enter" && isSearch) {
 			e.preventDefault();
-			const resultsAreFresh = resultsQueryRef.current === query;
-			if (resultsAreFresh && results[selectedIndex]) {
-				selectResult(results[selectedIndex]);
+			if (selected) {
+				void selectResult(selected);
 			} else if (activeProvider.id !== "calc" && activeProvider.id !== "apps") {
 				handleSearch();
 			}
@@ -530,13 +511,13 @@ function PaletteContent() {
 									)}
 								>
 									<div className="p-2">
-										{results.map((result, i) => (
+										{results.map((result) => (
 											<ResultItem
 												key={result.id}
 												result={result}
-												isSelected={i === selectedIndex}
+												isSelected={result.id === selected?.id}
 												onSelect={() => selectResult(result)}
-												onFocus={() => setSelectedIndex(i)}
+												onFocus={() => select(result.id)}
 											/>
 										))}
 									</div>
@@ -567,6 +548,19 @@ function PaletteContent() {
 						</div>
 					) : null}
 
+					{menuResult && menu && (
+						<ResultActions
+							result={menuResult}
+							returnFocus={menu.returnFocus}
+							onDismiss={() => setMenu(null)}
+							onChoose={(index) => void selectResult(menuResult, index)}
+						/>
+					)}
+					{actionError && (
+						<p role="alert" className="px-4 py-1 text-xs text-destructive">
+							{actionError}
+						</p>
+					)}
 					{shouldShowResultsArea && (
 						<div className="flex items-center justify-between px-4 py-1.5 border-t border-border/40">
 							<span className="text-[10px] text-muted-foreground/60">
@@ -578,11 +572,24 @@ function PaletteContent() {
 							{activeProvider.id === "github" && lastSearchCached === false && (
 								<span className="text-[10px] text-blue-300/70">🌐 rede</span>
 							)}
-							<span className="text-[10px] text-muted-foreground/60">
-								{agent
-									? "↵ iniciar · ⇧↵ nova linha"
-									: `${isCalc ? "↵ copiar" : "↵ abrir"} · esc fechar`}
-							</span>
+							<div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+								{selected && (
+									<button
+										type="button"
+										className="rounded px-2 py-0.5 hover:bg-accent hover:text-foreground"
+										onClick={openActions}
+									>
+										Ações <kbd>⌘K</kbd>
+									</button>
+								)}
+								<span>
+									{agent
+										? "↵ iniciar · ⇧↵ nova linha"
+										: selected
+											? `↵ ${(selected.primaryLabel ?? "Abrir").toLowerCase()}`
+											: "↵ buscar"}
+								</span>
+							</div>
 						</div>
 					)}
 				</div>

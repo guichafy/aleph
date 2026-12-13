@@ -142,6 +142,10 @@ describe("rpc.requestHandlers", () => {
 		it.each([
 			"listApps",
 			"listChromeBookmarks",
+			"revealApp",
+			"paletteUsage",
+			"recordPaletteUse",
+			"configurePaletteUsage",
 			"openApp",
 			"openUrl",
 			"getAppIcon",
@@ -185,6 +189,28 @@ describe("rpc.requestHandlers", () => {
 		});
 	});
 
+	it("waits for the system opener and checks its exit code", async () => {
+		const exit = Promise.withResolvers<number>();
+		const spawn = vi
+			.spyOn(Bun, "spawn")
+			.mockReturnValue({ exited: exit.promise } as ReturnType<
+				typeof Bun.spawn
+			>);
+		const pending = requestHandlers.openApp({ path: "/Applications/Test.app" });
+		exit.resolve(1);
+		expect(await pending).toBe(false);
+		spawn.mockReturnValue({ exited: Promise.resolve(0) } as ReturnType<
+			typeof Bun.spawn
+		>);
+		expect(
+			await requestHandlers.revealApp({ path: "/Applications/Test.app" }),
+		).toBe(true);
+		expect(spawn).toHaveBeenLastCalledWith(
+			["open", "-R", "/Applications/Test.app"],
+			expect.anything(),
+		);
+		expect(await requestHandlers.openUrl({ url: "-a" })).toBe(false);
+	});
 	describe("saveManualProxy validation", () => {
 		it("rejects host with spaces", async () => {
 			const r = await requestHandlers.saveManualProxy({

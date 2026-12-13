@@ -4,13 +4,23 @@ export type IconComponent = ComponentType<
 	SVGProps<SVGSVGElement> & { className?: string }
 >;
 
+export type ResultAction = {
+	label: string;
+	kind: "copy" | "reveal" | "open";
+	run: () => void | boolean | Promise<void | boolean>;
+};
+
 export interface SearchResult {
 	id: string;
 	title: string;
 	subtitle?: string;
 	icon?: ReactNode;
 	badge?: string;
-	onSelect: () => void;
+	onSelect: ResultAction["run"];
+	primaryLabel?: "Abrir" | "Copiar valor" | "Retomar";
+	actions?: ResultAction[];
+	copyTitle?: boolean;
+	usageId?: string;
 }
 
 export interface SearchProvider {
@@ -23,6 +33,7 @@ export interface SearchProvider {
 		query: string,
 		signal?: AbortSignal,
 		context?: unknown,
+		onPartial?: (results: SearchResult[]) => void,
 	) => Promise<SearchResult[]>;
 	configComponent?: ComponentType;
 }

@@ -6,6 +6,7 @@ import {
 	User,
 } from "lucide-react";
 import { createElement } from "react";
+import { copyAction } from "../actions";
 import { rpc } from "../rpc";
 import type { SearchResult } from "../types";
 import type { GitHubItem } from "./types";
@@ -15,11 +16,12 @@ function formatStars(count: number): string {
 	return String(count);
 }
 
-function openUrl(url: string) {
-	rpc.request.openUrl({ url });
-}
-
 export function toSearchResult(item: GitHubItem): SearchResult {
+	const actions = {
+		onSelect: () => rpc.request.openUrl({ url: item.url }),
+		actions: [copyAction("Copiar URL", item.url)],
+		copyTitle: true,
+	};
 	switch (item.kind) {
 		case "repo":
 			return {
@@ -28,7 +30,7 @@ export function toSearchResult(item: GitHubItem): SearchResult {
 				subtitle: item.description ?? undefined,
 				icon: createElement(BookMarked, { className: "h-4 w-4" }),
 				badge: `⭐ ${formatStars(item.stars)}${item.language ? ` · ${item.language}` : ""}`,
-				onSelect: () => openUrl(item.url),
+				...actions,
 			};
 		case "code":
 			return {
@@ -36,7 +38,7 @@ export function toSearchResult(item: GitHubItem): SearchResult {
 				title: item.path,
 				subtitle: item.repoFullName,
 				icon: createElement(FileCode, { className: "h-4 w-4" }),
-				onSelect: () => openUrl(item.url),
+				...actions,
 			};
 		case "issue":
 			return {
@@ -53,7 +55,7 @@ export function toSearchResult(item: GitHubItem): SearchResult {
 					: item.state === "open"
 						? "🟢 issue"
 						: "🔴 issue",
-				onSelect: () => openUrl(item.url),
+				...actions,
 			};
 		case "user":
 			return {
@@ -61,7 +63,7 @@ export function toSearchResult(item: GitHubItem): SearchResult {
 				title: item.login,
 				subtitle: item.name ?? undefined,
 				icon: createElement(User, { className: "h-4 w-4" }),
-				onSelect: () => openUrl(item.url),
+				...actions,
 			};
 	}
 }

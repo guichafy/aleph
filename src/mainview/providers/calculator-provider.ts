@@ -1,4 +1,5 @@
 import { Calculator } from "lucide-react";
+import { copyAction } from "./actions";
 import type { SearchProvider, SearchResult } from "./types";
 
 function evaluateMath(expr: string): number {
@@ -106,9 +107,14 @@ export const calculatorProvider: SearchProvider = {
 					id: "calc-result",
 					title: formatted,
 					subtitle: query,
-					onSelect: () => {
-						navigator.clipboard.writeText(formatted);
-					},
+					primaryLabel: "Copiar valor",
+					actions: [
+						copyAction(
+							"Copiar expressão com resultado",
+							`${query} = ${formatted}`,
+						),
+					],
+					onSelect: () => navigator.clipboard.writeText(formatted),
 				},
 			];
 		} catch {

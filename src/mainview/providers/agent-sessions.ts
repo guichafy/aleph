@@ -47,6 +47,8 @@ export function sessionToResult(session: SessionMeta): SearchResult {
 		title: session.title,
 		subtitle: `${session.projectId} • ${timeAgo(session.updatedAt)}`,
 		icon: createElement(MessageSquare, { size: 16 }),
+		primaryLabel: "Retomar",
+		copyTitle: true,
 		onSelect: () => rpc.request.claudeOpenChat({ sessionId: session.id }),
 	};
 }

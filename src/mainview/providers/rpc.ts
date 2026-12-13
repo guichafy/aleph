@@ -7,6 +7,7 @@ import type {
 } from "@/shared/agent-protocol";
 import type { ExtensionRequests } from "@/shared/extension-rpc";
 import type { ExtensionSelection } from "@/shared/extensions";
+import type { PaletteRequests } from "@/shared/palette-rpc";
 import type { SessionSkill, SkillSummary } from "@/shared/skills";
 
 export type GitHubSearchType = "repos" | "code" | "issues" | "users";
@@ -240,14 +241,11 @@ export interface StoredMessage {
 	model?: string;
 }
 
+type SharedRequests = ExtensionRequests & PaletteRequests;
+
 interface AlephRPCSchema extends ElectrobunRPCSchema {
 	bun: {
-		requests: ExtensionRequests & {
-			listApps: { params: void; response: { name: string; path: string }[] };
-			listChromeBookmarks: {
-				params: void;
-				response: { bookmarks: { name: string; url: string }[] };
-			};
+		requests: SharedRequests & {
 			openApp: { params: { path: string }; response: boolean };
 			openUrl: { params: { url: string }; response: boolean };
 			getAppIcon: {

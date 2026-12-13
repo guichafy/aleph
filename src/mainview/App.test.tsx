@@ -6,6 +6,9 @@ import App from "./App";
 const { request, settings } = vi.hoisted(() => ({
 	request: {
 		listApps: vi.fn(),
+		paletteUsage: vi.fn(),
+		recordPaletteUse: vi.fn(),
+		revealApp: vi.fn(),
 		getAppIcon: vi.fn(),
 		openApp: vi.fn(),
 		openUrl: vi.fn(),
@@ -57,8 +60,10 @@ vi.mock("./hooks/use-window-shown", () => ({ useWindowShown: vi.fn() }));
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	request.paletteUsage.mockResolvedValue({ enabled: true, scores: {} });
+	request.openApp.mockResolvedValue(true);
 	request.listApps.mockResolvedValue([
-		{ name: "Safari", path: "/Applications/Safari.app" },
+		{ name: "Safari", path: "/Applications/Safari.app", usageId: "safari" },
 		{ name: "Slack", path: "/Applications/Slack.app" },
 	]);
 	request.getAppIcon.mockResolvedValue({ icon: null });
@@ -414,5 +419,70 @@ describe("Palette keyboard navigation", () => {
 		fireEvent.keyDown(search, { key: "ArrowDown", isComposing: true });
 		fireEvent.keyDown(search, { key: "ArrowDown", metaKey: true });
 		expect(search).toHaveFocus();
+	});
+	test("opens and filters actions, restores focus and only learns successful primary actions", async () => {
+		render(<App />);
+		const input = screen.getByRole("textbox");
+		await userEvent.type(input, "sa");
+		await screen.findByText("Safari");
+		await userEvent.keyboard("{Meta>}k{/Meta}");
+		expect(await screen.findByRole("dialog")).toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(input).toHaveFocus());
+		expect(input).toHaveValue("sa");
+		await userEvent.click(screen.getByRole("button", { name: /Ações/ }));
+		const filter = await screen.findByRole("combobox");
+		await userEvent.type(filter, "Finder");
+		await userEvent.keyboard("{Enter}");
+		expect(request.revealApp).toHaveBeenCalledWith({
+			path: "/Applications/Safari.app",
+		});
+		expect(request.recordPaletteUse).not.toHaveBeenCalled();
+		expect(request.openApp).not.toHaveBeenCalled();
+	});
+	test("preserves a failed action and prevents double dispatch and stale clearing", async () => {
+		request.openApp.mockResolvedValueOnce(false);
+		render(<App />);
+		const input = screen.getByRole("textbox");
+		await userEvent.type(input, "sa");
+		await screen.findByText("Safari");
+		await userEvent.keyboard("{Enter}");
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			/Tente novamente/,
+		);
+		expect(input).toHaveValue("sa");
+		expect(request.recordPaletteUse).not.toHaveBeenCalled();
+		const deferred = Promise.withResolvers<boolean>();
+		request.openApp.mockReturnValueOnce(deferred.promise);
+		await userEvent.keyboard("{Enter}{Enter}");
+		expect(request.openApp).toHaveBeenCalledTimes(2);
+		await userEvent.clear(input);
+		await userEvent.type(input, "sl");
+		deferred.resolve(true);
+		await waitFor(() =>
+			expect(request.recordPaletteUse).toHaveBeenCalledWith({
+				id: "safari",
+				abbreviation: "sa",
+			}),
+		);
+		expect(input).toHaveValue("sl");
+		expect(await screen.findByText("Slack")).toBeInTheDocument();
+	});
+	test("reflects the calculator action and keeps the expression if clipboard access fails", async () => {
+		const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+		Object.defineProperty(navigator, "clipboard", {
+			value: { writeText },
+			configurable: true,
+		});
+		render(<App />);
+		const input = screen.getByRole("textbox");
+		await userEvent.type(input, "2+3");
+		await screen.findByText("5");
+		expect(screen.getByText("↵ copiar valor")).toBeInTheDocument();
+		await userEvent.keyboard("{Enter}");
+		await screen.findByRole("alert");
+		expect(input).toHaveValue("2+3");
+		expect(writeText).toHaveBeenCalledWith("5");
+		expect(request.recordPaletteUse).not.toHaveBeenCalled();
 	});
 });

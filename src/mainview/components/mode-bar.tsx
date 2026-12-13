@@ -67,7 +67,7 @@ export function ModeBar({
 					onClick={() => selectMode(i)}
 					onKeyDown={(event) => handleNavigationKey(event, i)}
 					className={cn(
-						"flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] leading-none transition-colors cursor-pointer",
+						"flex shrink-0 items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] leading-none transition-colors cursor-pointer",
 						!isSettingsActive && i === activeIndex
 							? "bg-accent text-accent-foreground font-medium ring-1 ring-inset ring-primary/25"
 							: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -90,7 +90,7 @@ export function ModeBar({
 				onClick={onSelectSettings}
 				onKeyDown={(event) => handleNavigationKey(event, settingsIndex)}
 				className={cn(
-					"flex items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] leading-none transition-colors cursor-pointer",
+					"flex shrink-0 items-center gap-1.5 h-6 px-2.5 rounded-md text-[12px] leading-none transition-colors cursor-pointer",
 					isSettingsActive
 						? "bg-accent text-accent-foreground font-medium ring-1 ring-inset ring-primary/25"
 						: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
@@ -103,7 +103,10 @@ export function ModeBar({
 				<kbd className="mx-0.5 inline-block rounded border border-border/60 bg-muted/40 px-1 py-0.5 text-[10px] font-medium text-foreground/80">
 					Tab
 				</kbd>
-				trocar · ↑↓ navegar
+				trocar{" "}
+				<span className={providers.length >= 4 ? "hidden md:inline" : ""}>
+					· ↑↓ navegar
+				</span>
 			</span>
 		</div>
 	);

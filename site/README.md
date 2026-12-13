@@ -4,6 +4,8 @@
 
 O site apresenta a paleta de comandos e o chat do Aleph. A página [Downloads](src/pages/releases.astro) lista as versões e oferece os arquivos para Macs com chip Apple.
 
+O [guia de uso](src/pages/docs.astro) fica em `/docs/` dentro do caminho do projeto. Ao adicionar uma funcionalidade, atualize a tarefa correspondente, seus atalhos e as permissões necessárias. Preserve os identificadores das seções para manter os links antigos. O build executa [check-docs.mjs](check-docs.mjs) para verificar a navegação, a URL canônica e as âncoras do índice antes da publicação.
+
 ## Desenvolvimento
 
 Na raiz do repositório, com Bun e a versão do Node indicada em [`.node-version`](../.node-version), rode os comandos abaixo.

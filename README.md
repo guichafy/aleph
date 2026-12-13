@@ -10,6 +10,8 @@ Aleph is a menu bar app for macOS built with [Electrobun](https://electrobun.dev
 
 🇧🇷 [Leia em Português](README.pt-BR.md)
 
+[User guide in Portuguese](https://guichafy.github.io/aleph/docs/) · Search by initials in General, use `⌘K` on a result for more actions, and manage local ranking in Settings → General.
+
 ## Install
 
 Requirements: macOS 14+ on Apple Silicon (arm64).

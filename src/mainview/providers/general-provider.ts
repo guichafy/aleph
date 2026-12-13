@@ -1,48 +1,92 @@
 import { Bookmark } from "lucide-react";
 import { createElement } from "react";
 import { AlephIcon } from "@/components/aleph-icon";
-import { appsProvider } from "./apps-provider";
+import type { BookmarkEntry, PaletteUsage } from "@/shared/palette-rpc";
+import { copyAction } from "./actions";
+import { appsCatalog, appToResult } from "./apps-provider";
 import { calculatorProvider } from "./calculator-provider";
+import {
+	indexTitle,
+	localCatalog,
+	matchTitle,
+	normalizeSearch,
+} from "./local-catalog";
 import { rpc } from "./rpc";
 import type { SearchProvider, SearchResult } from "./types";
+import { getUsage } from "./usage";
 
-type ChromeBookmark = { name: string; url: string };
+const bookmarksCatalog = localCatalog(async () =>
+	(await rpc.request.listChromeBookmarks()).bookmarks.map((b) => ({
+		...b,
+		...indexTitle(b.name),
+		link: normalizeSearch(b.url),
+	})),
+);
+function bookmarkResult(b: BookmarkEntry): SearchResult {
+	return {
+		id: `bookmark:${b.url}`,
+		title: b.name,
+		subtitle: b.url,
+		usageId: b.usageId,
+		icon: createElement(Bookmark, {
+			className: "h-4 w-4 text-muted-foreground",
+		}),
+		onSelect: () => rpc.request.openUrl({ url: b.url }),
+		copyTitle: true,
+		actions: [copyAction("Copiar URL", b.url)],
+	};
+}
 
-let cachedBookmarks: ChromeBookmark[] | null = null;
-let inFlightBookmarks: Promise<ChromeBookmark[]> | null = null;
-
-function loadChromeBookmarks(): Promise<ChromeBookmark[]> {
-	if (cachedBookmarks) return Promise.resolve(cachedBookmarks);
-	if (inFlightBookmarks) return inFlightBookmarks;
-	inFlightBookmarks = rpc.request
-		.listChromeBookmarks()
-		.then(({ bookmarks }) => {
-			cachedBookmarks = bookmarks;
-			return bookmarks;
-		})
-		.catch(() => [])
-		.finally(() => {
-			inFlightBookmarks = null;
+interface Candidate {
+	rank: number;
+	affinity: number;
+	frequency: number;
+	result: () => SearchResult;
+}
+function ranked(q: string, calc?: SearchResult, usage?: PaletteUsage) {
+	const candidates: Candidate[] = [];
+	function add(
+		rank: number,
+		id: string | undefined,
+		result: () => SearchResult,
+	) {
+		if (!Number.isFinite(rank)) return;
+		const score = id && usage?.enabled ? usage.scores[id] : undefined;
+		candidates.push({
+			rank,
+			affinity: score?.affinity ?? 0,
+			frequency: score?.frequency ?? 0,
+			result,
 		});
-	return inFlightBookmarks;
-}
-
-function isLikelyMathExpression(query: string): boolean {
-	const trimmed = query.trim();
-	return (
-		trimmed.length > 0 &&
-		/\d/.test(trimmed) &&
-		/^[\d\s+\-*/%().]+$/.test(trimmed)
+	}
+	for (const app of appsCatalog.peek() ?? [])
+		add(matchTitle(app, q), app.usageId, () => appToResult(app));
+	for (const b of bookmarksCatalog.peek() ?? []) {
+		if (!q && !(b.usageId && usage?.scores[b.usageId])) continue;
+		const rank = matchTitle(b, q);
+		add(
+			!Number.isFinite(rank) && b.link.includes(q) ? 5 : rank,
+			b.usageId,
+			() => bookmarkResult(b),
+		);
+	}
+	candidates.sort(
+		(a, b) =>
+			Number(b.rank === 0) - Number(a.rank === 0) ||
+			b.affinity - a.affinity ||
+			b.frequency - a.frequency ||
+			a.rank - b.rank,
 	);
-}
-
-function rankResult(result: SearchResult, query: string): number {
-	const title = result.title.toLowerCase();
-	const lowerQuery = query.toLowerCase();
-	if (title === lowerQuery) return 0;
-	if (title.startsWith(lowerQuery)) return 1;
-	if (title.includes(lowerQuery)) return 2;
-	return 3;
+	const output = calc ? [calc] : [];
+	const seen = new Set<string>();
+	for (const candidate of candidates) {
+		const result = candidate.result();
+		if (seen.has(result.id)) continue;
+		seen.add(result.id);
+		output.push(result);
+		if (output.length === 20) break;
+	}
+	return output;
 }
 
 export const generalProvider: SearchProvider = {
@@ -50,80 +94,54 @@ export const generalProvider: SearchProvider = {
 	label: "Geral",
 	icon: AlephIcon,
 	placeholder: "Buscar apps, calcular ou abrir favoritos...",
-	search: async (
-		query: string,
-		signal?: AbortSignal,
-	): Promise<SearchResult[]> => {
-		if (signal?.aborted) {
-			throw new DOMException("Aborted", "AbortError");
-		}
-
+	search: async (query, signal, _context, onPartial) => {
+		signal?.throwIfAborted();
 		const trimmed = query.trim();
-		const [appResults, bookmarks] = await Promise.all([
-			appsProvider.search(trimmed, signal),
-			trimmed ? loadChromeBookmarks() : Promise.resolve([]),
-		]);
-
-		if (signal?.aborted) {
-			throw new DOMException("Aborted", "AbortError");
-		}
-
-		const combined: SearchResult[] = [];
-
-		if (isLikelyMathExpression(trimmed)) {
-			const calcResults = await calculatorProvider.search(trimmed);
-			const calcResult = calcResults.find(
-				(result) => result.id === "calc-result",
+		const q = normalizeSearch(trimmed);
+		let calc: SearchResult | undefined;
+		if (/\d/.test(trimmed) && /^[\d\s+\-*/%().]+$/.test(trimmed)) {
+			calc = (await calculatorProvider.search(trimmed)).find(
+				(r) => r.id === "calc-result",
 			);
-			if (calcResult) combined.push(calcResult);
+			signal?.throwIfAborted();
+			if (calc) onPartial?.([calc]);
 		}
-
-		for (const result of appResults) {
-			if (result.id !== "error") combined.push(result);
-		}
-
-		if (trimmed) {
-			const lowerQuery = trimmed.toLowerCase();
-			for (const bookmark of bookmarks) {
-				if (
-					!bookmark.name.toLowerCase().includes(lowerQuery) &&
-					!bookmark.url.toLowerCase().includes(lowerQuery)
-				) {
-					continue;
-				}
-				combined.push({
-					id: `bookmark:${bookmark.url}`,
-					title: bookmark.name,
-					subtitle: bookmark.url,
-					icon: createElement(Bookmark, {
-						className: "h-4 w-4 text-muted-foreground",
-					}),
-					onSelect: () => {
-						rpc.request.openUrl({ url: bookmark.url });
-					},
-				});
-			}
-		}
-
-		const seen = new Set<string>();
-		const unique = combined.filter((result) => {
-			if (seen.has(result.id)) return false;
-			seen.add(result.id);
-			return true;
+		let usage: PaletteUsage | undefined;
+		// Batch sources settling in the same turn. Reuse the last list when
+		// only the loading state changes, avoiding repeated scans on warm searches.
+		let last: SearchResult[] | undefined;
+		let dirty = true;
+		let queued = false;
+		const snapshot = () => {
+			if (dirty || !last) last = ranked(q, calc, usage);
+			dirty = false;
+			return last;
+		};
+		const publish = () => {
+			dirty = true;
+			if (!onPartial || queued || signal?.aborted) return;
+			queued = true;
+			queueMicrotask(() => {
+				queued = false;
+				if (!signal?.aborted) onPartial(snapshot());
+			});
+		};
+		const apps = appsCatalog.read();
+		const bookmarks =
+			q || bookmarksCatalog.peek() ? bookmarksCatalog.read() : undefined;
+		const scores = getUsage().then(async (summary) => {
+			usage = summary;
+			if (!q && Object.keys(summary.scores).length && !bookmarks)
+				await bookmarksCatalog.read();
+			if (q && Object.keys(summary.scores).length) usage = await getUsage(q);
 		});
-
-		if (!trimmed) return unique.slice(0, 20);
-
-		return unique
-			.map((result, index) => ({ result, index }))
-			.sort((a, b) => {
-				if (a.result.id === "calc-result") return -1;
-				if (b.result.id === "calc-result") return 1;
-				const rankDiff =
-					rankResult(a.result, trimmed) - rankResult(b.result, trimmed);
-				return rankDiff !== 0 ? rankDiff : a.index - b.index;
-			})
-			.map(({ result }) => result)
-			.slice(0, 20);
+		await Promise.allSettled(
+			[apps, bookmarks, scores].filter(Boolean).map(async (source) => {
+				await source;
+				publish();
+			}),
+		);
+		signal?.throwIfAborted();
+		return snapshot();
 	},
 };

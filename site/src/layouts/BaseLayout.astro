@@ -37,7 +37,7 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 	</head>
 	<body class="min-h-screen flex flex-col">
 		<header class="sticky top-0 z-40 backdrop-blur-md bg-[var(--color-bg)]/75 border-b border-[var(--color-border)]/60">
-			<nav class="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+			<nav class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between">
 				<a href={`${baseUrl}/`} class="flex items-center gap-2.5 group">
 					<span class="inline-flex items-center justify-center size-8">
 						<img src={`${baseUrl}/icons/mark.svg`} alt="" width="32" height="32" class="size-7" />
@@ -49,21 +49,28 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 				<div class="flex items-center gap-1 text-sm">
 					<a
 						href={`${baseUrl}/`}
-						class="hidden min-[370px]:inline-block px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
+						class="hidden min-[490px]:inline-block px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						Produto
 					</a>
 					<a
 						href={`${baseUrl}/#chat`}
-						class="hidden sm:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
+						class="hidden md:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						Chat
 					</a>
 					<a
 						href={`${baseUrl}/#perguntas`}
-						class="hidden sm:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
+						class="hidden md:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						Perguntas
+					</a>
+					<a
+						href={`${baseUrl}/docs/`}
+						aria-current={pathname === "/docs/" ? "page" : undefined}
+						class="px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 aria-[current=page]:text-[var(--color-accent)] transition-colors"
+					>
+						<span class="sm:hidden">Guia</span><span class="hidden sm:inline">Documentação</span>
 					</a>
 					<a
 						href={`${baseUrl}/releases`}
@@ -96,6 +103,7 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 					<span>© {new Date().getFullYear()} Aleph · código aberto</span>
 				</div>
 				<div class="flex flex-wrap items-center gap-4">
+					<a href={`${baseUrl}/docs/`} class="hover:text-[var(--color-fg)] transition-colors">Documentação</a>
 					<a href={SITE.githubUrl} class="hover:text-[var(--color-fg)] transition-colors">GitHub</a>
 					<a href={SITE.releasesUrl} class="hover:text-[var(--color-fg)] transition-colors">Releases</a>
 					<a href={`${baseUrl}/latest.json`} class="hover:text-[var(--color-fg)] transition-colors font-mono text-xs">latest.json</a>
