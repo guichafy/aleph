@@ -28,6 +28,19 @@ for (const [path, en, br] of pages) {
 		for (const [target] of pages) expect(`href="${root}${target}"`);
 		expect(`href="${pagesPath}/latest.json"`);
 
+		if (path === "/") {
+			expect(pt ? "Como atualizo o Aleph?" : "How do I update Aleph?");
+			expect(pt ? "aba Busca local selecionada" : "Local Search tab selected");
+		}
+		if (path === "/releases/") {
+			const downloads = [...html.matchAll(/<a href="([^"]+\.zip)"[^>]*>([\s\S]*?)<\/a>/g)];
+			for (const [, href, label] of downloads) {
+				const version = href.match(/\/v([\w.-]+)\/[^/]+-\1-macos-arm64\.zip$/)?.[1];
+				assert.ok(version && label.includes(`Aleph v${version}<`), file + " incorrect download " + href);
+			}
+			assert.equal(downloads.length, (html.match(/<span class="md:hidden">ZIP<\/span>/g) ?? []).length);
+		}
+
 		const anchors = [...html.matchAll(/href="#([^"]+)"/g)];
 		if (path === "/docs/") {
 			assert.ok(anchors.length, "Missing guide index");

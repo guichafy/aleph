@@ -23,8 +23,8 @@ if (typeof Element.prototype.releasePointerCapture === "undefined") {
 
 // WARNING: do NOT rely on `vi.mock("node:os")` in the jsdom project — the
 // homedir() export is not intercepted reliably here, which previously caused
-// tests to pollute the real ~/Library/Application Support/com.ptolomeu.app/
-// settings.json file. If you need to redirect settings I/O, either:
+// tests to pollute the user's real Aleph settings.json file. To redirect
+// settings I/O, either:
 //   a) put the test in the "node" project (src/bun/**) — see
 //      src/bun/settings-io.test.ts, or
 //   b) mock the RPC boundary with an in-memory fake — see

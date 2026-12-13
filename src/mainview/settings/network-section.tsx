@@ -316,9 +316,8 @@ function ManualProxyForm({ onSaved }: ManualProxyFormProps) {
 					</div>
 				)}
 				<p className="text-[11px] text-muted-foreground">
-					A senha é armazenada no macOS Keychain (service:{" "}
-					<code className="font-mono">com.ptolomeu.app.proxy</code>). Nunca é
-					gravada em arquivos de configuração.
+					O Aleph guarda a senha no Keychain do macOS. Ela nunca é gravada em
+					arquivos de configuração.
 				</p>
 			</div>
 

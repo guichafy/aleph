@@ -21,7 +21,7 @@ Uma conversa nova congela IDs, revisões e configurações MCP selecionadas. Mud
 Abra **Configurações → Claude Code ou Codex**. Cada agente oferece **Preferências**, **Skills**, **Extensões**, **MCP** e **Sessões**. Skills e Extensões têm biblioteca e marketplace próprios; MCP tem servidores configurados e descoberta de componentes MCP nos catálogos GitHub existentes.
 
 - **Skills**: locais/integradas/importadas, Skills de pacotes, busca, padrões e importação do GitHub. O marketplace prioriza `anthropics/skills`.
-- **Plugins**: instalação, componentes, compatibilidade, padrões e autorização dos hooks da revisão exata. Plugins nativos exportáveis podem ser importados como snapshots, sem instalação global.
+- **Extensões**: instalação, componentes, compatibilidade, padrões e autorização dos hooks da revisão exata. Plugins nativos exportáveis podem ser importados como snapshots, sem instalação global.
 - **MCP**: servidores stdio/HTTP, credenciais, OAuth e seleção por agente/conversa. Autenticar uma conta não ativa automaticamente o servidor.
 
 Os marketplaces reutilizam as fontes públicas `anthropics/skills`, `anthropics/claude-plugins-official`, `openai/plugins` e repositórios/pastas GitHub adicionais. Itens sem metadados completos são inspecionados antes de confirmar os componentes disponíveis naquela página. Um pacote misto pode ser descoberto em mais de uma categoria, mantendo uma instalação compartilhada. Remover uma fonte preserva instalações. Instalar não executa código nem ativa todos os componentes. skills.sh mantém descoberta externa, com importação/instalação por URL GitHub.
@@ -51,7 +51,7 @@ description: Revisar alterações quando uma revisão for solicitada.
 Leia references/guia.md antes de revisar.
 ```
 
-Campos opcionais: `license`, `compatibility` (até 500 caracteres), `metadata` de textos e `allowed-tools`. A importação portátil rejeita aliases YAML e extensões específicas de harness, como `hooks`; plugins completos usam a página Plugins do agente. Grants de ferramenta não ampliam permissões do Aleph. Scripts, referências e assets são preservados. Limites deste importador: 128 arquivos, 1 MiB/arquivo, 5 MiB no total e `SKILL.md` de 256 KiB.
+Campos opcionais: `license`, `compatibility` (até 500 caracteres), `metadata` de textos e `allowed-tools`. A importação portátil rejeita aliases YAML e extensões específicas de harness, como `hooks`; plugins completos usam a página **Extensões** do agente. Grants de ferramenta não ampliam permissões do Aleph. Scripts, referências e assets são preservados. Limites deste importador: 128 arquivos, 1 MiB/arquivo, 5 MiB no total e `SKILL.md` de 256 KiB.
 
 ## MCP e OAuth
 
@@ -63,7 +63,7 @@ MCP de pacote é configurado no mesmo editor, mas habilitado pelo componente daq
 
 O gateway local autentica cada rota e fornece somente os servidores selecionados. Tokens remotos não entram em argv, mensagens ou JSON público de sessão; o CLI recebe uma credencial local efêmera pelo ambiente. No **Codex**, ferramentas dos servidores selecionados podem executar sem confirmação por chamada; o sandbox de arquivos da conversa permanece. No **Claude**, continua o permission gate de ferramentas. Falhas de transporte encerram a conexão com erro sanitizado; uma nova conexão pode reabrir a rota. Não há promessa de replay ou retomada transparente da chamada interrompida. Erros normais de ferramenta MCP não fecham a ponte.
 
-O arquivo stdio antigo `~/.ptolomeu/mcp-servers.json` é reconciliado com o registro v2, conferido por digest e referências do cofre e removido apenas após finalização segura. Não há mais escritor v1 na UI/RPC. Se a migração falhar, os bytes legados são preservados e a interface oferece nova tentativa após corrigir acesso ao cofre ou nomes duplicados.
+O arquivo stdio antigo `mcp-servers.json` no [diretório de dados do Aleph](../src/bun/paths.ts) é reconciliado com o registro v2, conferido por digest e referências do cofre e removido apenas após finalização segura. Não há mais escritor v1 na UI/RPC. Se a migração falhar, os bytes legados são preservados e a interface oferece nova tentativa após corrigir acesso ao cofre ou nomes duplicados.
 
 ## Execução e limites por runtime
 
@@ -87,10 +87,20 @@ A biblioteca de Skills e pacotes importados é reutilizável entre Claude e Code
 
 ## Persistência e arquitetura
 
-Skills/padrões portáteis ficam em `~/.ptolomeu/skills/index.json` e snapshots por sessão em `sessions/<id>/skills.json`. A biblioteca completa e revisões históricas ficam em `~/.ptolomeu/extensions/index.json`; snapshots executáveis em `extensions/execution/<sessão>/…`; MCP em `mcp-registry.json`; dados OAuth e segredos ficam no Keychain. Dados/projetos preservam o identificador histórico `ptolomeu`; testes isolam tudo por `ALEPH_HOME`.
+Os caminhos abaixo são relativos ao [diretório de dados do Aleph](../src/bun/paths.ts), que permanece o mesmo ao atualizar o app.
+
+| Conteúdo | Caminho |
+| --- | --- |
+| Skills e padrões portáteis | `skills/index.json` |
+| Snapshots de Skills por sessão | `sessions/<id>/skills.json` |
+| Biblioteca e histórico de revisões | `extensions/index.json` |
+| Snapshots executáveis | `extensions/execution/<sessão>/…` |
+| Registro MCP | `mcp-registry.json` |
+
+O Aleph guarda dados OAuth e segredos no Keychain. Os testes isolam os arquivos com `ALEPH_HOME`.
 
 Os padrões são pré-validados em conjunto e persistidos em três stores existentes; não há transação atômica entre os três arquivos. Uma falha de IO posterior é informada e pode exigir nova tentativa. Nenhuma configuração global de CLI é reescrita. Veja [decisões de arquitetura](architecture/agent-extension-decisions.md) para inventário nativo e o custo das escolhas e [testes de integração](testing/integration-tests.md) para evidência offline e seus limites.
 
 ## Aparência do sistema
 
-As duas janelas acompanham o tema claro/escuro do macOS, inclusive mudanças com o aplicativo aberto. A paleta usa material AppKit nativo: Liquid Glass no macOS 26+ e vibrancy em versões anteriores, com fallback opaco quando a redução de transparência estiver ativa. Tipografia de sistema, contraste e redução de movimento são respeitados. O chat mantém superfícies legíveis para texto e código. O material do desktop deve ser conferido numa janela macOS real; screenshots do Chromium validam somente a interface web.
+Em **Configurações → Geral → Aparência**, escolha **Sistema**, **Claro** ou **Escuro** para a paleta e as configurações. O chat sempre acompanha a aparência do macOS. A paleta usa material AppKit nativo: Liquid Glass no macOS 26+ e vibrancy em versões anteriores, com fallback opaco quando a redução de transparência estiver ativa. Tipografia de sistema, contraste e redução de movimento são respeitados. O chat mantém superfícies legíveis para texto e código. O material do desktop deve ser conferido numa janela macOS real; screenshots do Chromium validam somente a interface web.

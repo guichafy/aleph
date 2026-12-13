@@ -5,13 +5,10 @@ const PAGES_BASE = `${import.meta.env.SITE.replace(/\/$/, "")}${import.meta.env.
 type GitHubAsset = {
 	name: string;
 	size: number;
-	browser_download_url: string;
 };
 
 type GitHubRelease = {
 	tag_name: string;
-	name: string | null;
-	body: string | null;
 	html_url: string;
 	published_at: string | null;
 	draft: boolean;
@@ -19,16 +16,12 @@ type GitHubRelease = {
 	assets: GitHubAsset[];
 };
 
-export type Asset = { name: string; size: number; url: string };
 export type ReleaseEntry = {
 	version: string;
-	tagName: string;
 	publishedAt: string | null;
 	htmlUrl: string;
-	notesUrl: string;
-	mirrorUrl: string | null;
+	download: { url: string; size: number } | null;
 	prerelease: boolean;
-	assets: Asset[];
 };
 
 export type ReleasesResult = {
@@ -42,18 +35,17 @@ function tagToVersion(tag: string): string | null {
 	return m ? m[1] : null;
 }
 
-function pickPrimaryAsset(assets: Asset[]): Asset | null {
-	return (
-		assets.find((a) => /-macos-arm64\.zip$/.test(a.name)) ??
-		assets.find((a) => a.name.endsWith(".zip")) ??
-		assets[0] ??
-		null
-	);
-}
-
-function buildMirrorUrl(version: string, assetName: string | null): string | null {
-	if (!assetName) return null;
-	return `${PAGES_BASE}/v${version}/${assetName}`;
+// Use the same archive for the link, size and home page button. The Pages
+// mirror keeps the original file name for older versions.
+function macDownload(version: string, assets: GitHubAsset[]): ReleaseEntry["download"] {
+	const suffix = `-${version}-macos-arm64.zip`;
+	const archive = assets.find((a) => a.name === `aleph${suffix}`) ??
+		assets.find((a) => a.name.endsWith(suffix));
+	if (!archive) return null;
+	return {
+		size: archive.size,
+		url: `${PAGES_BASE}/v${version}/${encodeURIComponent(archive.name)}`,
+	};
 }
 
 export async function fetchReleases(limit = 20): Promise<ReleasesResult> {
@@ -88,27 +80,18 @@ export async function fetchReleases(limit = 20): Promise<ReleasesResult> {
 		.map((r): ReleaseEntry | null => {
 			const version = tagToVersion(r.tag_name);
 			if (!version) return null;
-			const assets: Asset[] = r.assets.map((a) => ({
-				name: a.name,
-				size: a.size,
-				url: a.browser_download_url,
-			}));
-			const primary = pickPrimaryAsset(assets);
 			return {
 				version,
-				tagName: r.tag_name,
 				publishedAt: r.published_at,
 				htmlUrl: r.html_url,
-				notesUrl: r.html_url,
-				mirrorUrl: buildMirrorUrl(version, primary?.name ?? null),
+				download: macDownload(version, r.assets),
 				prerelease: r.prerelease,
-				assets,
 			};
 		})
 		.filter((x): x is ReleaseEntry => x !== null);
 
-	const latestStable = entries.find((e) => !e.prerelease);
-	const latestVersion = latestStable?.version ?? entries[0]?.version ?? null;
+	const latestStable = entries.find((e) => !e.prerelease && e.download);
+	const latestVersion = latestStable?.version ?? null;
 
 	return { releases: entries, latestVersion, source: "github-api" };
 }

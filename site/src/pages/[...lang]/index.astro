@@ -13,9 +13,9 @@ import { fetchReleases } from "../../lib/releases";
 
 export const getStaticPaths = localePaths;
 
-const { latestVersion, releases } = await fetchReleases(5);
+const { latestVersion, releases } = await fetchReleases(20);
 const latest = releases.find((r) => r.version === latestVersion);
-const latestUrl = latest?.mirrorUrl ?? latest?.assets[0]?.url;
+const latestUrl = latest?.download?.url;
 ---
 
 <BaseLayout pathname="/">

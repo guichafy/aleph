@@ -116,7 +116,7 @@ bun run test:integration:live
 
 ## Isolamento: o que o teste toca na sua máquina
 
-- **Dados do Aleph:** nunca são tocados. A suíte define `ALEPH_HOME` com uma pasta temporária, apagada no fim. O app passa a gravar ali as configurações (`Library/Application Support/com.ptolomeu.app/settings.json`), as sessões, os projetos, as decisões de ferramenta e os MCP servers, em vez de `~/.ptolomeu` e `~/Library` (veja `src/bun/paths.ts`).
+- **Dados do Aleph:** nunca são tocados. A suíte define `ALEPH_HOME` com uma pasta temporária, apagada no fim. O app grava nessa pasta as configurações, as sessões, os projetos, as decisões de ferramenta e os dados dos servidores MCP. Veja [como o Aleph resolve os caminhos](../../src/bun/paths.ts) e [onde grava as configurações](../../src/bun/settings.ts).
 - **`$HOME`:** não é alterado, para que os CLIs encontrem o login no modo real.
 - **Modo local:** a configuração dos CLIs também fica isolada na pasta temporária (`CLAUDE_CONFIG_DIR` e `CODEX_HOME`), e as variáveis `ANTHROPIC_*` e `CLAUDE_CODE_*` do ambiente são removidas, para que nada desvie o Claude Code para outro servidor.
 - **Rodando dentro do Claude Code:** se a suíte rodar numa sessão do próprio Claude Code (um agente trabalhando no repositório, por exemplo), o CLI filho herdaria o ID dessa sessão e retomaria a transcrição errada. A suíte remove `CLAUDE_CODE_SESSION_ID` e `CLAUDE_CODE_REMOTE_SESSION_ID` nos dois modos.

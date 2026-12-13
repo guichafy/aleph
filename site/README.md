@@ -26,15 +26,12 @@ Abra a URL com o caminho do projeto que o Astro imprimir no terminal. Use `bun r
 
 ## Publicação e downloads
 
-O [workflow Site](../.github/workflows/site.yml) roda após o workflow Release da `main` e é o único que publica em `gh-pages`. Ele preserva os arquivos existentes, espelha o ZIP mais recente e atualiza `latest.json`. Versões antigas usam os prefixos `ptolemy-` e `ptolomeu-`. Novos downloads seguem `v<versão>/aleph-<versão>-macos-arm64.zip`.
+O [workflow Site](../.github/workflows/site.yml) roda após o workflow Release da `main` e é o único que publica em `gh-pages`. Ele preserva os arquivos existentes, espelha o ZIP mais recente e atualiza `latest.json`. Os links para versões anteriores preservam os nomes originais dos arquivos. Novos downloads seguem `v<versão>/aleph-<versão>-macos-arm64.zip`.
 
 O [endereço do site](repository.mjs) acompanha `GITHUB_REPOSITORY` no CI e usa o campo `repository.url` do pacote principal localmente. Para republicar, execute o workflow Site com `gh workflow run site.yml`.
 
-## Lançamento do Aleph
+## Verificação após a publicação
 
-Antes da troca pública, use `GITHUB_REPOSITORY=guichafy/ptolemy bun run build:site` para testar os downloads existentes. Sem essa variável, a prévia usa o novo endereço e a lista de versões fica vazia enquanto o repositório ainda se chama Ptolemy.
+Após a integração na `main`, acompanhe os workflows Release e Site. Confira [a página inicial](https://guichafy.github.io/aleph/), [os downloads](https://guichafy.github.io/aleph/releases/) e [latest.json](https://guichafy.github.io/aleph/latest.json). Teste o ZIP mais recente do Aleph e um ZIP de uma versão anterior.
 
-1. Na hora do lançamento, antes de integrar a mudança à `main`, renomeie o repositório existente de `guichafy/ptolemy` para `guichafy/aleph`. Confira se o ID continua sendo `1202433649`.
-2. Na seção *About* do GitHub, copie `description` e `homepage` do [package.json](../package.json) para a descrição e o site. Esses campos não são sincronizados automaticamente.
-3. Atualize o remoto local com `git remote set-url origin https://github.com/guichafy/aleph.git`. Essa configuração é compartilhada pelas worktrees.
-4. Após a integração na `main`, acompanhe os workflows Release e Site. Confira [a página inicial](https://guichafy.github.io/aleph/), [os downloads](https://guichafy.github.io/aleph/releases) e [latest.json](https://guichafy.github.io/aleph/latest.json). Teste o ZIP do Aleph e um ZIP histórico com o nome original.
+Na seção *About* do GitHub, mantenha a descrição e o site alinhados aos campos `description` e `homepage` do [package.json](../package.json). Esses campos não são sincronizados automaticamente.

@@ -90,8 +90,8 @@ function createContent(pt: boolean) {
 			id: "codex",
 			name: "Codex",
 			description: t(
-				"Enable Codex in Settings to chat with OpenAI’s agent.",
-				"Ative o Codex nas preferências para usar o agente da OpenAI no chat.",
+				"Enable Codex in Configurações → Plugins to chat with OpenAI’s agent.",
+				"Ative o Codex em Configurações → Plugins para usar o agente da OpenAI no chat.",
 			),
 		},
 	] as const;
@@ -114,8 +114,8 @@ function createContent(pt: boolean) {
 		{
 			title: t("For students", "Para quem estuda"),
 			body: t(
-				"Look up a concept, find a YouTube tutorial or ask for a simpler explanation as you read, all with the same shortcut.",
-				"Pesquise um conceito, encontre uma videoaula no YouTube ou peça uma explicação mais simples, tudo a partir do mesmo atalho, no meio da leitura.",
+				"Look up a concept, open a bookmarked YouTube tutorial or ask for a simpler explanation as you read, all with the same shortcut.",
+				"Pesquise um conceito, abra uma videoaula salva nos favoritos ou peça uma explicação mais simples, tudo a partir do mesmo atalho, no meio da leitura.",
 			),
 			examples: [
 				t("Find a bookmark", "Encontrar um favorito"),
@@ -130,7 +130,7 @@ function createContent(pt: boolean) {
 			),
 			examples: [
 				t("Split a monthly bill", "Dividir a conta do mês"),
-				t("Organize bookmarks", "Organizar favoritos"),
+				t("Open a saved reference", "Abrir uma referência salva"),
 			],
 		},
 		{
@@ -189,13 +189,10 @@ function createContent(pt: boolean) {
 			),
 		},
 		{
-			q: t(
-				"I already use Ptolemy. How do I upgrade?",
-				"Já uso o Ptolemy. Como faço para atualizar?",
-			),
+			q: t("How do I update Aleph?", "Como atualizo o Aleph?"),
 			a: t(
-				"Quit Ptolemy before opening Aleph to free up the shortcut. Your conversations, settings and Keychain credentials carry over.",
-				"Feche o Ptolemy antes de abrir o Aleph para liberar o atalho. Suas conversas, configurações e credenciais do Keychain continuam disponíveis.",
+				"Download the latest version of Aleph. Quit the previous version before opening the new one to free up the keyboard shortcut. Your conversations, settings and Keychain credentials carry over.",
+				"Baixe a versão mais recente do Aleph. Encerre a versão anterior antes de abrir a nova para liberar o atalho de teclado. Suas conversas, configurações e credenciais do Keychain continuam disponíveis.",
 			),
 		},
 		{
@@ -228,8 +225,8 @@ function createContent(pt: boolean) {
 				"O que preciso para conversar com o Claude?",
 			),
 			a: t(
-				"A Claude account. From the plugin settings, Aleph can install the Claude command-line tool and open the sign-in screen for you. AWS users can also connect a Bedrock profile.",
-				"Uma conta no Claude. Nas preferências do plugin, o próprio Aleph instala a ferramenta de linha de comando do Claude e abre a tela de login para você. Quem usa AWS também pode conectar um perfil do Bedrock.",
+				"Install the Claude Code CLI in Configurações → Claude Code → Preferências. Sign in to Claude or configure an AWS Bedrock profile there.",
+				"Instale a ferramenta de linha de comando do Claude Code em Configurações → Claude Code → Preferências. Na mesma tela, entre na sua conta do Claude ou configure um perfil do AWS Bedrock.",
 			),
 		},
 		{
@@ -238,8 +235,8 @@ function createContent(pt: boolean) {
 				"Posso usar o Codex em vez do Claude?",
 			),
 			a: t(
-				"Yes. Enable Codex in Settings. Aleph uses your installed Codex CLI and its existing sign-in (ChatGPT account or API key). Both agents share the same chat window. Each conversation has its own workspace.",
-				"Pode. Ative o plugin Codex nas preferências; o Aleph usa o Codex CLI já instalado e o login dele (conta do ChatGPT ou chave de API). A janela de chat é a mesma, e cada conversa trabalha numa pasta própria, sem acesso ao resto do Mac.",
+				"Yes. Enable Codex in Configurações → Plugins. In Configurações → Codex → Preferências, check your Codex CLI installation and sign-in (ChatGPT account or API key). Both agents share the same chat window. Each conversation has its own workspace.",
+				"Sim. Ative o Codex em Configurações → Plugins. Em Configurações → Codex → Preferências, confira a instalação e o login do Codex CLI (conta do ChatGPT ou chave de API). Os dois agentes usam a mesma janela de chat. Cada conversa tem sua própria pasta de trabalho.",
 			),
 		},
 		{
@@ -258,8 +255,8 @@ function createContent(pt: boolean) {
 				"Posso esconder as ferramentas que não uso?",
 			),
 			a: t(
-				"Yes. Enable, disable or reorder plugins in Settings. For example, you can turn off GitHub if you don’t write code.",
-				"Sim. Nas preferências você ativa, desativa e reordena os plugins. Quem não programa pode simplesmente desligar o GitHub.",
+				"Yes. Enable, disable or reorder plugins in Configurações → Plugins. For example, you can turn off GitHub if you don’t write code.",
+				"Sim. Em Configurações → Plugins, você pode ativar, desativar e reordenar os plugins. Quem não programa pode simplesmente desligar o GitHub.",
 			),
 		},
 	] as const;
@@ -290,8 +287,8 @@ function createContent(pt: boolean) {
 		{
 			title: t("Costs and compactions", "Custo e compactações"),
 			body: t(
-				"Check the cost of the last turn and the whole conversation, along with how often the agent compacted the history.",
-				"Custo do último turno e da conversa inteira, além de quantas vezes o agente precisou compactar o histórico.",
+				"Track history compactions for both agents. Claude also reports the cost of the last turn and the whole conversation.",
+				"Acompanhe as compactações do histórico nos dois agentes. O Claude também informa o custo do último turno e da conversa inteira.",
 			),
 		},
 		{
@@ -351,8 +348,8 @@ function createContent(pt: boolean) {
 		{
 			src: "estado-inicial.png",
 			alt: t(
-				"Aleph palette with the General tab selected",
-				"Paleta do Aleph com a aba Geral selecionada",
+				"Aleph palette with the Local Search tab selected",
+				"Paleta do Aleph com a aba Busca local selecionada",
 			),
 			caption: t(
 				"One shortcut opens the palette over any app",
@@ -364,7 +361,7 @@ function createContent(pt: boolean) {
 			src: "busca-apps.png",
 			alt: t(
 				"A search for Safari returns the app and a Chrome bookmark",
-				"Busca por Safari na aba Geral com o aplicativo e um favorito do Chrome",
+				"Busca por Safari na aba Busca local com o aplicativo e um favorito do Chrome",
 			),
 			caption: t(
 				"Find an app and a Chrome bookmark in one search",
@@ -375,8 +372,8 @@ function createContent(pt: boolean) {
 		{
 			src: "calculadora.png",
 			alt: t(
-				"The General tab shows 752 as the result of 245 * 3 + 17",
-				"Aba Geral com a expressão 245 * 3 + 17 e o resultado 752",
+				"The Local Search tab shows 752 as the result of 245 * 3 + 17",
+				"Aba Busca local com a expressão 245 * 3 + 17 e o resultado 752",
 			),
 			caption: t(
 				"See calculation results as you type",

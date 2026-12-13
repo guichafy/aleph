@@ -11,7 +11,7 @@ export function ensureMcpCutover(): Promise<void> {
 		} catch {
 			pending = undefined;
 			throw Error(
-				"Não foi possível migrar o MCP. Os dados antigos foram preservados. Verifique o acesso ao cofre e nomes/IDs duplicados em ~/.ptolomeu/mcp-servers.json e tente novamente. Não apague o arquivo antigo.",
+				"O Aleph não conseguiu migrar os servidores MCP. Os dados antigos foram preservados. Confira o acesso ao cofre e verifique se há nomes ou IDs duplicados no arquivo mcp-servers.json antes de tentar novamente. Não apague o arquivo antigo.",
 			);
 		}
 	})();

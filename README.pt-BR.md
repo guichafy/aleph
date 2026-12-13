@@ -6,7 +6,7 @@
 
 Aleph é um app de menu bar para macOS construído com [Electrobun](https://electrobun.dev/) (runtime Bun) e React. Ele abre uma command palette global (`⌘+Shift+Space`) extensível por plugins: cada plugin é um provider que adiciona uma nova capacidade. Vem com 4 plugins integrados, incluindo uma janela de chat com o Claude Code e o Codex da OpenAI.
 
-> As versões anteriores se chamavam **Ptolemy** e, até a v0.10.x, **Ptolomeu**. Feche o app anterior antes de abrir o Aleph. Suas configurações, conversas e credenciais do Keychain continuam disponíveis.
+> Ao atualizar o Aleph, encerre a versão anterior antes de abrir a nova. Suas configurações, conversas e credenciais do Keychain continuam disponíveis.
 
 🇺🇸 [Read in English](README.md)
 
@@ -20,7 +20,7 @@ Requisitos: macOS 14+ em Apple Silicon (arm64).
 2. Descompacte e arraste o app para `/Applications`. Na primeira execução, autorize em Ajustes do Sistema → Privacidade e Segurança.
 3. Aperte `⌘+Shift+Space`. O ícone fica na barra de menus (não há ícone no Dock).
 
-O plugin do Claude também precisa do Claude Code CLI (`claude`) instalado e autenticado (as configurações do plugin podem instalá-lo e abrir o login), ou de um perfil AWS Bedrock configurado ali. O plugin do Codex (desligado por padrão, ative em **Configurações → Plugins**) precisa do Codex CLI (`codex`) instalado e autenticado com o ChatGPT ou uma API key; as configurações dele também podem instalá-lo e abrir o login.
+Em **Configurações → Claude Code → Preferências**, instale o Claude Code CLI (`claude`) e entre na sua conta do Claude ou configure um perfil do AWS Bedrock. O plugin do Codex (desligado por padrão, ative em **Configurações → Plugins**) precisa do Codex CLI (`codex`) instalado e autenticado com o ChatGPT ou uma API key; as configurações dele também podem instalá-lo e abrir o login.
 
 ## Início rápido (desenvolvimento)
 
@@ -39,7 +39,7 @@ O primeiro `bun install` precisa de rede: ele roda `electrobun sync`, que baixa 
 | **Busca local** | Buscar apps do macOS, calcular expressões e abrir favoritos do Google Chrome. |
 | **GitHub** | Buscar repositórios, código, issues e usuários. Visualizar e clonar projetos ou abri-los no VS Code. Inclui filtros personalizados, construtor de qualificadores e repositórios de equipes. |
 | **Claude Code** | Conversar com o Claude em uma janela dedicada: respostas em streaming, sessões persistentes, seletor de modelo, aprovação de ferramentas e servidores MCP. Cada conversa roda em um workspace isolado. |
-| **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. Roda no sandbox do Codex, restrito ao workspace da conversa. Opcional. |
+| **Codex** | Conversar com o Codex da OpenAI na mesma janela de chat, via Codex SDK e o seu Codex CLI: sessões persistentes, seletor de modelo e de esforço de raciocínio, comandos, alterações de arquivos e plano ao vivo. O sandbox do Codex limita a escrita à pasta da conversa e oferece um modo somente leitura. Opcional. |
 
 ### Configurações
 
@@ -67,44 +67,20 @@ Em **Configurações → Claude Code ou Codex**, gerencie páginas dedicadas de 
 
 O cadastro MCP é compartilhado pelos dois agentes e suporta stdio e HTTP, credenciais mascaradas no Keychain, salvar explícito e OAuth pelo navegador com refresh. Configurado significa disponível para selecionar; não significa conectado ou testado. O Codex pode executar ferramentas MCP selecionadas sem confirmação por chamada. O Claude mantém seu permission gate. Ambos mantêm o limite do workspace da conversa. Hooks executáveis e comandos dinâmicos leem um snapshot protegido do pacote no backend; escritas pertencem a `PLUGIN_DATA`, dentro da conversa.
 
-As duas janelas acompanham a aparência clara/escura do macOS. A paleta usa Liquid Glass nativo no macOS 26+ e fallback vibrancy, respeitando redução de transparência, contraste e movimento.
+Em **Configurações → Geral → Aparência**, escolha **Sistema**, **Claro** ou **Escuro** para a paleta e as configurações. O chat sempre acompanha a aparência do macOS. A paleta usa Liquid Glass nativo no macOS 26+ e fallback vibrancy, respeitando redução de transparência, contraste e movimento.
 
 Limites do runtime são informados por componente: desabilitar parte dos builtins Claude bloqueia execução, mas pode manter descrições visíveis; comandos exclusivos do terminal Codex ficam indisponíveis pelo `exec`; recursos proprietários de apps/LSP/output styles e semânticas de hook sem suporte aparecem como incompatibilidades explícitas. Enter inicia a conversa, Shift+Enter insere uma linha e `/` descobre comandos selecionados. Na busca, Tab troca de plugin; Shift+Tab e Tab nos demais controles mantêm a navegação normal do foco. Esquerda/Direita troca a aba de plugin focada, Cima/Baixo navega resultados e opções, e Ctrl+Tab/Ctrl+Shift+Tab troca de plugin a partir de qualquer controle da paleta. Veja o [guia de Skills e extensões](docs/skills.md) para seleção, OAuth, limites e persistência e as [decisões de arquitetura](docs/architecture/agent-extension-decisions.md) para os tradeoffs da implementação.
 
 ## Sistema de plugins
 
-Todo plugin implementa a interface `SearchProvider`:
-
-```typescript
-interface SearchProvider {
-  id: string;
-  label: string;
-  icon: IconComponent;
-  placeholder: string;
-  search(query: string, signal?: AbortSignal, context?: unknown): Promise<SearchResult[]>;
-  useSearchContext?: () => unknown;   // contexto reativo opcional
-  configComponent?: ComponentType;    // UI de configuração opcional
-}
-```
-
-Resultados retornados por `search()`:
-
-```typescript
-interface SearchResult {
-  id: string;
-  title: string;
-  subtitle?: string;
-  icon?: ReactNode;
-  badge?: string;
-  onSelect: () => void;
-}
-```
+As interfaces completas de [SearchProvider e SearchResult](src/mainview/providers/types.ts) incluem resultados parciais, cancelamento e ações adicionais. O exemplo abaixo usa a RPC do Aleph para abrir a página do pacote.
 
 ### Criando um plugin
 
 ```typescript
 // src/mainview/providers/npm-provider.ts
 import { Package } from "lucide-react";
+import { rpc } from "./rpc";
 import type { SearchProvider } from "./types";
 
 export const npmProvider: SearchProvider = {
@@ -113,18 +89,21 @@ export const npmProvider: SearchProvider = {
   icon: Package,
   placeholder: "Buscar pacotes npm...",
 
-  async search(query) {
+  async search(query, signal) {
     if (!query) return [];
     const res = await fetch(
-      `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=10`
+      `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=10`,
+      { signal },
     );
-    const data = await res.json();
-    return data.objects.map((obj: any) => ({
+    if (!res.ok) throw new Error("Não foi possível buscar pacotes npm.");
+    type PackageInfo = { name: string; description?: string; version: string };
+    const data: { objects: { package: PackageInfo }[] } = await res.json();
+    return data.objects.map((obj) => ({
       id: obj.package.name,
       title: obj.package.name,
       subtitle: obj.package.description,
       badge: obj.package.version,
-      onSelect: () => window.open(`https://npmjs.com/package/${obj.package.name}`),
+      onSelect: () => rpc.request.openUrl({ url: `https://www.npmjs.com/package/${obj.package.name}` }),
     }));
   },
 };
@@ -142,7 +121,7 @@ export const PLUGIN_REGISTRY: Record<string, SearchProvider> = {
 
 export const PLUGIN_META: PluginMeta[] = [
   // ... entradas existentes
-  { id: "npm", label: "npm", description: "Buscar pacotes npm", icon: Package },
+  { id: "npm", label: "npm", description: "Buscar pacotes npm", icon: npmProvider.icon },
 ];
 ```
 
