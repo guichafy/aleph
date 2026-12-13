@@ -1,3 +1,7 @@
+# Changelog archive
+
+This archive covers releases through v0.21.2. See [GitHub Releases](https://github.com/guichafy/aleph/releases) for the latest versions and release notes.
+
 ## [0.21.2](https://github.com/guichafy/aleph/compare/v0.21.1...v0.21.2) (2026-12-13)
 
 
