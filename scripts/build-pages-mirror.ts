@@ -41,11 +41,7 @@ if (!latestOnly) {
 	}
 	const versionDir = resolve(pagesDist, `v${version}`);
 	zipName = basename(zipSrc);
-	if (
-		!["aleph", "ptolemy", "ptolomeu"].some(
-			(prefix) => zipName === `${prefix}-${version}-macos-arm64.zip`,
-		)
-	) {
+	if (zipName !== `aleph-${version}-macos-arm64.zip`) {
 		throw new Error(`Unexpected release filename: ${zipName}`);
 	}
 	await mkdir(versionDir, { recursive: true });
@@ -89,13 +85,11 @@ async function listPriorZips(): Promise<Map<string, string>> {
 		return zips;
 	}
 	const list = await $`git ls-tree -r --name-only origin/gh-pages`.text();
-	const re =
-		/^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/((?:aleph|ptolemy|ptolomeu)-\1-macos-arm64\.zip)$/;
+	const re = /^v(\d+\.\d+\.\d+(?:-[\w.-]+)?)\/(aleph-\1-macos-arm64\.zip)$/;
 	for (const line of list.split("\n")) {
 		const m = line.match(re);
 		if (!m) continue;
-		// Prefer the current name if a version somehow has both.
-		if (!zips.has(m[1]) || m[2].startsWith("aleph-")) zips.set(m[1], m[2]);
+		zips.set(m[1], m[2]);
 	}
 	return zips;
 }

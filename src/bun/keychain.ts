@@ -1,10 +1,4 @@
-import { migrateCredential } from "./native/credential-migration";
 export const PROXY_KEYCHAIN_SERVICE = "com.aleph.app.proxy";
-
-async function prepareProxy(ref: KeychainRef, deleting = false) {
-	if (ref.service === PROXY_KEYCHAIN_SERVICE)
-		await migrateCredential("proxy", ref.account, ref.account, deleting);
-}
 
 export interface KeychainRef {
 	service: string;
@@ -24,11 +18,6 @@ async function readStream(
 }
 
 export async function getPassword(ref: KeychainRef): Promise<string | null> {
-	try {
-		await prepareProxy(ref);
-	} catch {
-		return null;
-	}
 	const proc = Bun.spawn(
 		[
 			"security",
@@ -60,11 +49,6 @@ export async function setPassword(
 	password: string,
 ): Promise<KeychainSetResult> {
 	if (!password) return { ok: false, error: "Senha vazia" };
-	try {
-		await prepareProxy(ref);
-	} catch {
-		return { ok: false, error: "Falha ao atualizar o Chaves" };
-	}
 	const proc = Bun.spawn(
 		[
 			"security",
@@ -91,11 +75,6 @@ export async function setPassword(
 }
 
 export async function deletePassword(ref: KeychainRef): Promise<boolean> {
-	try {
-		await prepareProxy(ref, true);
-	} catch {
-		return false;
-	}
 	const proc = Bun.spawn(
 		[
 			"security",
