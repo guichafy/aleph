@@ -1,8 +1,10 @@
 ---
-import { HIGHLIGHTS } from "../data/site";
+import { getContent } from "../data/site";
+
+const { HIGHLIGHTS, t } = getContent(Astro.params.lang);
 ---
 
-<section aria-label="Destaques" class="relative border-y border-[var(--color-border)]/60 bg-[var(--color-bg-elevated)]/40">
+<section aria-label={t("Highlights", "Destaques")} class="relative border-y border-[var(--color-border)]/60 bg-[var(--color-bg-elevated)]/40">
 	<div class="max-w-6xl mx-auto px-6 py-10 md:py-12">
 		<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
 			{

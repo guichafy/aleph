@@ -1,15 +1,17 @@
 ---
-import { FAQ } from "../data/site";
+import { getContent } from "../data/site";
+
+const { FAQ, t } = getContent(Astro.params.lang);
 ---
 
 <section id="perguntas" class="relative py-20 md:py-28 border-t border-[var(--color-border)]/60">
 	<div class="max-w-6xl mx-auto px-6">
 		<div class="mb-10">
 			<p class="text-sm font-medium text-[var(--color-accent)] mb-3">
-				Perguntas frequentes
+				{t("Frequently asked questions", "Perguntas frequentes")}
 			</p>
 			<h2 class="text-3xl md:text-5xl font-normal tracking-tight">
-				Antes de baixar
+				{t("Before you download", "Antes de baixar")}
 			</h2>
 		</div>
 

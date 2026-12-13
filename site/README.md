@@ -2,9 +2,11 @@
 
 ![Página inicial do Aleph](../docs/brand/aleph-site.png)
 
-O site apresenta a paleta de comandos e o chat do Aleph. A página [Downloads](src/pages/releases.astro) lista as versões e oferece os arquivos para Macs com chip Apple.
+O site apresenta a paleta de comandos e o chat do Aleph. A página [Downloads](src/pages/%5B...lang%5D/releases.astro) lista as versões e oferece os arquivos para Macs com chip Apple.
 
-O [guia de uso](src/pages/docs.astro) fica em `/docs/` dentro do caminho do projeto. Ao adicionar uma funcionalidade, atualize a tarefa correspondente, seus atalhos e as permissões necessárias. Preserve os identificadores das seções para manter os links antigos. O build executa [check-docs.mjs](check-docs.mjs) para verificar a navegação, a URL canônica e as âncoras do índice antes da publicação.
+O inglês é o idioma padrão em `/`, `/docs/` e `/releases/`. O português do Brasil usa o prefixo `/pt-br/`. O seletor no cabeçalho troca o idioma da página atual e preserva a âncora. Mantenha os textos em pares com `t(inglês, português)`. Use `root` nos links de navegação e `baseUrl` nos arquivos compartilhados, como imagens e `latest.json`.
+
+O [guia de uso](src/pages/%5B...lang%5D/docs.astro) fica em `/docs/` dentro do caminho do projeto. Ao adicionar uma funcionalidade, atualize a tarefa correspondente, seus atalhos e as permissões necessárias. Preserve os identificadores das seções para manter os links antigos. O build executa [check-docs.mjs](check-docs.mjs) para verificar a navegação, a URL canônica e as âncoras do índice antes da publicação.
 
 ## Desenvolvimento
 

@@ -1,17 +1,19 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import ReleasesTable from "../components/ReleasesTable.astro";
-import { fetchReleases } from "../lib/releases";
-import { SITE } from "../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReleasesTable from "../../components/ReleasesTable.astro";
+import { fetchReleases } from "../../lib/releases";
+import { baseUrl, getContent, localePaths } from "../../data/site";
 
+export const getStaticPaths = localePaths;
+
+const { SITE, t } = getContent(Astro.params.lang);
 const { releases, latestVersion, source } = await fetchReleases(20);
-const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <BaseLayout
 	title="Downloads"
-	description="Histórico de releases do Aleph, incluindo o mais recente para macOS Apple Silicon."
-	pathname="/releases"
+	description={t("Browse Aleph releases and download the latest version for Macs with Apple silicon.", "Histórico de releases do Aleph, incluindo o mais recente para macOS Apple Silicon.")}
+	pathname="/releases/"
 >
 	<section class="relative pt-16 pb-8 md:pt-24 md:pb-12">
 		<div class="absolute inset-0 bg-radial-glow pointer-events-none" aria-hidden="true"></div>
@@ -20,10 +22,10 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 				Downloads
 			</p>
 			<h1 class="text-4xl md:text-6xl font-literary tracking-tight mb-4">
-				Versões do Aleph
+				{t("Aleph releases", "Versões do Aleph")}
 			</h1>
 			<p class="text-lg text-[var(--color-fg-muted)] max-w-2xl">
-				Baixe o Aleph para Macs com chip Apple. As versões anteriores mantêm os nomes Ptolemy e Ptolomeu nos arquivos ZIP.
+				{t("Download Aleph for Macs with Apple silicon. Older ZIP files still use the names Ptolemy and Ptolomeu.", "Baixe o Aleph para Macs com chip Apple. As versões anteriores mantêm os nomes Ptolemy e Ptolomeu nos arquivos ZIP.")}
 			</p>
 
 			<div class="mt-6 flex flex-wrap items-center gap-3 text-sm">
@@ -39,12 +41,12 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
 					rel="noopener noreferrer"
 					class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)]/60 hover:bg-[var(--color-bg-elevated)] text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] text-xs transition-colors"
 				>
-					Releases no GitHub
+					{t("Releases on GitHub", "Releases no GitHub")}
 				</a>
 				{
 					source === "empty" && (
 						<span class="text-xs text-[var(--color-fg-subtle)]">
-							A lista está indisponível. Consulte os downloads no GitHub.
+							{t("The release list is unavailable. Check GitHub for downloads.", "A lista está indisponível. Consulte os downloads no GitHub.")}
 						</span>
 					)
 				}

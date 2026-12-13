@@ -1,18 +1,18 @@
 ---
-import { PLUGINS, SITE } from "../data/site";
+import { baseUrl, getContent } from "../data/site";
 import PluginIcon from "./PluginIcon.astro";
 
+const { PLUGINS, SITE, t, root } = getContent(Astro.params.lang);
 type Props = {
 	latestVersion?: string;
 	latestUrl?: string;
 };
 
 const { latestVersion, latestUrl } = Astro.props;
-const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
-const downloadHref = latestUrl ?? `${baseUrl}/releases`;
+const downloadHref = latestUrl ?? `${root}/releases/`;
 const downloadLabel = latestVersion
-	? `Baixar v${latestVersion}`
-	: "Ver downloads";
+	? `${t("Download", "Baixar")} v${latestVersion}`
+	: t("View downloads", "Ver downloads");
 ---
 
 <section class="overflow-hidden">
@@ -20,7 +20,7 @@ const downloadLabel = latestVersion
 		<div class="relative z-10">
 			<h1>{SITE.tagline}.</h1>
 			<p class="mt-6 text-lg md:text-xl text-[var(--color-fg-muted)] leading-relaxed max-w-md text-balance">{SITE.description}</p>
-			<ul aria-label="Plugins disponíveis" class="mt-6 grid grid-cols-2 gap-x-5 gap-y-3 text-sm font-medium min-[465px]:flex md:grid lg:flex lg:gap-x-6">
+			<ul aria-label={t("Available plugins", "Plugins disponíveis")} class="mt-6 grid grid-cols-2 gap-x-5 gap-y-3 text-sm font-medium min-[465px]:flex md:grid lg:flex lg:gap-x-6">
 				{PLUGINS.map((plugin) => (
 					<li>
 						<a href={`#plugin-${plugin.id}`} class="inline-flex items-center gap-2 py-1 hover:text-[var(--color-accent)]">
@@ -31,8 +31,8 @@ const downloadLabel = latestVersion
 				))}
 			</ul>
 			<p class="my-7 flex flex-wrap items-center gap-1.5 text-sm">
-				<span class="mr-1 max-[355px]:w-full">Abra o Aleph com</span>
-				<span class="inline-flex gap-1.5"><kbd aria-label="Command">⌘</kbd><kbd>Shift</kbd><kbd>Espaço</kbd></span>
+				<span class="mr-1 max-[355px]:w-full">{t("Open Aleph with", "Abra o Aleph com")}</span>
+				<span class="inline-flex gap-1.5"><kbd aria-label="Command">⌘</kbd><kbd>Shift</kbd><kbd>{t("Space", "Espaço")}</kbd></span>
 			</p>
 			<div class="flex flex-wrap items-center gap-3">
 				<a
@@ -54,7 +54,7 @@ const downloadLabel = latestVersion
 					class="inline-flex items-center gap-2 px-3 sm:px-4 py-3 rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-bg-elevated)]/60 hover:bg-[var(--color-bg-elevated)] text-[var(--color-fg)] font-medium transition-colors"
 				>
 					<PluginIcon icon="github" class="size-4" />
-					<span>Código-fonte</span>
+					<span>{t("Source code", "Código-fonte")}</span>
 				</a>
 			</div>
 			<p class="mt-4 text-sm text-[var(--color-fg-subtle)]">{SITE.requirements}</p>

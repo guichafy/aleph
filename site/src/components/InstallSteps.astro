@@ -1,24 +1,24 @@
 ---
-import { SITE } from "../data/site";
+import { getContent } from "../data/site";
 
-const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+const { SITE, t, root } = getContent(Astro.params.lang);
 
 const steps = [
 	{
 		n: 1,
-		title: "Baixe a versão mais recente",
-		body: "Um único arquivo .zip com o app, feito para Macs com chip Apple (M1 ou mais recente).",
-		cta: { label: "Ver downloads", href: `${baseUrl}/releases` },
+		title: t("Download the latest version", "Baixe a versão mais recente"),
+		body: t("Get the app in a single ZIP file for Macs with Apple silicon (M1 or newer).", "Um único arquivo .zip com o app, feito para Macs com chip Apple (M1 ou mais recente)."),
+		cta: { label: t("View downloads", "Ver downloads"), href: `${root}/releases/` },
 	},
 	{
 		n: 2,
-		title: "Arraste para Aplicativos",
-		body: "Abra o .zip e arraste o Aleph para a pasta Aplicativos. Na primeira vez, o macOS pede uma autorização em Ajustes do Sistema → Privacidade e Segurança.",
+		title: t("Drag Aleph to Applications", "Arraste para Aplicativos"),
+		body: t("Unzip the file and drag Aleph to Applications. On first launch, macOS asks for permission in System Settings → Privacy & Security.", "Abra o .zip e arraste o Aleph para a pasta Aplicativos. Na primeira vez, o macOS pede uma autorização em Ajustes do Sistema → Privacidade e Segurança."),
 	},
 	{
 		n: 3,
-		title: "Aperte ⌘+Shift+Space",
-		body: "O ícone aparece na barra de menu, no alto da tela. Daí em diante, o atalho abre a paleta por cima de qualquer app.",
+		title: t("Press ⌘+Shift+Space", "Aperte ⌘+Shift+Space"),
+		body: t("Look for the icon in the menu bar at the top of the screen. Use the shortcut to open the palette over any app.", "O ícone aparece na barra de menu, no alto da tela. Daí em diante, o atalho abre a paleta por cima de qualquer app."),
 	},
 ] as const;
 ---
@@ -27,10 +27,10 @@ const steps = [
 	<div class="max-w-6xl mx-auto px-6">
 		<div class="max-w-2xl mb-12">
 			<p class="text-sm font-medium text-[var(--color-accent)] mb-3">
-				Como instalar
+				{t("Installation", "Como instalar")}
 			</p>
 			<h2 class="text-3xl md:text-5xl font-normal tracking-tight mb-4">
-				Três passos e pronto
+				{t("Get started in three steps", "Três passos e pronto")}
 			</h2>
 			<p class="text-lg text-[var(--color-fg-muted)] leading-relaxed">
 				{SITE.requirements}.

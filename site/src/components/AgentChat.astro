@@ -1,7 +1,7 @@
 ---
-import { CHAT_FEATURES, CHAT_SCREENSHOTS } from "../data/site";
+import { baseUrl, getContent } from "../data/site";
 
-const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
+const { CHAT_FEATURES, CHAT_SCREENSHOTS, t } = getContent(Astro.params.lang);
 const [main, ...rest] = CHAT_SCREENSHOTS;
 ---
 
@@ -9,14 +9,13 @@ const [main, ...rest] = CHAT_SCREENSHOTS;
 	<div class="max-w-6xl mx-auto px-6">
 		<div class="max-w-2xl mb-12">
 			<p class="text-sm font-medium text-[var(--color-accent)] mb-3">
-				Chat com agentes
+				{t("Agent chat", "Chat com agentes")}
 			</p>
 			<h2 class="text-3xl md:text-5xl font-normal tracking-tight mb-4">
-				Claude Code e Codex, sem surpresas
+				{t("See what Claude Code and Codex are doing", "Claude Code e Codex, sem surpresas")}
 			</h2>
 			<p class="text-lg text-[var(--color-fg-muted)] leading-relaxed">
-				Uma janela de chat que mostra o que o agente está fazendo, com qual
-				modelo, quanto do contexto já foi usado e quanto a conversa custou.
+				{t("Follow the agent’s actions, see which model is running and track context usage and costs in one window.", "Uma janela de chat que mostra o que o agente está fazendo, com qual modelo, quanto do contexto já foi usado e quanto a conversa custou.")}
 			</p>
 		</div>
 
@@ -75,9 +74,7 @@ const [main, ...rest] = CHAT_SCREENSHOTS;
 		</div>
 
 		<p class="mt-6 text-xs text-[var(--color-fg-subtle)] leading-relaxed max-w-3xl">
-			Capturas geradas pelo teste de ponta a ponta do chat: o Claude Code e o
-			Codex de verdade, conversando com servidores locais de teste. Por isso as
-			respostas são curtas e os custos, simbólicos.
+			{t("These screenshots come from our end-to-end chat tests. The real Claude Code and Codex clients connect to local test servers, so replies are short and costs are illustrative.", "Capturas geradas pelo teste de ponta a ponta do chat: o Claude Code e o Codex de verdade, conversando com servidores locais de teste. Por isso as respostas são curtas e os custos, simbólicos.")}
 		</p>
 	</div>
 </section>

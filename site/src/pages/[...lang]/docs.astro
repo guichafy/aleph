@@ -1,0 +1,237 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { baseUrl as base, getContent, localePaths } from "../../data/site";
+
+export const getStaticPaths = localePaths;
+
+const { SITE, root, t, pt } = getContent(Astro.params.lang);
+const topics = {
+	inicio: t("Getting started", "Primeiros passos"),
+	busca: t("Apps, bookmarks and calculations", "Apps, favoritos e contas"),
+	acoes: t("Actions and shortcuts", "Ações e atalhos"),
+	github: t("Search GitHub", "Busca no GitHub"),
+	agentes: t("Claude Code and Codex", "Claude Code e Codex"),
+	recursos: t("Skills, plugins and MCP", "Skills, plugins e MCP"),
+	privacidade: t("Learning and privacy", "Aprendizado e privacidade"),
+	ajuda: t("Troubleshooting", "Solução de problemas"),
+};
+const keys = [
+	[["⌘", "⇧", t("Space", "Espaço")], t("Show or hide the palette from any app", "Mostrar ou ocultar a paleta de qualquer app")],
+	[["Tab"], t("Move to the next plugin from the search box", "Avançar para o próximo plugin a partir da busca")],
+	[["Ctrl", "Tab"], t("Switch plugins from another control. Hold Shift to go back", "Trocar de plugin a partir de outro controle. Acrescente Shift para voltar")],
+	[["↑", "↓"], t("Move through results", "Percorrer os resultados")],
+	[["Enter"], t("Run the main action for the selected result", "Executar a ação principal do resultado")],
+	[["⌘", "K"], t("Find actions for the selected item", "Buscar ações para o item selecionado")],
+	[["Esc"], t("Close the actions menu and return to the selection", "Fechar o menu de ações e voltar à seleção")],
+	[["Shift", "Enter"], t("Insert a line break in a message", "Inserir uma linha ao escrever uma mensagem")],
+] as const;
+---
+<BaseLayout title={t("Documentation", "Documentação")} pathname="/docs/"
+	description={t("Learn how to launch apps, copy results, search GitHub and set up Claude Code and Codex conversations in Aleph for macOS.", "Guia do Aleph para macOS. Abra apps, copie resultados, busque no GitHub e configure conversas com Claude Code e Codex.")}>
+	<div class="guide">
+		<nav aria-label={t("On this page", "Nesta página")}>
+			<p>{t("On this page", "Nesta página")}</p>
+			{Object.entries(topics).map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+		</nav>
+		<article>
+			<h1>{t("Aleph guide", "Guia do Aleph")}</h1>
+			<p class="intro">{t("Use your keyboard to launch an app, find a repository or resume a conversation while you work.", "Use o teclado para abrir um app, encontrar um repositório ou retomar uma conversa sem sair da tarefa atual.")}</p>
+
+			<section id="inicio">
+				<h2>{topics.inicio}</h2>
+				<p>{pt ? (
+					<>Em um Mac com chip Apple e macOS 14 ou posterior, <a href={`${root}/releases/`}>baixe o Aleph</a>, descompacte o arquivo e arraste o app para Aplicativos. Abra-o uma vez. O ícone fica na barra de menus.</>
+				) : (
+					<>On a Mac with Apple silicon and macOS 14 or later, <a href={`${root}/releases/`}>download Aleph</a>, unzip the file and drag the app to Applications. Launch it once to see its icon in the menu bar.</>
+				)}</p>
+				<div class="example">
+					<div class="chord" aria-label={t("Command, Shift and Space", "Command, Shift e Espaço")}><kbd>⌘</kbd><kbd>⇧</kbd><kbd>{t("Space", "Espaço")}</kbd></div>
+					<p>{pt ? (
+					<>Pressione o atalho, digite <code>2 + 3 * 4</code> em <strong>Geral</strong> e aperte <kbd>Enter</kbd>. Cole em uma nota para conferir o resultado <strong>14</strong>.</>
+				) : (
+					<>Press the shortcut, type <code>2 + 3 * 4</code> in <strong>General (Geral)</strong> and press <kbd>Enter</kbd>. Paste into a note to check that you get <strong>14</strong>.</>
+				)}</p>
+				</div>
+				<p>{pt ? (
+					<>Na aba <strong>Settings → Plugins do aplicativo</strong>, ative os plugins que usa e arraste o mais frequente para o início da lista.</>
+				) : (
+					<>In <strong>Settings → Plugins do aplicativo</strong>, enable the plugins you use and drag your favorite to the top of the list.</>
+				)}</p>
+			</section>
+
+			<section id="busca">
+				<h2>{topics.busca}</h2>
+				<p>{pt ? (
+					<>Em <strong>Geral</strong>, tente <code>gc</code> para Google Chrome ou <code>vsc</code> para Visual Studio Code se estiverem instalados. Você pode omitir acentos, como em <code>calendario</code>. Os favoritos do Chrome aparecem pelo título ou por um trecho da URL.</>
+				) : (
+					<>In <strong>General</strong>, try <code>gc</code> for Google Chrome or <code>vsc</code> for Visual Studio Code if installed. You can skip accents, as in <code>calendario</code> for Calendário. Search Chrome bookmarks by title or part of the URL.</>
+				)}</p>
+				<p>{pt ? (
+					<>Use parênteses, ponto decimal e os operadores <code>+ - * / %</code> para calcular. Digite <code>17 % 5</code> para obter o resto da divisão, que é 2. A conta aparece primeiro, mesmo enquanto os favoritos carregam.</>
+				) : (
+					<>Use parentheses, decimal points and the operators <code>+ - * / %</code>. Type <code>17 % 5</code> to get the remainder, 2. Calculations appear first, even while bookmarks load.</>
+				)}</p>
+				<p>{pt ? (
+					<>Para abrir um resultado, selecione-o com as setas e pressione <kbd>Enter</kbd>. Em uma conta, essa tecla copia o valor.</>
+				) : (
+					<>Select a result with the arrow keys and press <kbd>Enter</kbd> to open it. For calculations, this copies the result.</>
+				)}</p>
+			</section>
+
+			<section id="acoes">
+				<h2>{topics.acoes}</h2>
+				<p>{pt ? (
+					<>Selecione um resultado e use <kbd>⌘</kbd> <kbd>K</kbd> ou clique em <strong>Ações</strong> no rodapé. Digite parte do nome da ação, use as setas e confirme com <kbd>Enter</kbd>.</>
+				) : (
+					<>Select a result and press <kbd>⌘</kbd> <kbd>K</kbd> or click <strong>Ações</strong> in the footer. Type part of the action name, use the arrow keys and press <kbd>Enter</kbd>.</>
+				)}</p>
+				<figure class="my-6">
+					<img src={`${base}/screenshots/acoes.png`} width="630" height="440" loading="lazy" class="max-w-full h-auto rounded-2xl" alt={t("Google Chrome actions menu with Open, Reveal in Finder and Copy Path", "Menu de ações do Google Chrome com Abrir, Revelar no Finder e Copiar caminho")} />
+					<figcaption class="mt-2 text-sm text-[var(--color-fg-subtle)]">{pt ? (
+					<>Para localizar o Chrome, digite <code>gc</code>, abra as ações e escolha “Revelar no Finder”.</>
+				) : (
+					<>To locate Chrome, type <code>gc</code>, open the actions menu and choose “Revelar no Finder”.</>
+				)}</figcaption>
+				</figure>
+				<ul>
+					<li>{t("Reveal an app in Finder or copy its path.", "Em um app, revele-o no Finder ou copie o caminho.")}</li>
+					<li>{t("Copy the title or URL of a bookmark or GitHub result.", "Em um favorito ou resultado do GitHub, copie o título ou a URL.")}</li>
+					<li>{t("Copy a calculation along with its result.", "Em uma conta, copie a expressão junto com o resultado.")}</li>
+					<li>{t("Resume a recent conversation or copy its title.", "Em uma conversa recente, retome a sessão ou copie o título.")}</li>
+				</ul>
+				<dl>{keys.map(([combo, description]) => <div>
+					<dt>{combo.map(key => <kbd>{key}</kbd>)}</dt><dd>{description}</dd>
+				</div>)}</dl>
+			</section>
+
+			<section id="github">
+				<h2>{topics.github}</h2>
+				<p>{pt ? (
+					<>Na aba <strong>GitHub</strong>, selecione o tipo de busca com <kbd>⌘</kbd> <kbd>F</kbd>. Use <kbd>⌘</kbd> com os números de 1 a 4 para alternar entre repositórios, código, issues e usuários, nessa ordem.</>
+				) : (
+					<>In the <strong>GitHub</strong> tab, press <kbd>⌘</kbd> <kbd>F</kbd> to select a search type. Press <kbd>⌘</kbd> with 1 through 4 to switch between repositories, code, issues and users, respectively.</>
+				)}</p>
+				<p>{pt ? (
+					<>Escolha <strong>Issues</strong>, digite <code>repo:oven-sh/bun is:pr is:open</code> e pressione <kbd>Enter</kbd> para pesquisar. Com um resultado selecionado, pressione <kbd>Enter</kbd> de novo para abrir o PR ou use <strong>Ações → Copiar URL</strong>.</>
+				) : (
+					<>Choose <strong>Issues</strong>, type <code>repo:oven-sh/bun is:pr is:open</code> and press <kbd>Enter</kbd> to search. Select a result and press <kbd>Enter</kbd> again to open the PR or use <strong>Ações → Copiar URL</strong>.</>
+				)}</p>
+				<p>{pt ? (
+					<>As consultas dessa aba vão para o GitHub. Se precisar de autenticação, configure o token em <strong>Settings → Plugins do aplicativo → GitHub</strong>. Ali você também pode salvar filtros. Os seis primeiros usam ⌘ com 5, 6, 7, 8, 9 e 0.</>
+				) : (
+					<>This tab sends searches to GitHub. If authentication is required, set your token in <strong>Settings → Plugins do aplicativo → GitHub</strong>. Save filters there too. Use ⌘ with 5, 6, 7, 8, 9 and 0 for the first six.</>
+				)}</p>
+			</section>
+
+			<section id="agentes">
+				<h2>{topics.agentes}</h2>
+				<p>{pt ? (
+					<>Em <strong>Settings → Plugins do aplicativo</strong>, abra o agente e confira a instalação e o login da ferramenta de linha de comando. O Claude também aceita um perfil AWS Bedrock. Para usar Codex, ative o plugin primeiro.</>
+				) : (
+					<>In <strong>Settings → Plugins do aplicativo</strong>, select your agent and check that its command-line tool is installed and signed in. Claude also supports an AWS Bedrock profile. Enable the Codex plugin before using it.</>
+				)}</p>
+				<p>{pt ? (
+					<>Na aba do agente, escolha o modelo, escreva a mensagem e pressione <kbd>Enter</kbd>. Para revisar um PR, cole a URL que copiou e inclua o trecho relevante caso o agente não tenha acesso ao repositório.</>
+				) : (
+					<>In the agent tab, choose a model, write your message and press <kbd>Enter</kbd>. To review a PR, paste the URL you copied. Include the relevant code if the agent can’t access the repository.</>
+				)}</p>
+				<p>{pt ? (
+					<>O chat abre em uma janela própria. Cada conversa tem sua pasta de trabalho. Para continuar depois, volte à aba do mesmo agente e selecione a conversa recente. Com o campo vazio, pressione <kbd>↓</kbd> para chegar à lista.</>
+				) : (
+					<>Chat opens in a separate window. Each conversation has its own working directory. To resume later, return to the same agent tab and select a recent conversation. With the input empty, press <kbd>↓</kbd> to reach the list.</>
+				)}</p>
+				<p>{t("Click the context gauge in chat to inspect context usage. Available data varies by agent. The Codex breakdown is an estimate.", "Abra o indicador de contexto no chat para ver como a janela está sendo usada. O detalhamento do Codex é uma estimativa. Os dados disponíveis dependem do agente.")}</p>
+			</section>
+
+			<section id="recursos">
+				<h2>{topics.recursos}</h2>
+				<p>{pt ? (
+					<>Nas configurações de cada agente, use <strong>Skills</strong> para instruções reutilizáveis, <strong>Plugins</strong> para pacotes de recursos e <strong>MCP</strong> para conectar ferramentas de outros serviços.</>
+				) : (
+					<>In each agent’s settings, use <strong>Skills</strong> for reusable instructions, <strong>Plugins</strong> for bundles of capabilities and <strong>MCP</strong> to connect tools from other services.</>
+				)}</p>
+				<p>{t("Before sending a message, open the conversation settings, select resources and apply your changes. Adjust your selection between messages. Saving defaults affects new conversations.", "Antes de enviar, abra a configuração da conversa, selecione os recursos e aplique. Você também pode ajustar a seleção entre mensagens. Salvar como padrão afeta novas conversas.")}</p>
+				<p>{pt ? (
+					<>Revise as permissões antes de ativar um servidor. O Claude pode pedir aprovação no chat. O Codex pode usar ferramentas MCP selecionadas sem perguntar a cada chamada. Consulte o <a href={`${SITE.githubUrl}/blob/main/docs/skills.md`}>guia de extensões</a> para detalhes de instalação e autenticação.</>
+				) : (
+					<>Review permissions before enabling a server. Claude may request approval in chat. Codex can use selected MCP tools without asking on every call. See the <a href={`${SITE.githubUrl}/blob/main/docs/skills.md`}>extensions guide (in Portuguese)</a> for installation and authentication details.</>
+				)}</p>
+			</section>
+
+			<section id="privacidade">
+				<h2>{topics.privacidade}</h2>
+				<p>{pt ? (
+					<>Se você digitar <code>ca</code> e escolher Calendário com frequência, ele ganha prioridade nessa busca. O Aleph considera as últimas 512 aberturas bem-sucedidas de apps e favoritos nos últimos 30 dias, dando mais peso às recentes.</>
+				) : (
+					<>If you often type <code>ca</code> and choose Calendar, it moves up in those results. Aleph considers the last 512 successful app and bookmark launches from the past 30 days, giving more weight to recent choices.</>
+				)}</p>
+				<p>{t("Learning stays on this Mac. History stores identifiers and timestamps and omits raw queries, paths and URLs. Copying titles, opening conversations and searching GitHub leave this history unchanged.", "O aprendizado fica neste Mac. O histórico registra identificadores e horários, sem gravar os textos originais das buscas, caminhos ou URLs. Copiar um título, abrir uma conversa ou pesquisar no GitHub não alimenta esse histórico.")}</p>
+				<p>{pt ? (
+					<>Em <strong>Settings → Geral</strong>, escolha <strong>Limpar histórico de escolhas</strong> para recomeçar. Desativar <strong>Aprendizado local</strong> também apaga as escolhas. A opção <strong>Análise de uso</strong> controla separadamente o envio de métricas.</>
+				) : (
+					<>In <strong>Settings → Geral</strong>, choose <strong>Limpar histórico de escolhas</strong> to start over. Turning off <strong>Aprendizado local</strong> also clears your choices. <strong>Análise de uso</strong> separately controls analytics.</>
+				)}</p>
+			</section>
+
+			<section id="ajuda">
+				<h2>{topics.ajuda}</h2>
+				<details><summary>{t("The shortcut won’t open the palette", "O atalho não abre a paleta")}</summary><p>{t("Look for the Aleph icon in the menu bar to check that it’s running. Check whether another app uses the same shortcut. Free the shortcut and restart Aleph.", "Confirme se o Aleph está aberto pelo ícone na barra de menus. Verifique se outro app usa a mesma combinação e reinicie o Aleph após liberar o atalho.")}</p></details>
+				<details><summary>{t("A new app or bookmark is missing", "Um app ou favorito novo ainda não aparece")}</summary><p>{t("Wait 30 seconds and search again. Check that the app is in Applications or that the bookmark was saved in a Google Chrome profile.", "Aguarde 30 segundos e refaça a busca. Confira se o app está em Aplicativos ou se o favorito foi salvo em um perfil do Google Chrome.")}</p></details>
+				<details><summary>{t("Opening or copying failed", "A abertura ou a cópia falhou")}</summary><p>{t("Your query stays available for another attempt. Check that the app still exists or the URL opens normally. To copy, return to Aleph and repeat the action with the window in focus.", "A consulta fica disponível para tentar outra vez. Confira se o app ainda existe ou se o endereço abre normalmente. Para copiar, volte ao Aleph e repita a ação com a janela em foco.")}</p></details>
+				<details><summary>{t("GitHub or the agent can’t connect", "O GitHub ou o agente não conecta")}</summary><p>{pt ? (
+					<>Confira o token ou o login do agente. Se sua rede exige proxy, abra <strong>Settings → Rede</strong>, revise o modo e teste a conexão.</>
+				) : (
+					<>Check your token or agent sign-in. If your network requires a proxy, open <strong>Settings → Rede</strong>, review the mode and test the connection.</>
+				)}</p></details>
+			</section>
+		</article>
+	</div>
+</BaseLayout>
+
+<style>
+	.guide { max-width: 72rem; margin: auto; padding: 4rem 1.5rem 0; display: grid; grid-template-columns: 15rem minmax(0, 44rem); gap: clamp(2rem,6vw,6rem); color: var(--color-fg-muted); line-height: 1.7; }
+	nav { position: sticky; top: 6rem; align-self: start; display: grid; gap: .25rem; font-size: .92rem; }
+	nav p { margin: 0 0 .5rem .875rem; color: var(--color-fg); font-weight: 600; }
+	nav a { border-left: 2px solid var(--color-border); padding: .25rem .875rem; }
+	nav a:hover, nav a[aria-current] { color: var(--color-accent); border-color: currentColor; }
+	h1, h2, strong, summary { color: var(--color-fg); }
+	h1,h2 { line-height: 1.12; letter-spacing: -.035em; font-family: var(--font-literary); }
+	h1 { font-size: clamp(2.75rem,6vw,4.25rem); }
+	h2 { font-size: clamp(1.85rem,4vw,2.3rem); margin-bottom: 1.25rem; }
+	.intro { font-size: 1.18rem; text-wrap: pretty; }
+	article a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
+	section { margin-top: 2.6rem; padding-top: 2.5rem; border-top: 1px solid var(--color-border); }
+	article p, ul, dl { margin-top: 1rem; }
+	ul { list-style: disc; padding-left: 1.35rem; }
+	li::marker { color: var(--color-accent); }
+	code { font-size: .92em; color: var(--color-accent); overflow-wrap: anywhere; }
+	kbd { display: inline-block; font: 500 .85rem/1.5 var(--font-display); padding: .02rem .4rem; color: var(--color-fg); border: 1px solid var(--color-border-strong); border-radius: .35rem; background: var(--color-bg-card); box-shadow: 0 2px 0 var(--color-border); }
+	.example { margin: 1.5rem 0; padding: 1.75rem; border-radius: var(--radius-card); background: var(--color-bg-elevated); }
+	.chord,dt { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+	.chord kbd { padding: .45rem .85rem; font-size: 1.3rem; min-width: 3.1rem; text-align: center; color: var(--color-accent); box-shadow: 0 4px 0 var(--color-border); }
+	dl div { display: grid; grid-template-columns: minmax(9rem,28%) 1fr; gap: 1rem; }
+	dl div,details { padding: .8rem 0; border-bottom: 1px solid var(--color-border); }
+	summary { cursor: pointer; font-weight: 500; }
+	@media(max-width: 800px){
+		.guide { display: flex; flex-direction: column; padding-top: 2rem; gap: 1.75rem; }
+		nav { position: static; grid-template-columns: 1fr 1fr; width: 100%; font-size: .85rem; }
+		nav p { grid-column: 1/-1; margin: 0; }
+		nav a { padding: .25rem .6rem; line-height: 1.45; }
+	}
+	@media(max-width: 480px){ dl div { grid-template-columns: 1fr; gap: .45rem; } .example { padding: 1rem; } }
+</style>
+<script>
+	const links = document.querySelectorAll<HTMLAnchorElement>(".guide nav a");
+	function highlightTopic() {
+		const current = [...links].reverse().find(link => {
+			const section = document.getElementById(link.hash.slice(1));
+			return section && section.getBoundingClientRect().top < window.innerHeight * .4;
+		}) ?? links[0];
+		for (const link of links) {
+			if (link === current) link.setAttribute("aria-current", "location");
+			else link.removeAttribute("aria-current");
+		}
+	}
+	highlightTopic();
+	window.addEventListener("scroll", highlightTopic, { passive: true });
+</script>
