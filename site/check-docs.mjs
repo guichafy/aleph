@@ -3,17 +3,42 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pagesOrigin, pagesPath } from "./repository.mjs";
 
-const docs = await readFile("dist/docs/index.html", "utf8");
-const path = `${pagesPath}/docs/`;
-for (const page of ["dist/index.html", "dist/releases/index.html"]) {
-	const html = await readFile(page, "utf8");
-	assert.ok(html.includes(`href="${path}"`), `Missing guide link on ${page}`);
+const pages = [
+	["/", "One shortcut for everything", "Um atalho para tudo"],
+	["/docs/", "Aleph guide", "Guia do Aleph"],
+	["/releases/", "Aleph releases", "Versões do Aleph"],
+];
+
+for (const [path, en, br] of pages) {
+	const english = pagesPath + path;
+	const portuguese = pagesPath + "/pt-br" + path;
+	for (const pt of [false, true]) {
+		const prefix = pt ? "/pt-br" : "";
+		const root = pagesPath + prefix;
+		const file = "dist" + prefix + path + "index.html";
+		const html = await readFile(file, "utf8");
+		const expect = (value) => assert.ok(html.includes(value), file + " missing " + value);
+		expect(`<html lang="${pt ? "pt-BR" : "en"}"`);
+		expect(pt ? br : en);
+		expect(`rel="canonical" href="${pagesOrigin}${root}${path}"`);
+		expect(`hreflang="en" href="${pagesOrigin}${english}"`);
+		expect(`hreflang="pt-BR" href="${pagesOrigin}${portuguese}"`);
+		expect(`hreflang="x-default" href="${pagesOrigin}${english}"`);
+		expect(`id="language" href="${pt ? english : portuguese}"`);
+		for (const [target] of pages) expect(`href="${root}${target}"`);
+		expect(`href="${pagesPath}/latest.json"`);
+
+		const anchors = [...html.matchAll(/href="#([^"]+)"/g)];
+		if (path === "/docs/") {
+			assert.ok(anchors.length, "Missing guide index");
+			expect(pt ? "Percorrer os resultados" : "Move through results");
+			const shortcuts = [...html.matchAll(/<dt\b[^>]*>(.*?)<\/dt>/gs)]
+				.map(([, keys]) => keys.replace(/<[^>]+>/g, "").trim());
+			assert.deepEqual(shortcuts, [
+				pt ? "⌘⇧Espaço" : "⌘⇧Space", "Tab", "CtrlTab", "↑↓", "Enter", "⌘K", "Esc", "ShiftEnter",
+			]);
+		}
+		for (const [, id] of anchors) expect(`id="${id}"`);
+	}
 }
-assert.ok(docs.includes(`href="${pagesOrigin}${path}"`), "Invalid guide canonical URL");
-assert.ok(docs.includes(`href="${pagesPath}/releases/"`), "Missing downloads link");
-const topics = [...docs.matchAll(/href="#([^"]+)"/g)];
-assert.ok(topics.length, "Missing guide index");
-for (const [, id] of topics) {
-	assert.ok(docs.includes(`id="${id}"`), `Missing guide section #${id}`);
-}
-console.log(`Verified ${topics.length} guide links at ${path}`);
+console.log("Verified English and Brazilian Portuguese pages at " + pagesPath);

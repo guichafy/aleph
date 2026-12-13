@@ -1,7 +1,8 @@
 ---
 import "../styles/global.css";
-import { SITE } from "../data/site";
+import { baseUrl, getContent } from "../data/site";
 
+const { SITE, t, root, locale, pt } = getContent(Astro.params.lang);
 type Props = {
 	title?: string;
 	description?: string;
@@ -11,13 +12,14 @@ type Props = {
 const { title, description = SITE.description, pathname = "/" } = Astro.props;
 
 const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.tagline}`;
-const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, "");
-const canonical = new URL(`${baseUrl}${pathname}`, Astro.site).toString();
+const english = new URL(baseUrl + pathname, Astro.site);
+const portuguese = new URL(baseUrl + "/pt-br" + pathname, Astro.site);
+const canonical = pt ? portuguese : english;
 const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 ---
 
 <!doctype html>
-<html lang="pt-BR">
+<html lang={locale}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -25,6 +27,9 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 		<title>{fullTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
+		<link rel="alternate" hreflang="en" href={english} />
+		<link rel="alternate" hreflang="pt-BR" href={portuguese} />
+		<link rel="alternate" hreflang="x-default" href={english} />
 		<link rel="icon" type="image/png" href={`${baseUrl}/favicon.png`} />
 		<link rel="apple-touch-icon" href={`${baseUrl}/icons/icon.png`} />
 		<meta property="og:type" content="website" />
@@ -38,42 +43,42 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 	<body class="min-h-screen flex flex-col">
 		<header class="sticky top-0 z-40 backdrop-blur-md bg-[var(--color-bg)]/75 border-b border-[var(--color-border)]/60">
 			<nav class="max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between">
-				<a href={`${baseUrl}/`} class="flex items-center gap-2.5 group">
+				<a href={`${root}/`} aria-label="Aleph" class="flex items-center gap-2.5 group">
 					<span class="inline-flex items-center justify-center size-8">
 						<img src={`${baseUrl}/icons/mark.svg`} alt="" width="32" height="32" class="size-7" />
 					</span>
-					<span class="text-xl font-semibold tracking-tight text-[var(--color-fg)] group-hover:text-[var(--color-accent)] transition-colors">
+					<span class="hidden min-[410px]:inline text-xl font-semibold tracking-tight text-[var(--color-fg)] group-hover:text-[var(--color-accent)] transition-colors">
 						{SITE.name}
 					</span>
 				</a>
 				<div class="flex items-center gap-1 text-sm">
 					<a
-						href={`${baseUrl}/`}
-						class="hidden min-[490px]:inline-block px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
+						href={`${root}/`}
+						class="hidden min-[560px]:inline-block px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
-						Produto
+						{t("Product", "Produto")}
 					</a>
 					<a
-						href={`${baseUrl}/#chat`}
+						href={`${root}/#chat`}
 						class="hidden md:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						Chat
 					</a>
 					<a
-						href={`${baseUrl}/#perguntas`}
+						href={`${root}/#perguntas`}
 						class="hidden md:inline-block px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
-						Perguntas
+						{t("FAQ", "Perguntas")}
 					</a>
 					<a
-						href={`${baseUrl}/docs/`}
+						href={`${root}/docs/`}
 						aria-current={pathname === "/docs/" ? "page" : undefined}
 						class="px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 aria-[current=page]:text-[var(--color-accent)] transition-colors"
 					>
-						<span class="sm:hidden">Guia</span><span class="hidden sm:inline">Documentação</span>
+						<span class="sm:hidden">{t("Guide", "Guia")}</span><span class="hidden sm:inline">{t("Documentation", "Documentação")}</span>
 					</a>
 					<a
-						href={`${baseUrl}/releases`}
+						href={`${root}/releases/`}
 						class="px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						Downloads
@@ -85,6 +90,16 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 						class="px-1.5 sm:px-3 py-1.5 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg)] hover:bg-white/5 transition-colors"
 					>
 						GitHub
+					</a>
+					<a
+						id="language"
+						href={(pt ? english : portuguese).pathname}
+						lang={pt ? "en" : "pt-BR"}
+						hreflang={pt ? "en" : "pt-BR"}
+						aria-label={pt ? "English" : "Português do Brasil"}
+						class="ml-1 px-2 py-1.5 rounded-md border border-[var(--color-border-strong)] text-xs font-medium text-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] focus-visible:outline-2 whitespace-nowrap"
+					>
+						{pt ? "EN" : "PT-BR"}
 					</a>
 				</div>
 			</nav>
@@ -100,15 +115,23 @@ const ogImage = new URL(`${baseUrl}/icons/icon-512.png`, Astro.site).toString();
 					<span class="inline-flex items-center justify-center size-6 rounded-md bg-white/5 ring-1 ring-white/10 overflow-hidden">
 						<img src={`${baseUrl}/icons/icon.png`} alt="" width="24" height="24" class="size-5" />
 					</span>
-					<span>© {new Date().getFullYear()} Aleph · código aberto</span>
+					<span>© {new Date().getFullYear()} Aleph · {t("open source", "código aberto")}</span>
 				</div>
 				<div class="flex flex-wrap items-center gap-4">
-					<a href={`${baseUrl}/docs/`} class="hover:text-[var(--color-fg)] transition-colors">Documentação</a>
+					<a href={`${root}/docs/`} class="hover:text-[var(--color-fg)] transition-colors">{t("Documentation", "Documentação")}</a>
 					<a href={SITE.githubUrl} class="hover:text-[var(--color-fg)] transition-colors">GitHub</a>
 					<a href={SITE.releasesUrl} class="hover:text-[var(--color-fg)] transition-colors">Releases</a>
 					<a href={`${baseUrl}/latest.json`} class="hover:text-[var(--color-fg)] transition-colors font-mono text-xs">latest.json</a>
 				</div>
 			</div>
 		</footer>
+		<script>
+			const language = document.querySelector<HTMLAnchorElement>("#language");
+			function syncSection() {
+				if (language) language.hash = location.hash;
+			}
+			syncSection();
+			window.addEventListener("hashchange", syncSection);
+		</script>
 	</body>
 </html>

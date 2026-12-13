@@ -1,16 +1,18 @@
 ---
-import { PLUGINS } from "../data/site";
+import { getContent } from "../data/site";
 import PluginCard from "./PluginCard.astro";
+
+const { PLUGINS, t } = getContent(Astro.params.lang);
 ---
 
 <section id="features" class="relative py-20 md:py-28 border-t border-[var(--color-border)]/60">
 	<div class="max-w-6xl mx-auto px-6">
 		<div class="max-w-2xl mb-12">
 			<h2 class="text-3xl md:text-5xl font-normal tracking-tight mb-4">
-				Plugins disponíveis
+				{t("Available plugins", "Plugins disponíveis")}
 			</h2>
 			<p class="text-lg text-[var(--color-fg-muted)] leading-relaxed">
-				Escolha quais usar e em que ordem aparecem na barra.
+				{t("Choose which plugins appear in the palette and in what order.", "Escolha quais usar e em que ordem aparecem na barra.")}
 			</p>
 		</div>
 
