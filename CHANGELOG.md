@@ -1,3 +1,10 @@
+## [0.21.2](https://github.com/guichafy/aleph/compare/v0.21.1...v0.21.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **tray:** lighten the Aleph menu bar mark at 22 pt ([7bbfdce](https://github.com/guichafy/aleph/commit/7bbfdcedfde38759f610f80525e17384fa750b79))
+
 ## [0.21.1](https://github.com/guichafy/aleph/compare/v0.21.0...v0.21.1) (2026-12-13)
 
 
