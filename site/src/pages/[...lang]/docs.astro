@@ -1,4 +1,6 @@
 ---
+import DevinPreview from "../../components/DevinPreview.astro";
+import trayIcon from "../../../../src/bun/tray-icon.png";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { baseUrl as base, getContent, localePaths } from "../../data/site";
 
@@ -12,6 +14,7 @@ const topics = {
 	github: t("Search GitHub", "Busca no GitHub"),
 	agentes: t("Claude Code and Codex", "Claude Code e Codex"),
 	recursos: t("Skills, plugins and MCP", "Skills, plugins e MCP"),
+	devin: t("Devin preview", "Prévia do Devin"),
 	privacidade: t("Learning and privacy", "Aprendizado e privacidade"),
 	ajuda: t("Troubleshooting", "Solução de problemas"),
 };
@@ -40,9 +43,9 @@ const keys = [
 			<section id="inicio">
 				<h2>{topics.inicio}</h2>
 				<p>{pt ? (
-					<>Em um Mac com chip Apple e macOS 14 ou posterior, <a href={`${root}/releases/`}>baixe o Aleph</a>, descompacte o arquivo e arraste o app para Aplicativos. Abra-o uma vez. O ícone fica na barra de menus.</>
+					<>Em um Mac com chip Apple e macOS 14 ou posterior, <a href={`${root}/releases/`}>baixe o Aleph</a>, descompacte o arquivo e arraste o app para Aplicativos. Abra-o uma vez e procure o ícone do Aleph <img class="tray" src={trayIcon.src} width="22" height="22" alt="" /> na barra de menus. Clique nele e escolha <strong>Abrir Aleph</strong> ou <strong>Configurações…</strong>.</>
 				) : (
-					<>On a Mac with Apple silicon and macOS 14 or later, <a href={`${root}/releases/`}>download Aleph</a>, unzip the file and drag the app to Applications. Launch it once to see its icon in the menu bar.</>
+					<>On a Mac with Apple silicon and macOS 14 or later, <a href={`${root}/releases/`}>download Aleph</a>, unzip the file and drag the app to Applications. Launch it once, then click the Aleph icon <img class="tray" src={trayIcon.src} width="22" height="22" alt="" /> in the menu bar. Choose <strong>Abrir Aleph</strong> to open the palette or <strong>Configurações…</strong> to open settings.</>
 				)}</p>
 				<div class="example">
 					<div class="chord" aria-label={t("Command, Shift and Space", "Command, Shift e Espaço")}><kbd>⌘</kbd><kbd>⇧</kbd><kbd>{t("Space", "Espaço")}</kbd></div>
@@ -181,6 +184,15 @@ const keys = [
 				)}</p>
 			</section>
 
+			<section id="devin">
+				<h2>{topics.devin}</h2>
+				<p>{t(
+					"This prototype shows how Aleph could connect to the Devin CLI on your Mac using the Agent Client Protocol (ACP). The Devin plugin is not available in the current release.",
+					"Este protótipo mostra como o Aleph poderia se conectar ao Devin CLI no seu Mac pelo Agent Client Protocol (ACP). O plugin Devin ainda não está disponível na versão atual."
+				)}</p>
+				<DevinPreview />
+			</section>
+
 			<section id="privacidade">
 				<h2>{topics.privacidade}</h2>
 				<p>{pt ? (
@@ -221,6 +233,7 @@ const keys = [
 	h1,h2 { line-height: 1.12; letter-spacing: -.035em; font-family: var(--font-literary); }
 	h1 { font-size: clamp(2.75rem,6vw,4.25rem); }
 	h2 { font-size: clamp(1.85rem,4vw,2.3rem); margin-bottom: 1.25rem; }
+	.tray { display: inline-block; vertical-align: middle; filter: invert(1); }
 	.intro { font-size: 1.18rem; text-wrap: pretty; }
 	article a { color: var(--color-accent); text-decoration: underline; text-underline-offset: .2em; }
 	section { margin-top: 2.6rem; padding-top: 2.5rem; border-top: 1px solid var(--color-border); }
