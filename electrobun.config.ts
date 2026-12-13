@@ -36,6 +36,11 @@ export default {
 		},
 		watchIgnore: ["src/bun/tray-icon.png", ...plainDevWatchIgnore],
 		mac: {
+			// Sign the runnable bundle on an isolated runner before zipping it.
+			// A self-extracting launcher would replace the signed app on first run.
+			...(process.env.ALEPH_RELEASE_VERSION
+				? { bundleMode: "expanded" as const, createDmg: false }
+				: {}),
 			bundleCEF: false,
 			icons: "aleph.iconset",
 		},
