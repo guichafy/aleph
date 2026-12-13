@@ -86,6 +86,9 @@ describe("Projects", () => {
 		"ssh://git@github.com/org/atlas",
 	])(
 		"links only a Git root matching %s and keeps local data private",
+		// Fixture setup and two origin checks launch six real Git processes.
+		// Allow for a slow first launch on a fresh macOS runner.
+		{ timeout: 15_000 },
 		async (origin) => {
 			init(path, origin);
 			const local = await link();
