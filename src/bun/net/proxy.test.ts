@@ -14,9 +14,6 @@ import {
 	shouldBypassProxy,
 } from "./proxy";
 
-vi.mock("../native/credential-migration", () => ({
-	migrateCredential: vi.fn(),
-}));
 const originalFetch = globalThis.fetch;
 const originalSpawn = (Bun as unknown as { spawn: typeof Bun.spawn }).spawn;
 const savedEnv: Record<string, string | undefined> = {};
