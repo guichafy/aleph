@@ -1,21 +1,56 @@
 # Devin local no Aleph via ACP
 
-Desenho de 12 de dezembro de 2026 para validação. O usuário escolheu o Devin local, uma pasta por conversa e a opção B, com pasta e estado de conexão sempre visíveis. Também definiu MCP como parte obrigatória da primeira versão e login isolado somente quando reaproveitar o login do CLI exigiria carregar configurações globais. Os demais detalhes são propostas de implementação.
+Revisão de 13 de dezembro de 2026 sobre a `main` em `f7cc245` (Aleph 0.21.0). Este documento descreve uma proposta. A branch contém o desenho e um [protótipo navegável](../../design/devin/index.html). O plugin ainda não faz parte do aplicativo.
 
-## Experiência proposta
+O usuário escolheu o Devin local, uma pasta por conversa e a opção B, com pasta e conexão sempre visíveis. MCP com seleção por conversa faz parte da primeira versão. Só oferecer login isolado se reutilizar o login do CLI exigir configurações globais. Os detalhes abaixo adaptam essas decisões ao [painel de configurações](../../../src/mainview/settings/settings-dialog.tsx) da 0.21.
 
-O usuário habilita Devin em Configurações → Plugins, abre a paleta com ⌘⇧Espaço e troca de agente com Tab. Como no Codex, a instalação começa com o plugin desativado. O objetivo é abrir, acompanhar, interromper e retomar trabalho no mesmo chat do Aleph, sabendo em qual pasta o agente atua.
+## Configurar o Devin
 
-- **Paleta** de 630 px. Manter abas e compositor compartilhados. Com cinco plugins, reduzir a dica de Tab antes de ocultar nomes. A faixa “Devin local” mostra o estado e “Uma pasta por conversa” antes da criação. Cada sessão recente mostra título, pasta relativa e tempo. Usar o identificador do projeto, truncado visualmente quando preciso. Setas navegam com campo vazio, Enter retoma a seleção ou envia o texto, Shift+Enter quebra linha. Não enviar duas vezes.
-- **Chat** de 800 × 600. Preservar histórico, streaming, cartões expansíveis de ferramentas, anexos de imagem quando disponíveis e parar. Faixa persistente com `projects/<projectId>`, “Devin local” e conexão. Separar o estado do turno (em execução, aguardando permissão, interrompido) do estado da conexão. Exibir nome e argumentos relevantes da ação e a pasta antes de permitir uma vez ou recusar. O pedido é do agente. Não prometer autorização para cada leitura ou operação.
-- **Configurações**. Mostrar versão, estado do CLI e “Verificar conexão”. Sem instalação, abrir instruções. Sem login, iniciar `devin auth login` no Terminal e revalidar ao voltar. Distinguir “Verificando”, “CLI ausente”, “Login necessário”, “Conectado” e erro com nova tentativa. A conexão exige autenticação confirmada e inicialização ACP válida. O Aleph não pede nem salva tokens. Se reaproveitar a autenticação existente exigir carregar configurações executáveis globais, explicar a limitação e oferecer “Entrar em perfil isolado”. O perfil privado do CLI é persistente e separado dos projetos, com permissões restritas e sem cópia de segredos. Não iniciar outro login automaticamente. Se o usuário recusar, manter o histórico disponível para leitura. Falhas nunca apagam rascunho ou histórico.
-- **Modelo**. Padrão do Devin ou escolha por conversa antes do primeiro envio, usando modelos retornados para a conta. Se o catálogo estiver vazio, mostrar só o padrão. Não anunciar troca em sessão existente sem confirmação do servidor. Não inventar custos, limites ou percentual de contexto.
-- **Recuperação**. Se o CLI estiver indisponível, manter leitura do histórico e atalho para configuração. Se a sessão ACP sumiu, oferecer explicitamente “Nova conversa”, que cria outra pasta sem reenviar dados antigos. Nas falhas transitórias oferecer “Tentar novamente” para reconectar sem repetir o prompt. Confirmar exclusão pelo fluxo do Aleph, limitando-a aos registros e dados da própria conversa, sem afetar sessões externas do CLI.
-- Usar os temas do Aleph, ícones Lucide (Orbit para Devin), texto em pt-BR, foco visível, navegação por teclado e rótulos acessíveis. Os controles de simulação, troca A/B e de tema no protótipo servem apenas para avaliação.
+A pessoa pode preparar o Devin antes de habilitá-lo. A aba Configurações da paleta e a janela de preferências usam o mesmo `SettingsPanel`. Em ambas, **Configurar plugins → Devin** permanece na lateral, abaixo de Codex, com o indicador “Inativo” quando necessário. A página **Plugins** controla ativação, ordem e prévia. Arrastar na lista muda a paleta e preserva a ordem da lateral.
+
+![Preferências do Devin](../mockups/devin-configuracoes.png)
+
+O cabeçalho do grupo `plugin:devin` traz a marca Orbit, nome, descrição, estado e `PluginToggle`. Ativar o plugin o coloca na paleta. Autenticar o CLI conecta a conta. Essas ações são independentes. “Testar paleta” abre o Devin quando selecionado e ativo. Se estiver inativo, aplica-se a regra do painel de abrir o primeiro plugin ativo.
+
+| Aba | Acesso direto | O que a pessoa encontra |
+| --- | --- | --- |
+| [Preferências](../mockups/devin-configuracoes.png) | `plugin:devin:general` | Conexão, modelo padrão, permissões, pasta e atalho para servidores |
+| [MCP](../mockups/devin-servidores.png) | `plugin:devin:mcp` | Cadastro e autenticação de servidores independentes no registro compartilhado |
+| [Sessões](../mockups/devin-sessoes.png) | `plugin:devin:sessions` | Total local, limpeza com confirmação e recuperação de erro |
+
+Definir as três páginas em [settings-pages.tsx](../../../src/mainview/settings/settings-pages.tsx) com entradas de busca e renderização próprias. `plugin:devin` abre Preferências por padrão. A lateral lembra a última aba durante a visita. Preservar histórico de Voltar e Avançar, abertura direta, ⌘F e o menu recolhível. Não emitir destinos de Skills ou Extensões enquanto não houver suporte validado. Preservar as cinco abas dos outros agentes.
+
+### Preferências
+
+Reutilizar `PanelGroup` e `PanelRow`. Cada linha pesquisável expõe `data-setting` para receber foco. Em ⌘F, “devin login” leva à conexão (`auth`), “devin modelo” ao seletor (`model`), “permissões” a `permission`, “pasta devin” a `folder`, “devin mcp” à aba MCP e “limpar devin” a Sessões (`sessions`). Manter busca sem acentos, setas, Enter e Esc.
+
+- **Conexão** mostra versão, perfil e “Verificar”. Exigir login confirmado e inicialização ACP válida antes de mostrar “Conectado”. Distinguir verificação em curso, CLI ausente, login necessário e falha com nova tentativa. Abrir instruções se faltar o CLI. Para login, iniciar `devin auth login` no Terminal e revalidar em série, descartando respostas atrasadas após trocar de página. Se o perfil atual exigir configuração executável global, explicar o motivo e oferecer “Entrar em perfil isolado”. O perfil privado do CLI é persistente, protegido e separado dos projetos. Não copiar segredos nem abrir outro login automaticamente. Manter a leitura do histórico se a pessoa recusar.
+- **Novas conversas** traz o modelo padrão da conta. Se a lista estiver vazia, oferecer “Padrão do Devin”. A escolha no compositor vale para uma conversa e não altera preferências. Apresentar a pasta por conversa e a confirmação por ação como informações. O modo seguro é obrigatório. Não oferecer opções de sandbox ou esforço específicas do Codex.
+- **Servidores MCP** explica a seleção por conversa e abre a aba MCP. Evitar o atalho genérico de recursos que hoje leva a Skills.
+
+### MCP e Sessões
+
+Usar o espaço de recursos do painel (`workspace: true`) e o editor compartilhado de servidores com as operações de cadastro e autenticação. Não carregar inventários de Skills ou extensões de outros agentes. Conectar um servidor não concede acesso a ele. Não alterar padrões de Claude ou Codex. A [seleção de servidores](../mockups/devin-mcp.png) para o Devin ocorre no compositor. Cada novo rascunho começa com uma seleção vazia. O chat exibe a seleção congelada, inclusive após retomar.
+
+Reutilizar `SessionHistory` com filtro explícito para Devin. Limpar somente os IDs apresentados na confirmação, explicando a remoção de arquivos de projetos sem conversas. Esc cancela. Recontar após erro parcial e oferecer nova tentativa. Não apagar conversas externas do CLI.
+
+## Paleta e conversa
+
+- Abrir pelo atalho configurado no Aleph (⌘⇧Espaço por padrão). Alternar com Tab. A [paleta](../mockups/devin-paleta.png) usa 630 × 540 px. Mostrar Busca local, GitHub, Claude Code, Codex, Devin e Configurações quando todos estiverem ativos. A dica de Tab já fica oculta nessa largura. Manter todos os nomes visíveis.
+- A faixa “Devin local” mostra a conexão e “Uma pasta por conversa” antes da criação. Cada sessão recente mostra título, pasta relativa e tempo. Truncar visualmente identificadores longos. Com o campo vazio, setas navegam e Enter retoma a seleção. Com texto, Enter inicia a conversa e Shift+Enter quebra a linha. Evitar envio duplicado.
+- Na Busca local, `sess frete` inclui títulos do Devin somente se ele e o prefixo estiverem ativos. Reutilizar `agentForProviderId` na detecção em `use-local-routes.ts` e na dica de `local-section.tsx`, inclusive quando Devin for o único agente habilitado.
+- O [chat](../mockups/devin-chat.png) de 800 × 600 mantém histórico, streaming, cartões expansíveis de ferramentas, imagens quando disponíveis e interrupção. Exibir `projects/<projectId>` e conexão em faixa persistente. Separar o estado da conexão do turno. Em cada pedido de autorização, mostrar ação, argumentos relevantes e pasta antes de permitir uma vez ou recusar.
+- Sem conexão, manter rascunho, histórico e acesso direto a Preferências. Em falha transitória, tentar reconectar sem repetir o prompt. Se o CLI perdeu a sessão, oferecer “Nova conversa”, com outra pasta e sem reenviar mensagens antigas.
+
+## Persistência e compatibilidade
+
+Manter a versão 1 de `settings.json`. No Bun, registrar `devin` em `KNOWN_PLUGIN_IDS` e validar `settings.devin.model` com fallback `default`. No renderer, registrar o plugin em `PLUGIN_REGISTRY` e `PLUGIN_META`. Instalações novas e existentes começam sem o Devin na ordem ativa, salvo se a pessoa já o habilitou. Não adicionar o quinto ID por efeito colateral de um filtro que só exclui Codex.
+
+O limite atual de quatro aparece em `settings-context.tsx` e `plugins-section.tsx`. Derivar o máximo do catálogo, como no Bun, mantendo ao menos um plugin ativo. Verificar que salvar e recarregar preserva a quinta entrada, a ordem, as preferências dos demais plugins, o tema e o atalho global. Passar as alterações pelo `SettingsContext` com gravação após o intervalo de 150 ms, erro visível e nova tentativa. Não salvar credenciais, estado transitório de conexão ou seleções MCP da conversa no arquivo de preferências.
 
 ## Alternativas
 
-A opção A usa a apresentação compacta de Claude e Codex e mostra a pasta no pedido de permissão. A opção híbrida mantém só a faixa do chat. A opção B escolhida ocupa uma linha adicional e permite conferir o destino e a conexão antes de retomar e durante o trabalho. Ver as prévias da [paleta](../mockups/devin-paleta.png), do [chat](../mockups/devin-chat.png), da [seleção MCP](../mockups/devin-mcp.png) e das [configurações](../mockups/devin-configuracoes.png).
+A opção A usa a apresentação compacta de Claude e Codex e mostra a pasta no pedido de permissão. A opção híbrida mantém só a faixa do chat. A opção B escolhida ocupa uma linha adicional e permite conferir o destino e a conexão antes de retomar e durante o trabalho.
 
 Para o backend, a proposta é um adaptador ACP dedicado no Bun, mantendo o protocolo interno e as duas webviews. O modo de impressão avulsa perde o diálogo de permissões do ACP. Um catálogo genérico de servidores ACP arbitrários aumentaria o escopo de configuração e confiança sem ajudar a integrar o CLI escolhido.
 
@@ -32,6 +67,12 @@ Para o backend, a proposta é um adaptador ACP dedicado no Bun, mantendo o proto
 9. Reutilizar o gateway local com rotas HTTP de loopback autenticadas e temporárias para os servidores selecionados, inclusive os stdio encapsulados. Enviar ao ACP as rotas e o token efêmero do gateway em headers privados no new e load. Impedir acesso às credenciais externas e à configuração global. Recriar rotas na retomada a partir do snapshot e invalidar na troca, exclusão, falha ou encerramento. Não registrar tokens em logs, histórico ou RPC. Bloquear o envio com seleção incompatível em vez de descartar servidores silenciosamente. Validar que o CLI respeita a seleção, não carrega MCP herdado e não deixa autorização reutilizável em arquivos. Falha de isolamento ou de integração MCP bloqueia a entrega. Não redirecionar inventários de Claude/Codex. Skills, plugins, hooks, slash commands e alteração de recursos em sessões existentes dependem de prova própria antes de serem habilitados. Não há Devin Cloud, importação de sessões do terminal ou acesso a pastas externas nesta proposta.
 
 ## Evidência e validação
+
+### Protótipo
+
+Abrir o [protótipo](../../design/devin/index.html) a partir do checkout. Os exemplos simulam um perfil preparado com os cinco plugins ativos. O foco é a navegação do Devin. Os demais itens da lateral servem como referência visual. A demonstração de gerenciamento MCP usa dois servidores fictícios e não executa o editor real. O controle “Simular CLI” e a troca de tema ficam fora do painel do produto. Recarregar reinicia os dados. Executar `node docs/design/devin/verify.cjs` para testar com Chromium e WebKit e acrescentar `--capture` para regenerar as seis prévias.
+
+### CLI e validação da integração
 
 No Devin CLI 3000.17.16, com HOME e XDG temporários, sem prompt nem uso da conta, initialize anunciou carregamento, imagens e MCP HTTP/SSE. session/new retornou mode e model. Mesmo com `--permission-mode normal`, o modo inicial era accept-edits. session/set_config_option aceitou ask. Uma sessão vazia não foi listada e session/load após fechar devolveu session_not_found. Repetindo com `cognition.ai/persistOnCreate` habilitado, session/load em um processo novo recuperou a sessão vazia com modo ask, mesmo com session/list vazio. Com HOME isolado, `devin auth status` devolveu saída 0 mesmo sem login. Isso não comprova retomada de uma sessão com mensagens, permissões reais, isolamento, login ou MCP. Os exemplos de modelo e respostas dos mockups são fictícios.
 
