@@ -46,6 +46,7 @@ export interface RepoRow {
 }
 export interface RepoPreview {
 	readme: string;
+	truncated?: boolean;
 	info?: RepositoryInfo;
 }
 export type ProjectAction = "clone" | "link" | "open" | "finder" | "unlink";
@@ -143,6 +144,10 @@ export type GitHubRequests = {
 		response: Page<RepoChoice>;
 	};
 	githubPreview: { params: { ref: string }; response: RepoPreview };
+	githubReadmeImage: {
+		params: { ref: string; path: string };
+		response: string | null;
+	};
 	githubProject: {
 		params: { ref: string; action: ProjectAction };
 		response: PreparedProject | null;

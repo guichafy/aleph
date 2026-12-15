@@ -45,10 +45,12 @@ function newCatalog() {
 	return {
 		controller: new AbortController(),
 		preview: new AbortController(),
+		privatePreviewKey: "",
+		imageRequests: 0,
 		pages: new Cache<Page<RemoteRepo>>(48),
 		choices: new Cache<Page<RepoChoice>>(12),
 		metadata: new Cache<RepositoryInfo>(500),
-		readmes: new Cache<string>(48),
+		readmes: new Cache<RepoPreview>(48),
 	};
 }
 
@@ -378,31 +380,83 @@ export async function searchCatalog(
 	return { items, cursor: page.cursor };
 }
 
-async function readme(c: Connection, path: string, signal: AbortSignal) {
+const imageTypes = new Map([
+	["png", "png"],
+	["jpg", "jpeg"],
+	["jpeg", "jpeg"],
+	["gif", "gif"],
+	["svg", "svg+xml"],
+	["webp", "webp"],
+	["avif", "avif"],
+]);
+
+export async function catalogReadmeImage(
+	c: Connection,
+	target: ProjectTarget,
+	path: string,
+) {
+	if (
+		!c.token ||
+		catalog.privatePreviewKey !== metaKey(c, target) ||
+		!repositoryPattern.test(target.fullName) ||
+		typeof path !== "string" ||
+		path.length > 2048
+	)
+		return null;
+	const parts = path.split("/");
+	if (parts.some((part) => !part || part === "." || part === "..")) return null;
+	const type = imageTypes.get(
+		path.slice(path.lastIndexOf(".") + 1).toLowerCase(),
+	);
+	if (!type || catalog.imageRequests >= 24) return null;
+	catalog.imageRequests++;
+	const res = await request(
+		c,
+		`/repos/${target.fullName}/contents/${parts.map(encodeURIComponent).join("/")}`,
+		{ raw: true, signal: catalog.preview.signal },
+	);
+	const reader = res.body?.getReader();
+	if (!reader) return null;
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			size += value.byteLength;
+			if (size > 2 * 1024 * 1024) return null;
+			chunks.push(value);
+		}
+		return `data:image/${type};base64,${Buffer.concat(chunks).toString("base64")}`;
+	} finally {
+		await reader.cancel().catch(() => {});
+	}
+}
+
+async function readme(
+	c: Connection,
+	path: string,
+	signal: AbortSignal,
+): Promise<RepoPreview> {
 	const res = await request(c, `${path}/readme`, { raw: true, signal });
 	const reader = res.body?.getReader();
-	if (!reader) return "";
+	if (!reader) return { readme: "" };
 	const decoder = new TextDecoder();
-	let remaining = 8192;
+	let remaining = 64 * 1024;
 	let text = "";
 	try {
-		while (remaining > 0) {
+		while (true) {
 			const { value, done } = await reader.read();
-			if (done) break;
+			if (done) return { readme: text + decoder.decode() };
 			text += decoder.decode(value.subarray(0, remaining), { stream: true });
+			// Leave any partial UTF-8 character in the decoder at the cutoff.
+			if (value.byteLength > remaining)
+				return { readme: text, truncated: true };
 			remaining -= value.byteLength;
 		}
 	} finally {
 		await reader.cancel().catch(() => {});
 	}
-	// The renderer displays this as a text node. Skip badges and markup.
-	return text
-		.replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
-		.replace(/<[^>]*>/g, "")
-		.replace(/!\[[^\]\n]*\](?:\([^\n)]*\)|\[[^\]\n]*\])?/g, "")
-		.replace(/\[([^\]\n]*)\]\([^\n)]*\)/g, "$1")
-		.trim()
-		.slice(0, 2048);
 }
 
 export async function catalogPreview(
@@ -414,6 +468,8 @@ export async function catalogPreview(
 	const state = catalog;
 	state.preview.abort();
 	state.preview = new AbortController();
+	state.privatePreviewKey = "";
+	state.imageRequests = 0;
 	const { signal } = state.preview;
 	const k = metaKey(c, target);
 	const path = `/repos/${target.fullName}`;
@@ -424,7 +480,8 @@ export async function catalogPreview(
 	// README access may require extra permissions. Metadata remains useful.
 	const excerpt = await state.readmes
 		.load(k, () => readme(c, path, signal))
-		.catch(() => "");
+		.catch(() => ({ readme: "" }));
 	if (signal.aborted) throw new Error("A seleção mudou.");
-	return { info, readme: excerpt };
+	if (info.private && excerpt.readme) state.privatePreviewKey = k;
+	return { info, ...excerpt };
 }

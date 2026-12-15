@@ -4,6 +4,7 @@ import {
 	cachedInfo,
 	catalogChoices,
 	catalogPreview,
+	catalogReadmeImage,
 	clearCatalog,
 	searchCatalog,
 	verifyRemote,
@@ -391,14 +392,13 @@ describe("cache e prévia", () => {
 		}
 		expect(api).toHaveBeenCalledTimes(5);
 	});
-	it("reaproveita metadados e limita a leitura do README como texto", async () => {
+	it("reaproveita metadados e preserva o Markdown em uma leitura limitada do README", async () => {
 		const cancel = vi.fn();
 		const stream = new ReadableStream({
 			start(controller) {
 				controller.enqueue(
 					new TextEncoder().encode(
-						"# Olá\n![foto](https://example.com)\n<script>bad()</script><img src='abc'>" +
-							"a".repeat(50000),
+						`# Olá\n[Guia](docs/)\n\n    Array<T>\n${"a".repeat(100000)}`,
 					),
 				);
 			},
@@ -410,9 +410,10 @@ describe("cache e prévia", () => {
 		await searchCatalog(account, all);
 		const preview = await catalogPreview(account, target);
 		expect(preview.info).toEqual(info);
-		expect(preview.readme).toContain("Olá");
-		expect(preview.readme).not.toMatch(/bad|<img|example.com/);
-		expect(preview.readme.length).toBeLessThanOrEqual(2048);
+		expect(preview.readme).toContain("# Olá\n[Guia](docs/)\n\n    Array<T>");
+		expect(preview.readme.length).toBeGreaterThan(8192);
+		expect(preview.readme.length).toBeLessThanOrEqual(65536);
+		expect(preview.truncated).toBe(true);
 		expect(cancel).toHaveBeenCalled();
 		expect(url(1).pathname).toBe("/repos/org/demo/readme");
 		expect(new Headers(api.mock.calls[1][1]?.headers).get("Accept")).toBe(
@@ -420,6 +421,25 @@ describe("cache e prévia", () => {
 		);
 		expect(await catalogPreview(account, target)).toEqual(preview);
 		expect(api).toHaveBeenCalledTimes(2);
+	});
+	it("restricts private image downloads to the verified repository and bounds the payload", async () => {
+		api
+			.mockResolvedValueOnce(Response.json([repo]))
+			.mockResolvedValueOnce(new Response("![logo](docs/a%20b.png)"))
+			.mockResolvedValueOnce(new Response(new Uint8Array([1])))
+			.mockResolvedValueOnce(new Response(new Uint8Array(2 * 1024 * 1024 + 1)));
+		await searchCatalog(account, all);
+		await catalogPreview(account, target);
+		expect(await catalogReadmeImage(account, target, "docs/a b.png")).toBe(
+			"data:image/png;base64,AQ==",
+		);
+		expect(url(2).href).toBe(
+			"https://api.github.com/repos/org/demo/contents/docs/a%20b.png",
+		);
+		expect(await catalogReadmeImage(account, target, "../file.png")).toBeNull();
+		expect(await catalogReadmeImage(account, target, ".env")).toBeNull();
+		expect(await catalogReadmeImage(account, target, "huge.png")).toBeNull();
+		expect(api).toHaveBeenCalledTimes(4);
 	});
 	it("confere o ID e o acesso antes de exibir informação de uma pasta registrada", async () => {
 		api.mockResolvedValueOnce(Response.json({ ...repo, node_id: "R_other" }));

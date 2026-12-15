@@ -17,6 +17,8 @@ const { request, shown, listeners, preferences } = vi.hoisted(() => ({
 		githubRepositories: vi.fn(),
 		githubChoices: vi.fn(),
 		githubPreview: vi.fn(),
+		githubReadmeImage: vi.fn(),
+		openUrl: vi.fn(),
 		githubProject: vi.fn(),
 		githubConfirmProject: vi.fn(),
 		githubCloneState: vi.fn(),
@@ -145,6 +147,91 @@ it.each(["org", "list"])(
 		expect(screen.queryByText("private-team")).toBeNull();
 	},
 );
+
+it("renders GitHub Markdown without executing unsafe HTML", async () => {
+	request.githubPreview.mockResolvedValue({
+		readme: [
+			"# Atlas",
+			"- **Instalar**",
+			"| Nome |\n| --- |\n| Aleph |",
+			"~~~ts\nArray<T>\n~~~",
+			"[Guia](docs/start.md) [ruim](javascript:alert) ![badge](javascript:bad)",
+			'<h2 onclick="bad()">Exemplo</h2><img src="file:///tmp/a"><script>bad()</script>',
+		].join("\n\n"),
+	});
+	request.openUrl.mockResolvedValue(undefined);
+	render(<Palette />);
+	await screen.findByRole("heading", { name: "Atlas" });
+	expect(screen.getByRole("cell")).toHaveTextContent("Aleph");
+	expect(screen.getByText("Instalar").closest("li strong")).toBeTruthy();
+	expect(screen.getByText("Array<T>").closest("pre")).toBeTruthy();
+	const heading = screen.getByRole("heading", { name: "Exemplo" });
+	expect(heading).not.toHaveAttribute("onclick");
+	expect(heading.closest("aside")?.querySelector("img, script")).toBeNull();
+	expect(screen.queryByRole("link", { name: "ruim" })).toBeNull();
+	await userEvent.click(screen.getByRole("link", { name: "Guia" }));
+	expect(request.openUrl).toHaveBeenCalledWith({
+		url: "https://github.com/lume/atlas/blob/main/docs/start.md",
+	});
+});
+
+it("keeps linked badges and resolves repository images without forwarding unsafe attributes", async () => {
+	request.githubRepositories.mockResolvedValue({
+		items: [{ ...one, info: { ...one.info, private: false } }],
+	});
+	request.githubPreview.mockResolvedValue({
+		readme: [
+			"[![CI](https://img.shields.io/badge/CI-ok-green)](https://example.org/build)",
+			'<p align="center"><img src="./docs/my logo.png" width="88" alt="Logo" onerror="bad()" style="position:fixed"></p>',
+			"![Tela](/assets/app.png)",
+			"![Exemplo](https://github.com/org/demo/blob/main/example.png?raw=true)",
+		].join("\n\n"),
+	});
+	render(<Palette />);
+	const badge = await screen.findByRole("img", { name: "CI" });
+	expect(badge).toHaveAttribute(
+		"src",
+		"https://img.shields.io/badge/CI-ok-green",
+	);
+	expect(badge).toHaveAttribute("referrerpolicy", "no-referrer");
+	expect(badge.closest("a")).toHaveAttribute(
+		"href",
+		"https://example.org/build",
+	);
+	const logo = screen.getByAltText("Logo");
+	expect(logo).toHaveAttribute(
+		"src",
+		"https://raw.githubusercontent.com/lume/atlas/main/docs/my%20logo.png",
+	);
+	expect(logo).toHaveAttribute("width", "88");
+	expect(logo).not.toHaveAttribute("onerror");
+	expect(logo).not.toHaveAttribute("style");
+	expect(screen.getByAltText("Tela")).toHaveAttribute(
+		"src",
+		"https://raw.githubusercontent.com/lume/atlas/main/assets/app.png",
+	);
+	expect(screen.getByAltText("Exemplo")).toHaveAttribute(
+		"src",
+		"https://raw.githubusercontent.com/org/demo/main/example.png?raw=true",
+	);
+});
+it("loads private assets through the selected repository ref", async () => {
+	request.githubPreview.mockResolvedValue({
+		readme: "![Logo](images/logo.png)",
+	});
+	request.githubReadmeImage.mockResolvedValue("data:image/png;base64,AQ==");
+	render(<Palette />);
+	await waitFor(() =>
+		expect(screen.getByAltText("Logo")).toHaveAttribute(
+			"src",
+			"data:image/png;base64,AQ==",
+		),
+	);
+	expect(request.githubReadmeImage).toHaveBeenCalledWith({
+		ref: "r1",
+		path: "images/logo.png",
+	});
+});
 
 it("moves the preview with arrow keys and drops late README responses", async () => {
 	const slow = Promise.withResolvers<RepoPreview>();
