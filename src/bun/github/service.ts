@@ -7,6 +7,7 @@ import {
 	cachedInfo,
 	catalogChoices,
 	catalogPreview,
+	catalogReadmeImage,
 	clearCatalog,
 	searchCatalog,
 	verifyRemote,
@@ -176,6 +177,13 @@ export const githubHandlers: Handlers = {
 		const preview = await catalogPreview(c, target);
 		await check(generation);
 		return preview;
+	},
+	async githubReadmeImage({ ref, path }) {
+		const { target, generation } = lookup(ref);
+		const c = await check(generation);
+		const image = await catalogReadmeImage(c, target, path);
+		await check(generation);
+		return image;
 	},
 	async githubProject({ ref, action }) {
 		const { target, generation, remote } = lookup(ref);

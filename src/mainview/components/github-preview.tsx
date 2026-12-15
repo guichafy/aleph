@@ -8,10 +8,12 @@ import {
 	LockKeyhole,
 	Star,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { RepoPreview, RepoRow } from "@/shared/github-rpc";
 import { rpc } from "../providers/rpc";
+
+const GitHubReadme = lazy(() => import("./github-readme"));
 
 const stars = new Intl.NumberFormat("pt-BR", {
 	notation: "compact",
@@ -98,21 +100,37 @@ function GitHubPreviewContent({
 				</p>
 			)}
 			{info && (
-				<div className="border-t border-border/60 pt-2">
+				<div className="shrink-0 border-t border-border/60 pt-2">
 					<h3 className="mb-1.5 flex items-center gap-1.5 font-medium">
 						<BookOpen className="size-3.5" />
 						README
 					</h3>
-					<p className="whitespace-pre-line break-words text-xs leading-relaxed text-muted-foreground">
-						{preview === undefined
-							? "Carregando…"
-							: preview === null
-								? "Não foi possível carregar o README."
-								: preview.readme || "Sem prévia disponível."}
-					</p>
+					{preview?.readme.trim() ? (
+						<Suspense fallback="Carregando…">
+							<GitHubReadme
+								repoRef={row.ref}
+								markdown={preview.readme}
+								info={info}
+								openUrl={openUrl}
+							/>
+							{preview.truncated && (
+								<p className="mt-3 text-xs text-muted-foreground">
+									Prévia parcial. Abra o GitHub para ler o README completo.
+								</p>
+							)}
+						</Suspense>
+					) : (
+						<p className="text-xs text-muted-foreground">
+							{preview === undefined
+								? "Carregando…"
+								: preview === null
+									? "Não foi possível carregar o README."
+									: "Sem prévia disponível."}
+						</p>
+					)}
 				</div>
 			)}
-			<div className="mt-auto flex flex-wrap gap-2">
+			<div className="mt-auto flex shrink-0 flex-wrap gap-2">
 				{info && (
 					<Button
 						type="button"

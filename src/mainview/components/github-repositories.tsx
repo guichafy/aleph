@@ -183,7 +183,15 @@ export function GitHubRepositories({
 	);
 	const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
 	const project = useGitHubProject(selected, page.refresh, focus);
-	const { job, prepared } = project;
+	const { job, prepared, setError } = project;
+	const openUrl = useCallback(
+		(url: string) => {
+			void rpc.request
+				.openUrl({ url })
+				.catch((err) => setError(githubError(err)));
+		},
+		[setError],
+	);
 	const lastShown = useRef(-Infinity);
 	useWindowShown(() => {
 		const now = performance.now();
@@ -452,11 +460,7 @@ export function GitHubRepositories({
 					<GitHubPreview
 						row={selected}
 						link={() => project.execute("link")}
-						openUrl={(url) =>
-							void rpc.request
-								.openUrl({ url })
-								.catch((err) => project.setError(githubError(err)))
-						}
+						openUrl={openUrl}
 					/>
 				)}
 			</div>

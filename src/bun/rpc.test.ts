@@ -222,6 +222,7 @@ describe("rpc.requestHandlers", () => {
 			"githubRepositories",
 			"githubChoices",
 			"githubPreview",
+			"githubReadmeImage",
 			"githubProject",
 			"githubConfirmProject",
 			"githubCloneState",
